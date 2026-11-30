@@ -72,7 +72,7 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
                   onClick={() => go(href)}
                   className="group flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm font-medium text-white/90 transition hover:bg-white/10 hover:text-white focus-visible:bg-white/10 focus-visible:outline-none cursor-pointer"
                 >
-                  <span className="grid h-8 w-8 place-items-center rounded-xl bg-white/5 text-white/70 group-hover:bg-hotpink group-hover:text-navy transition-colors">
+                  <span className="grid h-8 w-8 place-items-center rounded-xl bg-white/5 text-white/70 group-hover:bg-coral group-hover:text-navy transition-colors">
                     <Icon className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <span className="flex-1">{label}</span>
@@ -91,7 +91,7 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
                 onClick={() => go(`/tournaments?q=${encodeURIComponent(area)}`)}
                 className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-semibold text-white/80 transition hover:border-[#FF685B]/40 hover:bg-white/10 hover:text-white cursor-pointer"
               >
-                <MapPin className="h-3 w-3 text-hotpink" aria-hidden="true" />
+                <MapPin className="h-3 w-3 text-coral" aria-hidden="true" />
                 {area}
               </button>
             ))}

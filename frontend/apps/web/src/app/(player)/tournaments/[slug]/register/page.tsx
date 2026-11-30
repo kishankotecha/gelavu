@@ -346,9 +346,9 @@ function RegisterContent({ slug }: { slug: string }) {
 
           {/* Host Random Draw Notice */}
           {category === "BLIND_DRAW_DOUBLES" && (
-            <div className="rounded-2xl border border-hotpink/30 bg-hotpink/10/80 p-5 space-y-2.5">
+            <div className="rounded-2xl border border-coral/30 bg-coral/10/80 p-5 space-y-2.5">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-hotpink" />
+                <Sparkles className="w-4 h-4 text-coral" />
                 <h3 className="text-xs font-black uppercase tracking-wider text-navy">
                   Host Random Team Draw (Solo Entry)
                 </h3>

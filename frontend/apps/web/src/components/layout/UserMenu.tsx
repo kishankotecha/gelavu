@@ -90,7 +90,7 @@ export function UserMenu({
                   onLogout();
                 }}
                 role="menuitem"
-                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-hotpink hover:bg-hotpink/10 hover:text-rose-300 transition-colors cursor-pointer"
+                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-coral hover:bg-coral/10 hover:text-rose-300 transition-colors cursor-pointer"
               >
                 <LogOut className="h-4 w-4" />
                 <span>Log out</span>

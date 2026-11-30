@@ -351,11 +351,20 @@ function toCard(t: Tournament): TournamentCardData {
     city: t.city,
     imageUrl: t.imageUrl,
     fillPercent: Math.round((t.slotsFilled / t.slotsTotal) * 100),
+    prizePool: t.prizePool,
+    prizeLabel: t.prizePool ? formatINR(t.prizePool) : undefined,
+    featured: Boolean(t.featured),
+    area: t.area,
   };
 }
 
 export async function getTournamentCards(): Promise<TournamentCardData[]> {
-  return tournaments.filter((t) => !t.featured).map(toCard);
+  // Sort with featured / high-priority tournaments first, then by prize pool
+  return tournaments.map(toCard).sort((a, b) => {
+    if (a.featured && !b.featured) return -1;
+    if (!a.featured && b.featured) return 1;
+    return (b.prizePool || 0) - (a.prizePool || 0);
+  });
 }
 
 export async function getFeaturedTournament(): Promise<FeaturedData | null> {

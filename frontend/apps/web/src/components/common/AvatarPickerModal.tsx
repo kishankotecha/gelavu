@@ -210,8 +210,8 @@ export function AvatarPickerModal({
         <div className="flex items-center justify-between px-6 py-5 border-b border-[#14212D] bg-navy/60 shrink-0">
           <div>
             <div className="flex items-center gap-2">
-              <span className="flex h-2 w-2 rounded-full bg-hotpink animate-pulse" />
-              <span className="text-[10px] font-black uppercase tracking-wider text-hotpink">
+              <span className="flex h-2 w-2 rounded-full bg-coral animate-pulse" />
+              <span className="text-[10px] font-black uppercase tracking-wider text-coral">
                 Athlete Identity
               </span>
             </div>
@@ -237,7 +237,7 @@ export function AvatarPickerModal({
             onClick={() => setActiveTab("stickers")}
             className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-black transition-all cursor-pointer ${
               activeTab === "stickers"
-                ? "bg-hotpink text-navy shadow-md"
+                ? "bg-coral text-navy shadow-md"
                 : "text-white/70 hover:text-white hover:bg-white/5"
             }`}
           >
@@ -250,7 +250,7 @@ export function AvatarPickerModal({
             onClick={() => setActiveTab("upload")}
             className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-black transition-all cursor-pointer ${
               activeTab === "upload"
-                ? "bg-hotpink text-navy shadow-md"
+                ? "bg-coral text-navy shadow-md"
                 : "text-white/70 hover:text-white hover:bg-white/5"
             }`}
           >
@@ -263,7 +263,7 @@ export function AvatarPickerModal({
             onClick={() => setActiveTab("camera")}
             className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-black transition-all cursor-pointer ${
               activeTab === "camera"
-                ? "bg-hotpink text-navy shadow-md"
+                ? "bg-coral text-navy shadow-md"
                 : "text-white/70 hover:text-white hover:bg-white/5"
             }`}
           >
@@ -293,7 +293,7 @@ export function AvatarPickerModal({
                   type="button"
                   onClick={handleRollSticker}
                   disabled={isRolling}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-hotpink/20 border border-[#FF685B]/40 text-hotpink text-xs font-black hover:bg-hotpink/30 active:scale-95 transition-all cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-coral/20 border border-[#FF685B]/40 text-coral text-xs font-black hover:bg-coral/30 active:scale-95 transition-all cursor-pointer shrink-0"
                 >
                   <Dices className={`w-4 h-4 ${isRolling ? "animate-spin" : ""}`} />
                   <span>{isRolling ? "Rolling..." : "Roll Random 🎲"}</span>
@@ -309,7 +309,7 @@ export function AvatarPickerModal({
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="text-base font-black text-white">{currentStickerObj.name}</span>
-                      <span className="text-xs px-2 py-0.5 rounded-full bg-hotpink/20 text-hotpink font-bold">
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-coral/20 text-coral font-bold">
                         {currentStickerObj.trait}
                       </span>
                     </div>
@@ -339,7 +339,7 @@ export function AvatarPickerModal({
                     >
                       {/* Selection Check Badge */}
                       {isSelected && (
-                        <span className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-hotpink text-navy shadow-sm">
+                        <span className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-coral text-navy shadow-sm">
                           <Check className="h-3 w-3 stroke-[3]" />
                         </span>
                       )}
@@ -394,11 +394,11 @@ export function AvatarPickerModal({
                 onClick={() => fileInputRef.current?.click()}
                 className={`flex flex-col items-center justify-center p-8 rounded-3xl border-2 border-dashed transition-all cursor-pointer text-center ${
                   isDragging
-                    ? "border-[#FF685B] bg-hotpink/10 scale-[1.01]"
+                    ? "border-[#FF685B] bg-coral/10 scale-[1.01]"
                     : "border-[#14212D] bg-[#14212D]/60 hover:border-gray-500 hover:bg-[#161D2E]"
                 }`}
               >
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/5 border border-white/10 text-hotpink shadow-inner mb-3">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/5 border border-white/10 text-coral shadow-inner mb-3">
                   <Upload className="w-7 h-7" />
                 </div>
                 <h3 className="text-base font-bold text-white">Upload from this device</h3>
@@ -412,7 +412,7 @@ export function AvatarPickerModal({
 
               {/* Uploaded Preview */}
               {selectedAvatar.startsWith("data:image") && (
-                <div className="flex items-center justify-between p-4 rounded-2xl bg-[#161D2E] border border-hotpink/30">
+                <div className="flex items-center justify-between p-4 rounded-2xl bg-[#161D2E] border border-coral/30">
                   <div className="flex items-center gap-4">
                     <div
                       className="w-16 h-16 rounded-full bg-cover bg-center border-2 border-emerald-400 shadow-lg shrink-0"
@@ -420,7 +420,7 @@ export function AvatarPickerModal({
                     />
                     <div>
                       <p className="text-sm font-bold text-white flex items-center gap-1.5">
-                        <Check className="w-4 h-4 text-hotpink" /> Photo Uploaded
+                        <Check className="w-4 h-4 text-coral" /> Photo Uploaded
                       </p>
                       <p className="text-xs text-white/70 mt-0.5">
                         High-resolution photo ready to apply to your athlete profile.
@@ -433,7 +433,7 @@ export function AvatarPickerModal({
                     onClick={() => {
                       setSelectedAvatar(currentAvatar || "sticker:smash-beast");
                     }}
-                    className="p-2 rounded-xl text-white/70 hover:text-hotpink hover:bg-hotpink/10 transition-colors cursor-pointer"
+                    className="p-2 rounded-xl text-white/70 hover:text-coral hover:bg-coral/10 transition-colors cursor-pointer"
                     title="Remove Photo"
                   >
                     <Trash2 className="w-5 h-5" />
@@ -449,8 +449,8 @@ export function AvatarPickerModal({
           {activeTab === "camera" && (
             <div className="space-y-4">
               {cameraError ? (
-                <div className="p-5 rounded-2xl bg-hotpink/10 border border-hotpink/30 text-rose-300 text-xs space-y-3">
-                  <div className="flex items-center gap-2 text-hotpink font-bold text-sm">
+                <div className="p-5 rounded-2xl bg-coral/10 border border-coral/30 text-rose-300 text-xs space-y-3">
+                  <div className="flex items-center gap-2 text-coral font-bold text-sm">
                     <AlertCircle className="w-4 h-4" /> Camera Unavailable
                   </div>
                   <p>{cameraError}</p>
@@ -513,7 +513,7 @@ export function AvatarPickerModal({
                     {/* Countdown Overlay */}
                     {countdown !== null && (
                       <div className="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-xs">
-                        <span className="text-6xl font-black text-hotpink animate-ping">
+                        <span className="text-6xl font-black text-coral animate-ping">
                           {countdown}
                         </span>
                       </div>
@@ -529,7 +529,7 @@ export function AvatarPickerModal({
                       type="button"
                       onClick={triggerCountdown}
                       disabled={countdown !== null}
-                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-hotpink text-navy text-sm font-black hover:bg-hotpink transition-all shadow-lg active:scale-95 cursor-pointer"
+                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-coral text-navy text-sm font-black hover:bg-coral transition-all shadow-lg active:scale-95 cursor-pointer"
                     >
                       <Camera className="w-4 h-4" />
                       <span>{countdown !== null ? `Snapping in ${countdown}...` : "Snap Selfie"}</span>

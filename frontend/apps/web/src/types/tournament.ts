@@ -61,6 +61,10 @@ export interface TournamentCardData {
   theme: PosterTheme;
   fee: number;
   weekend: boolean;
+  prizePool?: number;
+  prizeLabel?: string;
+  featured?: boolean;
+  area?: string;
 }
 
 export interface FeaturedData {

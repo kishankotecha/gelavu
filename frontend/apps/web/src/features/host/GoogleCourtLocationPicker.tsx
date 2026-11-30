@@ -231,8 +231,8 @@ export function GoogleCourtLocationPicker({
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-[#1E293B] text-sm truncate">{v.name}</span>
-                            <span className="flex items-center gap-1 text-[11px] text-hotpink font-bold shrink-0">
-                              <Star className="w-3 h-3 fill-hotpink text-hotpink" />
+                            <span className="flex items-center gap-1 text-[11px] text-coral font-bold shrink-0">
+                              <Star className="w-3 h-3 fill-coral text-coral" />
                               {v.rating} ({v.reviewsCount})
                             </span>
                           </div>
@@ -278,8 +278,8 @@ export function GoogleCourtLocationPicker({
                     <span className="rounded-full bg-[#E8EFEA] border border-[#C5D5CA] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#14212D]">
                       Google Maps Verified
                     </span>
-                    <span className="flex items-center gap-1 text-xs font-bold text-hotpink">
-                      <Star className="w-3 h-3 fill-hotpink text-hotpink" />
+                    <span className="flex items-center gap-1 text-xs font-bold text-coral">
+                      <Star className="w-3 h-3 fill-coral text-coral" />
                       {selectedVenue.rating} ({selectedVenue.reviewsCount} reviews)
                     </span>
                   </div>

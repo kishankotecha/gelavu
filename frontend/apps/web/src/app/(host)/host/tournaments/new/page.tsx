@@ -294,27 +294,27 @@ export default function CreateTournamentPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] pb-24">
+    <div className="min-h-screen bg-[#F4EDE0] text-navy pb-24">
       {/* ============================================================ */}
       {/* 1. TOP HEADER & BREADCRUMB (Fluid Width & Mobile-Ready)       */}
       {/* ============================================================ */}
-      <header className="border-b border-slate-200/80 bg-white sticky top-0 z-30">
+      <header className="border-b border-navy/10 bg-white sticky top-0 z-30">
         <div className="w-full px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
             <Link
               href="/host"
-              className="w-8 h-8 rounded-full border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 transition-colors shadow-2xs shrink-0 cursor-pointer"
+              className="w-8 h-8 rounded-full border border-navy/15 bg-white hover:bg-cream flex items-center justify-center text-navy transition-colors shadow-2xs shrink-0 cursor-pointer"
               title="Back"
             >
               <ArrowLeft className="w-4 h-4" />
             </Link>
             <div className="min-w-0">
-              <div className="hidden sm:flex items-center gap-1 text-[11px] text-slate-400 font-medium">
+              <div className="hidden sm:flex items-center gap-1 text-[11px] text-slate-500 font-medium">
                 <span>Host studio</span>
                 <ChevronRight className="w-3 h-3 text-slate-400" />
                 <span>New</span>
               </div>
-              <h1 className="text-sm sm:text-xl font-bold text-slate-900 tracking-tight leading-tight whitespace-nowrap truncate">
+              <h1 className="text-sm sm:text-xl font-black text-navy tracking-tight leading-tight whitespace-nowrap truncate">
                 Create tournament
               </h1>
             </div>
@@ -329,7 +329,7 @@ export default function CreateTournamentPage() {
             <button
               type="button"
               onClick={handleSaveDraft}
-              className="px-2.5 sm:px-4 py-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[11px] sm:text-xs font-semibold text-slate-700 transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
+              className="px-2.5 sm:px-4 py-1.5 rounded-full border border-navy/15 bg-white hover:bg-cream text-[11px] sm:text-xs font-bold text-navy transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
             >
               Save draft
             </button>
@@ -338,7 +338,7 @@ export default function CreateTournamentPage() {
               type="button"
               onClick={() => handleSubmit()}
               disabled={isSubmitting}
-              className="px-3.5 sm:px-5 py-1.5 rounded-full bg-hotpink hover:bg-hotpink/90 active:bg-hotpink/80 text-white text-[11px] sm:text-xs font-semibold transition-colors flex items-center gap-1 sm:gap-1.5 shadow-sm shadow-hotpink/25 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+              className="px-3.5 sm:px-5 py-1.5 rounded-full bg-coral hover:brightness-105 active:scale-[0.99] text-navy text-[11px] sm:text-xs font-black transition-all flex items-center gap-1 sm:gap-1.5 shadow-md cursor-pointer disabled:opacity-50 whitespace-nowrap"
             >
               <span>Publish</span>
               <Check className="w-3.5 h-3.5" />
@@ -353,9 +353,9 @@ export default function CreateTournamentPage() {
       <main className="w-full px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
         
         {/* QUICK START BLUEPRINT BANNER (Exact Dark Card Match) */}
-        <div className="mb-6 p-4 sm:p-5 rounded-2xl bg-navy text-white flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm border border-slate-800/80">
+        <div className="mb-6 p-4 sm:p-5 rounded-2xl bg-navy text-white flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm border border-navy/20">
           <div>
-            <span className="text-[10px] font-black uppercase tracking-wider text-hotpink block mb-0.5">
+            <span className="text-[10px] font-black uppercase tracking-wider text-coral block mb-0.5">
               QUICK START
             </span>
             <p className="text-xs text-slate-300">
@@ -373,7 +373,7 @@ export default function CreateTournamentPage() {
                   onClick={() => handleApplyBlueprint(bp)}
                   className={`px-3.5 py-1.5 rounded-full text-xs transition-all cursor-pointer ${
                     isActive
-                      ? "bg-hotpink hover:bg-hotpink text-slate-950 font-bold shadow-md shadow-hotpink/20"
+                      ? "bg-coral hover:bg-coral text-slate-950 font-bold shadow-md shadow-coral/20"
                       : "bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 font-semibold"
                   }`}
                 >
@@ -422,7 +422,7 @@ export default function CreateTournamentPage() {
                       onChange={(e) => setTitle(e.target.value)}
                       placeholder="e.g. Bengaluru City Badminton Grand Slam 2026"
                       required
-                      className="w-full h-10 px-3.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:border-hotpink/30 focus:ring-1 focus:ring-hotpink/40 focus:outline-none transition-colors"
+                      className="w-full h-10 px-3.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:border-coral/30 focus:ring-1 focus:ring-coral/40 focus:outline-none transition-colors"
                     />
                   </div>
 
@@ -438,7 +438,7 @@ export default function CreateTournamentPage() {
                         onChange={(e) => setHostName(e.target.value)}
                         placeholder="Apex Badminton Academy"
                         required
-                        className="w-full h-10 px-3.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:border-hotpink/30 focus:ring-1 focus:ring-hotpink/40 focus:outline-none transition-colors"
+                        className="w-full h-10 px-3.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:border-coral/30 focus:ring-1 focus:ring-coral/40 focus:outline-none transition-colors"
                       />
                     </div>
 
@@ -527,7 +527,7 @@ export default function CreateTournamentPage() {
                           type="text"
                           value={startDate === "2026-12-12" ? "12 Dec 2026" : startDate}
                           onChange={(e) => setStartDate(e.target.value)}
-                          className="w-full h-10 px-3.5 pr-8 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 focus:border-hotpink/30 focus:outline-none"
+                          className="w-full h-10 px-3.5 pr-8 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 focus:border-coral/30 focus:outline-none"
                         />
                         <Calendar className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                       </div>
@@ -543,7 +543,7 @@ export default function CreateTournamentPage() {
                           value={endDate === "2026-12-13" ? "13 Dec 2026" : endDate}
                           onChange={(e) => setEndDate(e.target.value)}
                           disabled={!isMultiDay}
-                          className="w-full h-10 px-3.5 pr-8 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 focus:border-hotpink/30 focus:outline-none disabled:bg-slate-50 disabled:text-slate-400"
+                          className="w-full h-10 px-3.5 pr-8 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 focus:border-coral/30 focus:outline-none disabled:bg-slate-50 disabled:text-slate-400"
                         />
                         <Calendar className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                       </div>
@@ -558,7 +558,7 @@ export default function CreateTournamentPage() {
                           type="text"
                           value={registrationDeadline}
                           onChange={(e) => setRegistrationDeadline(e.target.value)}
-                          className="w-full h-10 px-3.5 pr-8 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 focus:border-hotpink/30 focus:outline-none"
+                          className="w-full h-10 px-3.5 pr-8 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 focus:border-coral/30 focus:outline-none"
                         />
                         <Clock className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                       </div>
@@ -575,7 +575,7 @@ export default function CreateTournamentPage() {
                         type="text"
                         value={playerCheckIn}
                         onChange={(e) => setPlayerCheckIn(e.target.value)}
-                        className="w-full h-10 px-3.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 focus:border-hotpink/30 focus:outline-none"
+                        className="w-full h-10 px-3.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 focus:border-coral/30 focus:outline-none"
                       />
                     </div>
 
@@ -587,7 +587,7 @@ export default function CreateTournamentPage() {
                         type="text"
                         value={firstMatch}
                         onChange={(e) => setFirstMatch(e.target.value)}
-                        className="w-full h-10 px-3.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 focus:border-hotpink/30 focus:outline-none"
+                        className="w-full h-10 px-3.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 focus:border-coral/30 focus:outline-none"
                       />
                     </div>
                   </div>
@@ -726,7 +726,7 @@ export default function CreateTournamentPage() {
                     </div>
                   </div>
 
-                  <span className="px-2.5 py-0.5 rounded-full bg-hotpink/10 border border-hotpink/40 text-navy text-[10px] font-bold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-coral/10 border border-coral/40 text-navy text-[10px] font-bold">
                     {selectedCategories.length} active
                   </span>
                 </div>
@@ -744,7 +744,7 @@ export default function CreateTournamentPage() {
                           onClick={() => toggleCategory(div.id)}
                           className={`p-3.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-3 text-left w-full ${
                             isSelected
-                              ? "border-slate-950 bg-hotpink/10/20 ring-1 ring-slate-950/10 shadow-xs"
+                              ? "border-slate-950 bg-coral/10/20 ring-1 ring-slate-950/10 shadow-xs"
                               : "border-slate-200 bg-white hover:border-slate-300"
                           }`}
                         >
@@ -844,7 +844,7 @@ export default function CreateTournamentPage() {
                         value={maxTeams}
                         onChange={(e) => setMaxTeams(e.target.value)}
                         required
-                        className="w-full h-10 px-3.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 focus:border-hotpink/30 focus:outline-none"
+                        className="w-full h-10 px-3.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 focus:border-coral/30 focus:outline-none"
                       />
                     </div>
 
@@ -861,7 +861,7 @@ export default function CreateTournamentPage() {
                           value={entryFee}
                           onChange={(e) => setEntryFee(e.target.value)}
                           required
-                          className="w-full h-10 pl-7 pr-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 focus:border-hotpink/30 focus:outline-none"
+                          className="w-full h-10 pl-7 pr-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 focus:border-coral/30 focus:outline-none"
                         />
                       </div>
                     </div>
@@ -879,7 +879,7 @@ export default function CreateTournamentPage() {
                           value={prizePool}
                           onChange={(e) => setPrizePool(e.target.value)}
                           required
-                          className="w-full h-10 pl-7 pr-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 focus:border-hotpink/30 focus:outline-none"
+                          className="w-full h-10 pl-7 pr-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 focus:border-coral/30 focus:outline-none"
                         />
                       </div>
                     </div>
@@ -888,7 +888,7 @@ export default function CreateTournamentPage() {
                   {/* Row 2: 3 Podium Payout Cards */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     {/* Champion Card */}
-                    <div className="p-3.5 rounded-xl bg-hotpink/10/60 border border-hotpink/40/80 space-y-1">
+                    <div className="p-3.5 rounded-xl bg-coral/10/60 border border-coral/40/80 space-y-1">
                       <div className="flex items-center gap-1.5 text-xs font-bold text-navy">
                         <ChampionIcon />
                         <span>Champion</span>
@@ -910,8 +910,8 @@ export default function CreateTournamentPage() {
                     </div>
 
                     {/* Semi-finalists Card */}
-                    <div className="p-3.5 rounded-xl bg-hotpink/60 border border-hotpink/30 space-y-1">
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-hotpink">
+                    <div className="p-3.5 rounded-xl bg-coral/60 border border-coral/30 space-y-1">
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-coral">
                         <SemiFinalIcon />
                         <span>Semi-finalists</span>
                       </div>
@@ -935,7 +935,7 @@ export default function CreateTournamentPage() {
                         step="500"
                         value={venueCost}
                         onChange={(e) => setVenueCost(e.target.value)}
-                        className="w-24 h-7 px-2 rounded-lg border border-slate-200 bg-white font-mono text-xs font-bold text-slate-800 focus:border-hotpink/30 focus:outline-none"
+                        className="w-24 h-7 px-2 rounded-lg border border-slate-200 bg-white font-mono text-xs font-bold text-slate-800 focus:border-coral/30 focus:outline-none"
                       />
                     </label>
 
@@ -980,7 +980,7 @@ export default function CreateTournamentPage() {
                       onClick={() => setDrawEngine("wheel")}
                       className={`p-3.5 rounded-xl border transition-all cursor-pointer text-left w-full ${
                         drawEngine === "wheel"
-                          ? "border-slate-950 bg-hotpink/10/20 ring-1 ring-slate-950/10 shadow-xs"
+                          ? "border-slate-950 bg-coral/10/20 ring-1 ring-slate-950/10 shadow-xs"
                           : "border-slate-200 bg-white hover:border-slate-300"
                       }`}
                     >
@@ -1000,7 +1000,7 @@ export default function CreateTournamentPage() {
                       onClick={() => setDrawEngine("standard")}
                       className={`p-3.5 rounded-xl border transition-all cursor-pointer text-left w-full ${
                         drawEngine === "standard"
-                          ? "border-slate-950 bg-hotpink/10/20 ring-1 ring-slate-950/10 shadow-xs"
+                          ? "border-slate-950 bg-coral/10/20 ring-1 ring-slate-950/10 shadow-xs"
                           : "border-slate-200 bg-white hover:border-slate-300"
                       }`}
                     >
@@ -1086,14 +1086,14 @@ export default function CreateTournamentPage() {
                 <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
                   LIVE SUMMARY
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full bg-hotpink/20 text-hotpink border border-hotpink/30 text-[10px] font-bold">
+                <span className="px-2.5 py-0.5 rounded-full bg-coral/20 text-coral border border-coral/30 text-[10px] font-bold">
                   Ready to publish
                 </span>
               </div>
 
               {/* Title & Host Info */}
               <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-hotpink block mb-1">
+                <span className="text-[10px] font-black uppercase tracking-wider text-coral block mb-1">
                   {tier}
                 </span>
                 <h3 className="text-base font-bold text-white leading-snug">

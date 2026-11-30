@@ -9,7 +9,7 @@ import type { VenueSelection } from "@/types/venue";
 const SPORTS_TYPES = ["sports_complex", "sports_club", "stadium", "gym"];
 const MAP_ID = process.env.NEXT_PUBLIC_GOOGLE_MAP_ID ?? "DEMO_MAP_ID";
 const field =
-  "h-10 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:border-hotpink/30 focus:outline-none focus:ring-1 focus:ring-hotpink/40";
+  "h-10 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:border-coral/30 focus:outline-none focus:ring-1 focus:ring-coral/40";
 
 type Picked = Omit<VenueSelection, "city" | "source">;
 
@@ -150,7 +150,7 @@ function Inner({ city, value, onChange }: Props) {
       <div className="space-y-3">
         <div className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5">
           <div className="flex min-w-0 items-start gap-3">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-hotpink/40 bg-hotpink/10 text-hotpink">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-coral/40 bg-coral/10 text-coral">
               <MapPin className="h-4 w-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
@@ -160,7 +160,7 @@ function Inner({ city, value, onChange }: Props) {
                 href={link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700 underline underline-offset-2 hover:text-hotpink"
+                className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700 underline underline-offset-2 hover:text-coral"
               >
                 Open in Google Maps <ExternalLink className="h-3 w-3" aria-hidden="true" />
               </a>
@@ -169,7 +169,7 @@ function Inner({ city, value, onChange }: Props) {
           <button
             type="button"
             onClick={() => onChange(null)}
-            className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-slate-800 hover:text-hotpink cursor-pointer"
+            className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-slate-800 hover:text-coral cursor-pointer"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" /> Change
           </button>
@@ -207,7 +207,7 @@ function Inner({ city, value, onChange }: Props) {
           </p>
         )}
         {value.source === "manual" && (
-          <p className="text-[11px] text-navy bg-hotpink/10 p-2 rounded-lg border border-hotpink/40">
+          <p className="text-[11px] text-navy bg-coral/10 p-2 rounded-lg border border-coral/40">
             This venue was entered manually. Our team checks it before your tournament goes live.
           </p>
         )}
@@ -233,7 +233,7 @@ function Inner({ city, value, onChange }: Props) {
             <button
               type="button"
               onClick={() => setManual(true)}
-              className="font-bold text-slate-800 underline underline-offset-2 hover:text-hotpink cursor-pointer"
+              className="font-bold text-slate-800 underline underline-offset-2 hover:text-coral cursor-pointer"
             >
               Can’t find it? Enter manually
             </button>
@@ -334,13 +334,13 @@ function FallbackManualPicker({ city, value, onChange }: Props) {
     return (
       <div className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-hotpink/40 bg-hotpink/10 text-hotpink">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-coral/40 bg-coral/10 text-coral">
             <MapPin className="h-4 w-4" aria-hidden="true" />
           </span>
           <div className="min-w-0">
             <p className="truncate text-xs font-bold text-slate-900">{value.name}</p>
             <p className="mt-0.5 text-[11px] leading-snug text-slate-500">{value.address}</p>
-            <span className="inline-block mt-1 text-[10px] text-navy bg-hotpink/10 px-2 py-0.5 rounded border border-hotpink/40">
+            <span className="inline-block mt-1 text-[10px] text-navy bg-coral/10 px-2 py-0.5 rounded border border-coral/40">
               Manual entry · verified by team
             </span>
           </div>
@@ -348,7 +348,7 @@ function FallbackManualPicker({ city, value, onChange }: Props) {
         <button
           type="button"
           onClick={() => onChange(null)}
-          className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-slate-800 hover:text-hotpink cursor-pointer"
+          className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-slate-800 hover:text-coral cursor-pointer"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" /> Change
         </button>
@@ -358,8 +358,8 @@ function FallbackManualPicker({ city, value, onChange }: Props) {
 
   return (
     <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-      <div className="rounded-lg bg-hotpink/10/80 border border-hotpink/40 p-2.5 text-[11px] text-navy">
-        Google Maps API key not configured yet. Add <code className="bg-hotpink/15 px-1 py-0.5 rounded font-mono text-[10px]">NEXT_PUBLIC_GOOGLE_MAPS_API_KEY</code> to <code className="bg-hotpink/15 px-1 py-0.5 rounded font-mono text-[10px]">.env.local</code> for live Places search. You can enter venue details directly below:
+      <div className="rounded-lg bg-coral/10/80 border border-coral/40 p-2.5 text-[11px] text-navy">
+        Google Maps API key not configured yet. Add <code className="bg-coral/15 px-1 py-0.5 rounded font-mono text-[10px]">NEXT_PUBLIC_GOOGLE_MAPS_API_KEY</code> to <code className="bg-coral/15 px-1 py-0.5 rounded font-mono text-[10px]">.env.local</code> for live Places search. You can enter venue details directly below:
       </div>
       <input
         className={field}

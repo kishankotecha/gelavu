@@ -212,7 +212,7 @@ export function PickerWheelDraw({
               </span>
             )}
             {categoryName && (
-              <span className="rounded-full bg-hotpink/10 border border-hotpink/30 text-navy text-[10px] font-black uppercase px-2.5 py-0.5">
+              <span className="rounded-full bg-coral/10 border border-coral/30 text-navy text-[10px] font-black uppercase px-2.5 py-0.5">
                 Category: {categoryName}
               </span>
             )}
@@ -362,7 +362,7 @@ export function PickerWheelDraw({
                 <button
                   type="button"
                   onClick={() => onApplyPairsToBracket?.(pairedTeams)}
-                  className="w-full mt-2 py-2.5 px-3 rounded-xl bg-hotpink hover:bg-[#C98B28] text-[#14212D] font-black text-xs flex items-center justify-center gap-2 cursor-pointer shadow-xs transition-colors"
+                  className="w-full mt-2 py-2.5 px-3 rounded-xl bg-coral hover:bg-[#C98B28] text-[#14212D] font-black text-xs flex items-center justify-center gap-2 cursor-pointer shadow-xs transition-colors"
                 >
                   <Shuffle className="w-3.5 h-3.5" />
                   <span>Apply {pairedTeams.length} Wheel Pairs to Championship Bracket →</span>
@@ -388,7 +388,7 @@ export function PickerWheelDraw({
                   const shuffled = [...teams].sort(() => Math.random() - 0.5).map((t, idx) => ({ ...t, seed: idx + 1 }));
                   onBracketRandomizedTeams?.(shuffled);
                 }}
-                className="w-full py-2.5 px-3 rounded-xl bg-hotpink hover:bg-[#C98B28] text-[#14212D] font-black text-xs flex items-center justify-center gap-2 cursor-pointer shadow-xs transition-colors"
+                className="w-full py-2.5 px-3 rounded-xl bg-coral hover:bg-[#C98B28] text-[#14212D] font-black text-xs flex items-center justify-center gap-2 cursor-pointer shadow-xs transition-colors"
               >
                 <Shuffle className="w-3.5 h-3.5" />
                 <span>Apply Provably Fair Shuffled Seeds to Bracket Tree →</span>

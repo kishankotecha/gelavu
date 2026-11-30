@@ -45,12 +45,12 @@ export function DashboardSidebar({
               className={cn(
                 "flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                 isActive
-                  ? "bg-hotpink/15 text-hotpink font-semibold border border-hotpink/30"
+                  ? "bg-coral/15 text-coral font-semibold border border-coral/30"
                   : "text-white/70 hover:bg-gray-900 hover:text-white"
               )}
             >
               <div className="flex items-center gap-3">
-                <Icon className={cn("h-4 w-4", isActive ? "text-hotpink" : "text-white/60")} />
+                <Icon className={cn("h-4 w-4", isActive ? "text-coral" : "text-white/60")} />
                 <span>{item.title}</span>
               </div>
               {item.badge && (

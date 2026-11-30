@@ -6,10 +6,10 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "npm run dev --workspace=@gelavu/web",
-    "build": "npm run build --workspace=@gelavu/web",
-    "start": "npm run start --workspace=@gelavu/web",
-    "lint": "npm run lint --workspace=@gelavu/web"
+    "dev": "pnpm --filter @gelavu/web dev",
+    "build": "pnpm --filter @gelavu/web build",
+    "start": "pnpm --filter @gelavu/web start",
+    "lint": "pnpm --filter @gelavu/web lint"
   },
   "dependencies": {
     "clsx": "^2.1.1",

@@ -59,7 +59,7 @@ export function TabsTrigger({
       className={cn(
         "inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-all cursor-pointer",
         isActive
-          ? "bg-hotpink text-white shadow-sm font-semibold"
+          ? "bg-coral text-white shadow-sm font-semibold"
           : "text-white/70 hover:text-white hover:bg-navy/50",
         className
       )}

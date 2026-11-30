@@ -24,7 +24,7 @@ export default function AdminHostsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
           <DashboardTitle tone="dark" className="flex items-center gap-2.5">
-            <ShieldCheck className="w-7 h-7 text-hotpink shrink-0" />
+            <ShieldCheck className="w-7 h-7 text-coral shrink-0" />
             Host verifications
           </DashboardTitle>
           <DashboardLead tone="dark">
@@ -52,8 +52,8 @@ export default function AdminHostsPage() {
               <div className="col-span-2 text-center">
                 <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
                   h.status === "VERIFIED"
-                    ? "bg-hotpink/10 text-hotpink border-hotpink/30"
-                    : "bg-hotpink/100/10 text-hotpink border-hotpink/30"
+                    ? "bg-coral/10 text-coral border-coral/30"
+                    : "bg-coral/100/10 text-coral border-coral/30"
                 }`}>
                   {h.status}
                 </span>

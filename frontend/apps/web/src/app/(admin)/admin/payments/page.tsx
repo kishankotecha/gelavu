@@ -24,7 +24,7 @@ export default function AdminPaymentsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
           <DashboardTitle tone="dark" className="flex items-center gap-2.5">
-            <IndianRupee className="w-7 h-7 text-hotpink shrink-0" />
+            <IndianRupee className="w-7 h-7 text-coral shrink-0" />
             Escrow &amp; payments
           </DashboardTitle>
           <DashboardLead tone="dark">
@@ -48,7 +48,7 @@ export default function AdminPaymentsPage() {
               <div className="col-span-4 text-xs text-white/80">{tx.tournament}</div>
               <div className="col-span-2 text-center text-xs text-white/70">{tx.gateway}</div>
               <div className="col-span-3 text-right">
-                <span className="font-mono font-bold text-hotpink text-sm">{formatMoney(tx.amount)}</span>
+                <span className="font-mono font-bold text-coral text-sm">{formatMoney(tx.amount)}</span>
                 <span className="block text-[10px] text-emerald-300 font-semibold">{tx.status}</span>
               </div>
             </div>

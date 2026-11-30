@@ -82,7 +82,7 @@ export function CustomDropdown({
         aria-expanded={isOpen}
         className={`w-full h-10 px-3.5 rounded-xl border bg-white text-xs font-semibold text-slate-900 flex items-center justify-between cursor-pointer transition-all focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed ${
           isOpen
-            ? "border-hotpink/30 ring-2 ring-hotpink/40 shadow-xs"
+            ? "border-coral/30 ring-2 ring-coral/40 shadow-xs"
             : "border-slate-200 hover:border-slate-300"
         } ${buttonClassName}`}
       >
@@ -91,7 +91,7 @@ export function CustomDropdown({
         </span>
         <ChevronDown
           className={`w-4 h-4 shrink-0 ml-2 transition-transform duration-200 ${
-            isOpen ? "rotate-180 text-hotpink" : "text-slate-400"
+            isOpen ? "rotate-180 text-coral" : "text-slate-400"
           }`}
         />
       </button>
@@ -112,7 +112,7 @@ export function CustomDropdown({
                 onClick={() => handleSelect(opt.value)}
                 className={`px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer transition-all flex items-center justify-between select-none ${
                   isSelected
-                    ? "bg-hotpink/15 text-hotpink border border-hotpink/30"
+                    ? "bg-coral/15 text-coral border border-coral/30"
                     : "text-slate-300 hover:bg-white/10 hover:text-white"
                 }`}
               >
@@ -126,7 +126,7 @@ export function CustomDropdown({
                 </div>
 
                 {isSelected && (
-                  <Check className="w-3.5 h-3.5 text-hotpink shrink-0 ml-2 stroke-[2.5]" />
+                  <Check className="w-3.5 h-3.5 text-coral shrink-0 ml-2 stroke-[2.5]" />
                 )}
               </div>
             );

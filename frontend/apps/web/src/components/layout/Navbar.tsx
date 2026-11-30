@@ -248,7 +248,7 @@ export function Navbar() {
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label="Search tournaments"
-              className="grid h-9 w-9 place-items-center rounded-full text-white hover:text-hotpink hover:bg-white/10 transition active:scale-95 cursor-pointer"
+              className="grid h-9 w-9 place-items-center rounded-full text-white hover:text-coral hover:bg-white/10 transition active:scale-95 cursor-pointer"
               title="Search tournaments (⌘K)"
             >
               <Search className="h-4 w-4" />
@@ -268,7 +268,7 @@ export function Navbar() {
                     setJoinMode("login");
                     setJoinOpen(true);
                   }}
-                  className="text-sm font-semibold text-white hover:text-hotpink transition-all duration-200 cursor-pointer py-1"
+                  className="text-sm font-semibold text-white hover:text-coral transition-all duration-200 cursor-pointer py-1"
                 >
                   Log in
                 </button>

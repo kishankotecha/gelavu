@@ -88,7 +88,7 @@ export function TournamentExplorer({ tournaments }: { tournaments: TournamentCar
                 : "text-white/60 hover:text-gray-800"
             }`}
           >
-            <MapPin className="w-3 h-3 text-hotpink" />
+            <MapPin className="w-3 h-3 text-coral" />
             <span>{city} ({hasCityMatches ? cityCount : 0})</span>
           </button>
           <button
@@ -108,9 +108,9 @@ export function TournamentExplorer({ tournaments }: { tournaments: TournamentCar
 
       {/* Notice if viewing a city without events */}
       {!hasCityMatches && scope === "city" && (
-        <div className="p-3.5 rounded-2xl bg-hotpink/10 border border-hotpink/40/80 text-xs text-navy flex flex-wrap items-center justify-between gap-2">
+        <div className="p-3.5 rounded-2xl bg-coral/10 border border-coral/40/80 text-xs text-navy flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <MapPin className="w-4 h-4 text-hotpink shrink-0" />
+            <MapPin className="w-4 h-4 text-coral shrink-0" />
             <span>
               No tournaments listed in <strong>{city}</strong> yet. Showing popular events across India.
             </span>

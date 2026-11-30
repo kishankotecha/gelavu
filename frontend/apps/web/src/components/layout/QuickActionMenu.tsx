@@ -55,11 +55,11 @@ export function QuickActionMenu() {
                 onClick={() => setOpen(false)}
                 className="flex items-start gap-3 p-3 rounded-xl hover:bg-white/10 transition-colors group"
               >
-                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-hotpink text-white font-bold group-hover:scale-105 transition-transform">
+                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-coral text-white font-bold group-hover:scale-105 transition-transform">
                   <Trophy className="h-5 w-5 stroke-[2.2]" />
                 </div>
                 <div className="min-w-0">
-                  <strong className="block text-xs sm:text-sm font-bold text-white group-hover:text-hotpink transition-colors">
+                  <strong className="block text-xs sm:text-sm font-bold text-white group-hover:text-coral transition-colors">
                     Host a Tournament
                   </strong>
                   <p className="text-[11px] text-white/70 mt-0.5 leading-snug">
@@ -78,7 +78,7 @@ export function QuickActionMenu() {
                   <CalendarDays className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
-                  <strong className="block text-xs sm:text-sm font-bold text-white group-hover:text-hotpink transition-colors">
+                  <strong className="block text-xs sm:text-sm font-bold text-white group-hover:text-coral transition-colors">
                     Enter an Event
                   </strong>
                   <p className="text-[11px] text-white/70 mt-0.5 leading-snug">
@@ -97,7 +97,7 @@ export function QuickActionMenu() {
               className="flex items-center justify-between p-2.5 rounded-xl hover:bg-white/5 text-xs font-semibold text-white/80 hover:text-white transition-colors"
             >
               <div className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-hotpink" />
+                <ShieldCheck className="h-4 w-4 text-coral" />
                 <span>Become a Verified Host</span>
               </div>
               <ArrowRight className="h-3.5 w-3.5 text-white/70" />

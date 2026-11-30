@@ -6,7 +6,7 @@ const STYLE = {
   WS: "bg-rose-100 text-rose-800 ring-rose-200",
   MD: "bg-emerald-100 text-emerald-800 ring-emerald-200",
   WD: "bg-violet-100 text-violet-800 ring-violet-200",
-  XD: "bg-hotpink/15 text-navy ring-hotpink/40",
+  XD: "bg-coral/15 text-navy ring-coral/40",
   RD: "bg-indigo-100 text-indigo-800 ring-indigo-200",
   "40+": "bg-slate-100 text-slate-800 ring-slate-200",
 } as const;
@@ -27,7 +27,7 @@ export function DivisionBadge({ code, size = 40 }: { code: DivisionCode; size?: 
 
 const ring = "grid h-7 w-7 place-items-center rounded-full shrink-0";
 export const ChampionIcon = () => (
-  <span aria-hidden="true" className={`${ring} bg-hotpink/15 text-hotpink`}>
+  <span aria-hidden="true" className={`${ring} bg-coral/15 text-coral`}>
     <Trophy className="h-4 w-4" />
   </span>
 );
@@ -37,7 +37,7 @@ export const RunnerUpIcon = () => (
   </span>
 );
 export const SemiFinalIcon = () => (
-  <span aria-hidden="true" className={`${ring} bg-hotpink text-hotpink`}>
+  <span aria-hidden="true" className={`${ring} bg-coral text-coral`}>
     <Medal className="h-4 w-4" />
   </span>
 );

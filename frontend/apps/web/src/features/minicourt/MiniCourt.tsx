@@ -43,7 +43,7 @@ const LEVELS: { id: Difficulty; label: string; blurb: string }[] = [
 
 const TOAST: Record<string, string> = {
   good: "bg-emerald-500 text-navy",
-  great: "bg-hotpink text-navy",
+  great: "bg-coral text-navy",
   bad: "bg-rose-500 text-white",
   info: "bg-white/90 text-navy",
 };
@@ -214,7 +214,7 @@ export function MiniCourt() {
 
             <h2 className="font-rogenz text-3xl sm:text-4xl xl:text-5xl font-bold text-white tracking-wide leading-[1.1]">
               Test your reflexes. <br />
-              <span className="text-hotpink">Beat Robo-Pro.</span>
+              <span className="text-coral">Beat Robo-Pro.</span>
             </h2>
 
             <p className="text-sm text-white/80 leading-relaxed font-normal">
@@ -306,7 +306,7 @@ export function MiniCourt() {
                   </span>
                 </div>
               </div>
-              <span className="text-[10px] font-mono font-bold text-hotpink bg-white/5 px-2 py-1 rounded-md border border-white/5">
+              <span className="text-[10px] font-mono font-bold text-coral bg-white/5 px-2 py-1 rounded-md border border-white/5">
                 {selectedDifficulty === "hard" ? "ELO 1950" : selectedDifficulty === "medium" ? "ELO 1600" : "ELO 1250"}
               </span>
             </div>
@@ -315,7 +315,7 @@ export function MiniCourt() {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-[11px] font-bold text-white/70 uppercase tracking-wider">
                 <span>Select Difficulty:</span>
-                <span className="text-hotpink capitalize">
+                <span className="text-coral capitalize">
                   {isDailySelected ? `Daily (${daily?.modifier.name})` : selectedDifficulty}
                 </span>
               </div>
@@ -334,7 +334,7 @@ export function MiniCourt() {
                       }}
                       className={`py-2 px-2.5 rounded-xl text-center transition-all cursor-pointer ${
                         isSelected
-                          ? "bg-hotpink text-white shadow-md font-black"
+                          ? "bg-coral text-white shadow-md font-black"
                           : "bg-white/5 border border-white/5 text-white/80 hover:bg-white/10"
                       }`}
                     >
@@ -371,7 +371,7 @@ export function MiniCourt() {
 
             {/* Playing Status in Console */}
             {playing && (
-              <div className="flex items-center justify-between p-2.5 rounded-xl bg-hotpink/10 border border-hotpink/30">
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-coral/10 border border-coral/30">
                 <div className="flex items-center gap-2">
                   <span className="h-2.5 w-2.5 rounded-full bg-coral animate-ping" />
                   <span className="text-xs font-black text-coral">
@@ -398,7 +398,7 @@ export function MiniCourt() {
                     <RealisticShuttlecock size={36} />
                   )}
                   <div className="flex-1">
-                    <span className="text-xs font-black uppercase text-hotpink block">
+                    <span className="text-xs font-black uppercase text-coral block">
                       {ui.winner === "player" ? "🏆 Victory Over Vikram Rao!" : "Vikram Rao Wins This Match"}
                     </span>
                     <span className="font-mono font-black text-base text-white">
@@ -408,7 +408,7 @@ export function MiniCourt() {
                 </div>
 
                 {recap?.newBest && (
-                  <p className="text-[11px] font-bold text-hotpink text-center">
+                  <p className="text-[11px] font-bold text-coral text-center">
                     🎉 New Personal Best Rally!
                   </p>
                 )}
@@ -432,7 +432,7 @@ export function MiniCourt() {
                   <button
                     type="button"
                     onClick={() => plan && begin(plan)}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-hotpink hover:brightness-105 font-black text-xs text-navy transition cursor-pointer"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-coral hover:brightness-105 font-black text-xs text-navy transition cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>{ui.winner === "player" ? "Play Again" : "Rematch"}</span>
@@ -443,7 +443,7 @@ export function MiniCourt() {
                     onClick={share}
                     className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 font-bold text-xs text-white transition cursor-pointer"
                   >
-                    {shared ? <Check className="w-3.5 h-3.5 text-hotpink" /> : <Share2 className="w-3.5 h-3.5" />}
+                    {shared ? <Check className="w-3.5 h-3.5 text-coral" /> : <Share2 className="w-3.5 h-3.5" />}
                     <span>{shared ? "Copied" : "Share"}</span>
                   </button>
                 </div>
@@ -464,7 +464,7 @@ export function MiniCourt() {
               <ShieldCheck className="w-3.5 h-3.5 text-[#FF685B]" /> Move: Mouse / Touch / Arrows
             </span>
             <span className="flex items-center gap-1">
-              <Flame className="w-3.5 h-3.5 text-hotpink" /> Swing: Click, Tap or Space
+              <Flame className="w-3.5 h-3.5 text-coral" /> Swing: Click, Tap or Space
             </span>
           </div>
 
@@ -498,16 +498,16 @@ export function MiniCourt() {
                     YOU
                   </div>
                   <span className="hidden sm:inline text-xs font-black text-white">You</span>
-                  <span className="font-mono text-sm font-black px-2 py-0.5 rounded-lg bg-hotpink/10 text-[#C8F135] border border-hotpink/30">
+                  <span className="font-mono text-sm font-black px-2 py-0.5 rounded-lg bg-coral/10 text-[#C8F135] border border-coral/30">
                     {ui.score.player}
                   </span>
                 </div>
 
                 {/* VS Center Badge */}
                 <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10px] font-black">
-                  <span className="text-hotpink">VS</span>
+                  <span className="text-coral">VS</span>
                   {playing && (ui.score.player === 6 || ui.score.bot === 6) && (
-                    <span className="text-[9px] px-1.5 rounded bg-hotpink/100/25 text-hotpink font-bold animate-pulse">
+                    <span className="text-[9px] px-1.5 rounded bg-coral/100/25 text-coral font-bold animate-pulse">
                       MATCH PT
                     </span>
                   )}
@@ -515,7 +515,7 @@ export function MiniCourt() {
 
                 {/* Right Rival Score Box */}
                 <div className="flex items-center gap-1.5">
-                  <span className="font-mono text-sm font-black px-2 py-0.5 rounded-lg bg-rose-500/20 text-[#FF6B5E] border border-hotpink/30">
+                  <span className="font-mono text-sm font-black px-2 py-0.5 rounded-lg bg-rose-500/20 text-[#FF6B5E] border border-coral/30">
                     {ui.score.bot}
                   </span>
                   <span className="hidden sm:inline text-xs font-black text-white">Vikram</span>
@@ -530,7 +530,7 @@ export function MiniCourt() {
                 <Chip icon={<Flame className="h-3.5 w-3.5 text-[#FF685B]" aria-hidden="true" />} label="Current rally">
                   {ui.rally}
                 </Chip>
-                <Chip icon={<Trophy className="h-3.5 w-3.5 text-hotpink" aria-hidden="true" />} label="Best rally">
+                <Chip icon={<Trophy className="h-3.5 w-3.5 text-coral" aria-hidden="true" />} label="Best rally">
                   {stats.bestRally}
                 </Chip>
                 
@@ -587,7 +587,7 @@ export function MiniCourt() {
                 {/* Non-blocking Serve / Tap-to-play Floating Prompts */}
                 {ui.mode === "menu" && (
                   <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center z-10">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-black/80 border border-[#FF685B]/50 px-4 py-1.5 text-xs font-black text-hotpink shadow-2xl backdrop-blur animate-bounce">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-black/80 border border-[#FF685B]/50 px-4 py-1.5 text-xs font-black text-coral shadow-2xl backdrop-blur animate-bounce">
                       <Play className="w-3.5 h-3.5 fill-current" />
                       Click court or press Start Match to play
                     </span>
@@ -606,7 +606,7 @@ export function MiniCourt() {
                   <div className="pointer-events-none absolute inset-x-0 top-4 flex justify-center z-20">
                     <span className={`rounded-full px-5 py-1.5 text-xs font-black uppercase tracking-wider shadow-2xl ${
                       ui.winner === "player"
-                        ? "bg-hotpink text-navy"
+                        ? "bg-coral text-navy"
                         : "bg-rose-500 text-white"
                     }`}>
                       {ui.winner === "player" ? `🏆 You won 7 – ${ui.score.bot}!` : `Vikram Rao won ${ui.score.bot} – ${ui.score.player}`}
@@ -637,7 +637,7 @@ export function MiniCourt() {
                   }`}
                   aria-label="Smash / Swing Shuttlecock"
                 >
-                  <Flame className={`h-4.5 w-4.5 sm:h-5 sm:w-5 ${ui.meter >= 100 ? "fill-current" : "text-hotpink"}`} />
+                  <Flame className={`h-4.5 w-4.5 sm:h-5 sm:w-5 ${ui.meter >= 100 ? "fill-current" : "text-coral"}`} />
                   <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-tighter leading-none mt-0.5">
                     {ui.meter >= 100 ? "BURST" : "SMASH"}
                   </span>
@@ -649,7 +649,7 @@ export function MiniCourt() {
             <div className="flex items-center gap-3 border-t border-white/10 px-4 py-2.5 sm:px-5 bg-[#0E131E]">
               <span
                 className={`flex items-center gap-1.5 text-xs font-extrabold ${
-                  ui.meter >= 100 ? "text-hotpink animate-pulse" : "text-white/60"
+                  ui.meter >= 100 ? "text-coral animate-pulse" : "text-white/60"
                 }`}
               >
                 <Zap className="h-3.5 w-3.5 fill-current" aria-hidden="true" />

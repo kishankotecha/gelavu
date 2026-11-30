@@ -5,19 +5,19 @@ import Link from "next/link";
 import {
   Trophy,
   Flame,
-  Crown,
-  ShieldCheck,
   Search,
-  MapPin,
-  TrendingUp,
-  Award,
+  ShieldCheck,
   Sparkles,
   ArrowRight,
-  HelpCircle,
+  TrendingUp,
+  TrendingDown,
+  Award,
+  Crown,
   ChevronDown,
+  Medal,
 } from "lucide-react";
 
-interface PlayerRank {
+interface RankedAthlete {
   rank: string;
   name: string;
   city: string;
@@ -33,8 +33,8 @@ interface PlayerRank {
   avatarUrl?: string;
 }
 
-const CIRCUIT_PLAYERS: PlayerRank[] = [
-  // Men's Singles - Bengaluru
+const CIRCUIT_PLAYERS: RankedAthlete[] = [
+  // Bengaluru Players
   {
     rank: "01",
     name: "Arjun Mehta",
@@ -76,7 +76,7 @@ const CIRCUIT_PLAYERS: PlayerRank[] = [
     record: "14-4",
     winRate: "78%",
     titles: 2,
-    streak: 4,
+    streak: 5,
     trend: "+8",
     avatarUrl: "/images/athletes/rohan-shah.jpg",
   },
@@ -91,7 +91,7 @@ const CIRCUIT_PLAYERS: PlayerRank[] = [
     record: "12-3",
     winRate: "80%",
     titles: 2,
-    streak: 5,
+    streak: 4,
     trend: "+12",
   },
   {
@@ -105,7 +105,7 @@ const CIRCUIT_PLAYERS: PlayerRank[] = [
     record: "11-5",
     winRate: "69%",
     titles: 1,
-    streak: 3,
+    streak: 1,
     trend: "-4",
   },
   {
@@ -149,7 +149,7 @@ const CIRCUIT_PLAYERS: PlayerRank[] = [
     record: "13-4",
     winRate: "76%",
     titles: 2,
-    streak: 4,
+    streak: 3,
     trend: "+14",
   },
 
@@ -179,7 +179,7 @@ const CIRCUIT_PLAYERS: PlayerRank[] = [
     record: "12-5",
     winRate: "70%",
     titles: 1,
-    streak: 3,
+    streak: 2,
     trend: "+10",
   },
 
@@ -199,45 +199,45 @@ const CIRCUIT_PLAYERS: PlayerRank[] = [
     trend: "+30",
   },
 
-  // Women's Singles
+  // Women's Singles Players
   {
     rank: "01",
-    name: "Meera Iyer",
+    name: "Kavya S. Rao",
     city: "Bengaluru",
-    club: "PLaY Arena Sarjapur",
+    club: "Game Theory Indiranagar",
     category: "Women's Singles",
-    rating: 1860,
+    rating: 1790,
     tier: "Grand Master",
-    record: "21-1",
-    winRate: "95%",
-    titles: 5,
-    streak: 15,
-    trend: "+35",
+    record: "15-1",
+    winRate: "93%",
+    titles: 4,
+    streak: 10,
+    trend: "+26",
   },
   {
     rank: "02",
-    name: "Ananya Joshi",
-    city: "Mumbai",
-    club: "Shivaji Park Badminton Club",
+    name: "Pooja Reddy",
+    city: "Hyderabad",
+    club: "Pullela Gopichand Academy",
     category: "Women's Singles",
-    rating: 1785,
+    rating: 1762,
     tier: "Master",
-    record: "15-3",
-    winRate: "83%",
+    record: "14-2",
+    winRate: "87%",
     titles: 3,
     streak: 6,
     trend: "+18",
   },
   {
     rank: "03",
-    name: "Tanvi Sharma",
-    city: "Delhi NCR",
-    club: "Noida Indoor Stadium",
+    name: "Ananya Deshmukh",
+    city: "Mumbai",
+    club: "CCI Mumbai",
     category: "Women's Singles",
-    rating: 1720,
+    rating: 1718,
     tier: "Master",
-    record: "13-4",
-    winRate: "76%",
+    record: "12-3",
+    winRate: "80%",
     titles: 2,
     streak: 4,
     trend: "+12",
@@ -246,94 +246,124 @@ const CIRCUIT_PLAYERS: PlayerRank[] = [
   // Men's Doubles
   {
     rank: "01",
-    name: "Arjun Mehta & Nikhil Rao",
+    name: "Arjun & Nikhil",
     city: "Bengaluru",
-    club: "Game Theory / SmashZone",
+    club: "SmashZone Koramangala",
     category: "Men's Doubles",
-    rating: 1890,
+    rating: 1860,
     tier: "Grand Master",
-    record: "24-2",
-    winRate: "92%",
-    titles: 6,
+    record: "21-1",
+    winRate: "95%",
+    titles: 5,
     streak: 14,
-    trend: "+40",
-    avatarUrl: "/images/athletes/arjun-mehta.jpg",
+    trend: "+32",
   },
   {
     rank: "02",
-    name: "Rohan Shah & Aditya Hegde",
-    city: "Bengaluru",
-    club: "Ace Badminton / HSR",
+    name: "Kabir & Aman",
+    city: "Delhi NCR",
+    club: "Siri Fort Sports Complex",
     category: "Men's Doubles",
     rating: 1795,
-    tier: "Master",
-    record: "18-5",
-    winRate: "78%",
+    tier: "Grand Master",
+    record: "16-3",
+    winRate: "84%",
     titles: 3,
-    streak: 5,
+    streak: 7,
     trend: "+15",
   },
   {
     rank: "03",
-    name: "Siddharth Deshmukh & Pranav Kulkarni",
+    name: "Siddharth & Pranav",
     city: "Mumbai",
-    club: "Bandra Gymkhana / Andheri",
+    club: "Bandra Gymkhana",
     category: "Men's Doubles",
     rating: 1770,
     tier: "Master",
-    record: "16-4",
-    winRate: "80%",
+    record: "15-4",
+    winRate: "79%",
     titles: 2,
-    streak: 6,
-    trend: "+18",
+    streak: 5,
+    trend: "+11",
   },
 
   // Mixed Doubles
   {
     rank: "01",
-    name: "Kiran & Meera Iyer",
+    name: "Arjun & Kavya",
     city: "Bengaluru",
-    club: "PLaY Arena Sarjapur",
+    club: "Game Theory Indiranagar",
     category: "Mixed Doubles",
-    rating: 1845,
+    rating: 1855,
     tier: "Grand Master",
-    record: "19-2",
-    winRate: "90%",
+    record: "17-1",
+    winRate: "94%",
     titles: 4,
-    streak: 10,
-    trend: "+26",
+    streak: 13,
+    trend: "+28",
   },
   {
     rank: "02",
-    name: "Kabir Malhotra & Tanvi Sharma",
-    city: "Delhi NCR",
-    club: "Siri Fort / Noida",
+    name: "Vikram & Pooja",
+    city: "Hyderabad",
+    club: "Gachibowli Stadium",
     category: "Mixed Doubles",
-    rating: 1765,
+    rating: 1810,
+    tier: "Grand Master",
+    record: "15-2",
+    winRate: "88%",
+    titles: 3,
+    streak: 8,
+    trend: "+20",
+  },
+  {
+    rank: "03",
+    name: "Siddharth & Ananya",
+    city: "Mumbai",
+    club: "CCI Mumbai",
+    category: "Mixed Doubles",
+    rating: 1745,
     tier: "Master",
-    record: "14-3",
-    winRate: "82%",
+    record: "13-3",
+    winRate: "81%",
     titles: 2,
-    streak: 5,
-    trend: "+15",
+    streak: 4,
+    trend: "+14",
   },
 ];
 
-const CITIES = ["All India", "Bengaluru", "Mumbai", "Delhi NCR", "Hyderabad", "Mysuru"];
-const CATEGORIES = ["Men's Singles", "Women's Singles", "Men's Doubles", "Mixed Doubles"];
+const CITIES = [
+  "All India",
+  "Bengaluru",
+  "Mumbai",
+  "Delhi NCR",
+  "Hyderabad",
+  "Mysuru",
+];
+
+const CATEGORIES = [
+  "Men's Singles",
+  "Women's Singles",
+  "Men's Doubles",
+  "Mixed Doubles",
+];
 
 export function RankingsDirectory() {
   const [selectedCity, setSelectedCity] = useState("All India");
   const [selectedCategory, setSelectedCategory] = useState("Men's Singles");
+  const [sortBy, setSortBy] = useState<"elo" | "winRate" | "titles" | "streak">("elo");
   const [searchQuery, setSearchQuery] = useState("");
 
   const filteredPlayers = useMemo(() => {
-    return CIRCUIT_PLAYERS.filter((p) => {
+    const list = CIRCUIT_PLAYERS.filter((p) => {
       // Category match
       if (p.category !== selectedCategory) return false;
 
       // City match
-      if (selectedCity !== "All India" && p.city.toLowerCase() !== selectedCity.toLowerCase()) {
+      if (
+        selectedCity !== "All India" &&
+        p.city.toLowerCase() !== selectedCity.toLowerCase()
+      ) {
         return false;
       }
 
@@ -348,10 +378,23 @@ export function RankingsDirectory() {
       }
 
       return true;
-    }).sort((a, b) => b.rating - a.rating);
-  }, [selectedCategory, selectedCity, searchQuery]);
+    });
 
-  const spotlightPlayer = filteredPlayers[0] || CIRCUIT_PLAYERS[0];
+    return list.sort((a, b) => {
+      if (sortBy === "winRate") {
+        return parseInt(b.winRate) - parseInt(a.winRate);
+      }
+      if (sortBy === "titles") {
+        return b.titles - a.titles;
+      }
+      if (sortBy === "streak") {
+        return b.streak - a.streak;
+      }
+      return b.rating - a.rating; // default Elo
+    });
+  }, [selectedCategory, selectedCity, searchQuery, sortBy]);
+
+  const topThree = filteredPlayers.slice(0, 3);
 
   return (
     <div className="space-y-10 sm:space-y-14 font-sans">
@@ -439,81 +482,208 @@ export function RankingsDirectory() {
       </div>
 
       {/* ============================================================ */}
-      {/* SPOTLIGHT: Player of the Month Showcase Card                 */}
+      {/* TOP 3 PODIUM SHOWCASE: High-Priority Visual Ranking Spotlight*/}
       {/* ============================================================ */}
-      {spotlightPlayer && (
-        <div className="rounded-3xl bg-white border-2 border-navy/10 p-6 sm:p-8 shadow-xl flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden">
-          <div className="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
-            <div className="relative shrink-0">
-              <div
-                className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-cover bg-center border-4 border-coral shadow-lg bg-navy"
-                style={{
-                  backgroundImage: spotlightPlayer.avatarUrl
-                    ? `url(${spotlightPlayer.avatarUrl})`
-                    : "url(/images/athletes/arjun-mehta.jpg)",
-                }}
-              />
-              <div className="absolute -bottom-2 -right-2 bg-navy text-coral p-1.5 rounded-xl border border-white shadow-md">
-                <Crown className="w-4 h-4 text-coral" />
-              </div>
+      {topThree.length > 0 && (
+        <section className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Trophy className="w-4 h-4 text-coral" />
+              <span className="text-xs font-black uppercase tracking-wider text-white">
+                Podium Leaders · {selectedCity} ({selectedCategory})
+              </span>
             </div>
-
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-coral/15 border border-coral/30 text-coral text-[10px] font-black uppercase tracking-wider">
-                  CIRCUIT LEADER · SEED #1
-                </span>
-                <span className="text-xs font-bold text-slate-500">
-                  {spotlightPlayer.city} · {spotlightPlayer.category}
-                </span>
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-black text-navy tracking-tight">
-                {spotlightPlayer.name}
-              </h2>
-              <p className="text-xs font-semibold text-slate-600">
-                {spotlightPlayer.club} · {spotlightPlayer.tier} Tier
-              </p>
-            </div>
+            <span className="text-xs font-semibold text-slate-400 hidden sm:inline">
+              Calibrated live from official tournament match scores
+            </span>
           </div>
 
-          {/* 3 Metric Badges in Solid Brand Palette */}
-          <div className="grid grid-cols-3 gap-2.5 w-full md:w-auto text-center shrink-0">
-            <div className="bg-[#FAF6F0] rounded-2xl px-4 py-3 border border-navy/10">
-              <strong className="block text-xl font-black text-navy">
-                {spotlightPlayer.winRate}
-              </strong>
-              <small className="text-[10px] text-slate-600 uppercase font-bold tracking-wider">
-                Win Rate
-              </small>
-            </div>
-            <div className="bg-[#FAF6F0] rounded-2xl px-4 py-3 border border-navy/10">
-              <strong className="block text-xl font-black text-navy">
-                {spotlightPlayer.titles}
-              </strong>
-              <small className="text-[10px] text-slate-600 uppercase font-bold tracking-wider">
-                Titles Won
-              </small>
-            </div>
-            <div className="bg-[#FAF6F0] rounded-2xl px-4 py-3 border border-navy/10">
-              <strong className="block text-xl font-black text-coral">
-                {spotlightPlayer.streak}
-              </strong>
-              <small className="text-[10px] text-slate-600 uppercase font-bold tracking-wider flex items-center justify-center gap-0.5">
-                <Flame className="w-3 h-3 text-coral inline" /> Streak
-              </small>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
+            {/* 1st Place (Gold / Center Spotlight) */}
+            {topThree[0] && (
+              <div className="rounded-3xl bg-white border-2 border-coral p-6 shadow-2xl text-navy relative overflow-hidden order-1 md:order-2 flex flex-col justify-between">
+                <div className="absolute top-0 right-0 bg-coral text-navy text-[11px] font-black uppercase px-3 py-1 rounded-bl-xl shadow-xs flex items-center gap-1">
+                  <Crown className="w-3.5 h-3.5" />
+                  <span>SEED #1 · GOLD</span>
+                </div>
+
+                <div className="space-y-4 pt-2">
+                  <div className="flex items-center gap-4">
+                    <div
+                      className="w-16 h-16 rounded-2xl bg-cover bg-center border-3 border-coral shadow-md bg-navy shrink-0"
+                      style={{
+                        backgroundImage: topThree[0].avatarUrl
+                          ? `url(${topThree[0].avatarUrl})`
+                          : "url(/images/athletes/arjun-mehta.jpg)",
+                      }}
+                    />
+                    <div className="min-w-0">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-coral block">
+                        {topThree[0].city} · {topThree[0].tier}
+                      </span>
+                      <h3 className="text-xl font-black text-navy truncate">
+                        {topThree[0].name}
+                      </h3>
+                      <p className="text-xs text-slate-500 truncate">
+                        {topThree[0].club}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 pt-2 text-center">
+                    <div className="bg-[#F4EDE0] rounded-xl p-2 border border-navy/10">
+                      <span className="text-xs text-slate-500 font-bold block">Elo</span>
+                      <strong className="text-base font-black text-navy">{topThree[0].rating}</strong>
+                    </div>
+                    <div className="bg-[#F4EDE0] rounded-xl p-2 border border-navy/10">
+                      <span className="text-xs text-slate-500 font-bold block">Win %</span>
+                      <strong className="text-base font-black text-navy">{topThree[0].winRate}</strong>
+                    </div>
+                    <div className="bg-[#F4EDE0] rounded-xl p-2 border border-navy/10">
+                      <span className="text-xs text-slate-500 font-bold block">Titles</span>
+                      <strong className="text-base font-black text-coral">{topThree[0].titles}</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t border-navy/10 flex items-center justify-between text-xs text-slate-600 font-semibold mt-4">
+                  <span>Record: <strong>{topThree[0].record}</strong></span>
+                  <span className="flex items-center gap-1 text-coral font-bold">
+                    <Flame className="w-3.5 h-3.5" /> {topThree[0].streak} Streak
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* 2nd Place (Silver) */}
+            {topThree[1] && (
+              <div className="rounded-3xl bg-white border border-navy/15 p-6 shadow-xl text-navy relative overflow-hidden order-2 md:order-1 flex flex-col justify-between">
+                <div className="absolute top-0 right-0 bg-slate-200 text-navy text-[10px] font-black uppercase px-2.5 py-1 rounded-bl-xl">
+                  <span>SEED #2 · SILVER</span>
+                </div>
+
+                <div className="space-y-4 pt-2">
+                  <div className="flex items-center gap-4">
+                    <div
+                      className="w-14 h-14 rounded-2xl bg-cover bg-center border-2 border-slate-300 shadow-sm bg-navy shrink-0"
+                      style={{
+                        backgroundImage: topThree[1].avatarUrl
+                          ? `url(${topThree[1].avatarUrl})`
+                          : undefined,
+                      }}
+                    >
+                      {!topThree[1].avatarUrl && (
+                        <div className="w-full h-full flex items-center justify-center font-bold text-sm text-white">
+                          {topThree[1].name.slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                        {topThree[1].city} · {topThree[1].tier}
+                      </span>
+                      <h3 className="text-lg font-black text-navy truncate">
+                        {topThree[1].name}
+                      </h3>
+                      <p className="text-xs text-slate-500 truncate">
+                        {topThree[1].club}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 pt-2 text-center">
+                    <div className="bg-[#FAF6F0] rounded-xl p-2 border border-navy/10">
+                      <span className="text-xs text-slate-500 font-bold block">Elo</span>
+                      <strong className="text-sm font-black text-navy">{topThree[1].rating}</strong>
+                    </div>
+                    <div className="bg-[#FAF6F0] rounded-xl p-2 border border-navy/10">
+                      <span className="text-xs text-slate-500 font-bold block">Win %</span>
+                      <strong className="text-sm font-black text-navy">{topThree[1].winRate}</strong>
+                    </div>
+                    <div className="bg-[#FAF6F0] rounded-xl p-2 border border-navy/10">
+                      <span className="text-xs text-slate-500 font-bold block">Titles</span>
+                      <strong className="text-sm font-black text-navy">{topThree[1].titles}</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t border-navy/10 flex items-center justify-between text-xs text-slate-600 font-semibold mt-4">
+                  <span>Record: <strong>{topThree[1].record}</strong></span>
+                  <span className="text-slate-500 font-medium">Trend: {topThree[1].trend}</span>
+                </div>
+              </div>
+            )}
+
+            {/* 3rd Place (Bronze) */}
+            {topThree[2] && (
+              <div className="rounded-3xl bg-white border border-navy/15 p-6 shadow-xl text-navy relative overflow-hidden order-3 flex flex-col justify-between">
+                <div className="absolute top-0 right-0 bg-[#EFECE3] text-amber-900 border-b border-l border-amber-300 text-[10px] font-black uppercase px-2.5 py-1 rounded-bl-xl">
+                  <span>SEED #3 · BRONZE</span>
+                </div>
+
+                <div className="space-y-4 pt-2">
+                  <div className="flex items-center gap-4">
+                    <div
+                      className="w-14 h-14 rounded-2xl bg-cover bg-center border-2 border-amber-400 shadow-sm bg-navy shrink-0"
+                      style={{
+                        backgroundImage: topThree[2].avatarUrl
+                          ? `url(${topThree[2].avatarUrl})`
+                          : undefined,
+                      }}
+                    >
+                      {!topThree[2].avatarUrl && (
+                        <div className="w-full h-full flex items-center justify-center font-bold text-sm text-white">
+                          {topThree[2].name.slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                        {topThree[2].city} · {topThree[2].tier}
+                      </span>
+                      <h3 className="text-lg font-black text-navy truncate">
+                        {topThree[2].name}
+                      </h3>
+                      <p className="text-xs text-slate-500 truncate">
+                        {topThree[2].club}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 pt-2 text-center">
+                    <div className="bg-[#FAF6F0] rounded-xl p-2 border border-navy/10">
+                      <span className="text-xs text-slate-500 font-bold block">Elo</span>
+                      <strong className="text-sm font-black text-navy">{topThree[2].rating}</strong>
+                    </div>
+                    <div className="bg-[#FAF6F0] rounded-xl p-2 border border-navy/10">
+                      <span className="text-xs text-slate-500 font-bold block">Win %</span>
+                      <strong className="text-sm font-black text-navy">{topThree[2].winRate}</strong>
+                    </div>
+                    <div className="bg-[#FAF6F0] rounded-xl p-2 border border-navy/10">
+                      <span className="text-xs text-slate-500 font-bold block">Titles</span>
+                      <strong className="text-sm font-black text-navy">{topThree[2].titles}</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t border-navy/10 flex items-center justify-between text-xs text-slate-600 font-semibold mt-4">
+                  <span>Record: <strong>{topThree[2].record}</strong></span>
+                  <span className="text-slate-500 font-medium">Trend: {topThree[2].trend}</span>
+                </div>
+              </div>
+            )}
           </div>
-        </div>
+        </section>
       )}
 
       {/* ============================================================ */}
       {/* FILTER & SEARCH COMMAND CONSOLE                              */}
       {/* ============================================================ */}
       <div className="space-y-4">
-        {/* Row 1: City Chips & Search Input */}
+        {/* Row 1: City Chips, Search & High Priority Sort */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold text-slate-500 mr-1 hidden sm:inline">
+            <span className="text-xs font-bold text-slate-400 mr-1 hidden sm:inline">
               Filter by City:
             </span>
             {CITIES.map((c) => (
@@ -523,8 +693,8 @@ export function RankingsDirectory() {
                 onClick={() => setSelectedCity(c)}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                   selectedCity === c
-                    ? "bg-navy text-white shadow-xs font-black"
-                    : "bg-white border border-navy/15 text-slate-700 hover:border-navy/30"
+                    ? "bg-coral text-navy shadow-md font-black"
+                    : "bg-white/5 border border-white/15 text-slate-300 hover:bg-white/10 hover:text-white"
                 }`}
               >
                 {c}
@@ -532,21 +702,37 @@ export function RankingsDirectory() {
             ))}
           </div>
 
-          {/* Search Box */}
-          <div className="relative min-w-[280px]">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Search player, club, or city..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-10 pl-9 pr-4 rounded-full bg-white border border-navy/15 text-xs font-semibold text-navy placeholder:text-slate-400 focus:outline-none focus:border-navy focus:ring-2 focus:ring-navy/10 transition-all shadow-xs"
-            />
+          {/* Right Controls: Search Box & Sort */}
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative min-w-[220px]">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search athlete, club..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full h-10 pl-9 pr-4 rounded-full bg-white/5 border border-white/20 text-xs font-semibold text-white placeholder:text-slate-400 focus:outline-none focus:border-coral focus:ring-2 focus:ring-coral/20 transition-all shadow-xs"
+              />
+            </div>
+
+            <div className="relative">
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+                className="h-10 pl-3.5 pr-8 rounded-full bg-white/5 border border-white/20 text-xs font-bold text-slate-200 focus:outline-none focus:border-coral appearance-none cursor-pointer"
+              >
+                <option value="elo" className="bg-navy text-white">Sort: Highest Circuit Elo</option>
+                <option value="winRate" className="bg-navy text-white">Sort: Highest Win Rate %</option>
+                <option value="titles" className="bg-navy text-white">Sort: Most Titles Won</option>
+                <option value="streak" className="bg-navy text-white">Sort: Winning Streak</option>
+              </select>
+              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
+            </div>
           </div>
         </div>
 
         {/* Row 2: Category Chips */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/10">
           <div className="flex flex-wrap items-center gap-2">
             {CATEGORIES.map((cat) => {
               const on = selectedCategory === cat;
@@ -557,8 +743,8 @@ export function RankingsDirectory() {
                   onClick={() => setSelectedCategory(cat)}
                   className={`rounded-full px-4 py-1.5 text-xs font-bold transition-all cursor-pointer ${
                     on
-                      ? "bg-coral text-navy shadow-xs font-black border border-coral"
-                      : "bg-white border border-navy/15 text-slate-700 hover:border-navy/30"
+                      ? "bg-coral text-navy shadow-md font-black border border-coral"
+                      : "bg-white/5 border border-white/15 text-slate-300 hover:border-white/30 hover:text-white"
                   }`}
                 >
                   {cat}
@@ -567,7 +753,7 @@ export function RankingsDirectory() {
             })}
           </div>
 
-          <div className="text-xs font-semibold text-slate-500">
+          <div className="text-xs font-semibold text-slate-400">
             Showing {filteredPlayers.length} ranked athletes in {selectedCity}
           </div>
         </div>
@@ -576,13 +762,13 @@ export function RankingsDirectory() {
       {/* ============================================================ */}
       {/* CIRCUIT LEADERBOARD TABLE                                    */}
       {/* ============================================================ */}
-      <div className="overflow-hidden rounded-3xl border border-navy/10 bg-white shadow-md">
+      <div className="overflow-hidden rounded-3xl border border-navy/10 bg-white shadow-2xl">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-[#FAF6F0] border-b border-navy/10 text-[11px] uppercase font-black text-navy tracking-wider">
               <tr>
                 <th className="py-3.5 px-4 text-center w-16">Rank</th>
-                <th className="py-3.5 px-4">Player & Club</th>
+                <th className="py-3.5 px-4">Athlete &amp; Club</th>
                 <th className="py-3.5 px-4 hidden sm:table-cell">City / District</th>
                 <th className="py-3.5 px-4 text-center">Record (W-L)</th>
                 <th className="py-3.5 px-4 text-center hidden md:table-cell">Win Rate</th>
@@ -617,7 +803,7 @@ export function RankingsDirectory() {
                               : isSilver
                               ? "bg-slate-200 text-navy"
                               : isBronze
-                              ? "bg-amber-100 text-amber-900 border border-amber-300"
+                              ? "bg-[#EFECE3] text-amber-900 border border-amber-300"
                               : "text-slate-500 font-mono"
                           }`}
                         >
@@ -659,36 +845,40 @@ export function RankingsDirectory() {
                       </td>
 
                       {/* Record */}
-                      <td className="py-3.5 px-4 text-center text-xs font-mono font-bold text-navy">
+                      <td className="py-3.5 px-4 text-center font-mono font-bold text-xs text-navy">
                         {player.record}
                       </td>
 
                       {/* Win Rate */}
-                      <td className="py-3.5 px-4 text-center hidden md:table-cell text-xs font-black text-navy">
+                      <td className="py-3.5 px-4 text-center font-bold text-xs text-navy hidden md:table-cell">
                         {player.winRate}
                       </td>
 
-                      {/* Elo Rating */}
+                      {/* Circuit Elo & Tier */}
                       <td className="py-3.5 px-4 text-right">
-                        <strong className="text-base font-black text-navy font-mono">
-                          {player.rating}
-                        </strong>
-                        <span className="block text-[10px] uppercase font-bold text-slate-400">
-                          {player.tier}
-                        </span>
+                        <div className="flex flex-col items-end">
+                          <span className="font-black text-navy text-sm font-mono">
+                            {player.rating}
+                          </span>
+                          <span className="text-[9px] uppercase font-bold text-slate-600 tracking-wider">
+                            {player.tier}
+                          </span>
+                        </div>
                       </td>
 
                       {/* Trend */}
                       <td className="py-3.5 px-4 text-right hidden sm:table-cell">
-                        <span
-                          className={`inline-flex items-center gap-0.5 text-xs font-bold font-mono ${
-                            player.trend.startsWith("+")
-                              ? "text-emerald-700 font-black"
-                              : "text-rose-600 font-black"
-                          }`}
-                        >
-                          {player.trend.startsWith("+") ? "↑" : "↓"} {player.trend}
-                        </span>
+                        {player.trend.startsWith("+") ? (
+                          <span className="inline-flex items-center gap-0.5 text-xs font-bold text-emerald-800">
+                            <TrendingUp className="w-3 h-3 text-emerald-700" />
+                            {player.trend}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-0.5 text-xs font-bold text-rose-800">
+                            <TrendingDown className="w-3 h-3 text-rose-700" />
+                            {player.trend}
+                          </span>
+                        )}
                       </td>
                     </tr>
                   );
@@ -700,69 +890,57 @@ export function RankingsDirectory() {
       </div>
 
       {/* ============================================================ */}
-      {/* HOW CIRCUIT ELO WORKS & RATING TIERS GUIDE                   */}
+      {/* CALIBRATION GUIDE: Elo Rating System & Tiers                 */}
       {/* ============================================================ */}
-      <section className="rounded-3xl bg-white border border-navy/15 p-6 sm:p-10 shadow-sm space-y-6">
+      <section className="rounded-3xl bg-white border border-navy/15 p-6 sm:p-10 shadow-2xl space-y-6 text-navy">
         <div>
           <span className="text-coral text-xs font-black uppercase tracking-wider block">
-            CALIBRATION & TIER METHODOLOGY
+            CALIBRATION &amp; TIER METHODOLOGY
           </span>
           <h2 className="text-2xl sm:text-3xl font-black text-navy mt-1">
             How Gelavu Circuit Elo Ratings Work
           </h2>
-          <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-3xl">
-            Every match played in a sanctioned tournament awards rating points based on match margins,
-            opponent strength, and tournament tier multipliers.
+          <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-2xl">
+            Every match played in a sanctioned tournament awards rating points based on match margins, opponent strength, and tournament tier multipliers.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-4 rounded-2xl bg-[#FAF6F0] border border-navy/10 space-y-1.5">
-            <span className="text-xs font-black text-coral uppercase tracking-wider">
-              1800+ ELO
-            </span>
-            <h3 className="text-base font-black text-navy">Grand Master</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
+          <div className="p-5 rounded-2xl bg-[#F4EDE0] border border-navy/10 space-y-2">
+            <span className="text-[10px] font-black uppercase text-coral">1800+ ELO</span>
+            <h3 className="text-base font-bold text-navy">Grand Master</h3>
             <p className="text-xs text-slate-600 leading-relaxed font-normal">
-              State & national circuit champions, top 2% of registered tournament athletes.
+              State &amp; national circuit champions, top 2% of registered tournament athletes.
             </p>
           </div>
-
-          <div className="p-4 rounded-2xl bg-[#FAF6F0] border border-navy/10 space-y-1.5">
-            <span className="text-xs font-black text-navy uppercase tracking-wider">
-              1650 – 1799 ELO
-            </span>
-            <h3 className="text-base font-black text-navy">Master</h3>
+          <div className="p-5 rounded-2xl bg-[#F4EDE0] border border-navy/10 space-y-2">
+            <span className="text-[10px] font-black uppercase text-coral">1650 – 1799 ELO</span>
+            <h3 className="text-base font-bold text-navy">Master</h3>
             <p className="text-xs text-slate-600 leading-relaxed font-normal">
               Regular tournament semi-finalists and district club tier-1 competitive players.
             </p>
           </div>
-
-          <div className="p-4 rounded-2xl bg-[#FAF6F0] border border-navy/10 space-y-1.5">
-            <span className="text-xs font-black text-slate-600 uppercase tracking-wider">
-              1500 – 1649 ELO
-            </span>
-            <h3 className="text-base font-black text-navy">Circuit Pro</h3>
+          <div className="p-5 rounded-2xl bg-[#F4EDE0] border border-navy/10 space-y-2">
+            <span className="text-[10px] font-black uppercase text-coral">1500 – 1649 ELO</span>
+            <h3 className="text-base font-bold text-navy">Circuit Pro</h3>
             <p className="text-xs text-slate-600 leading-relaxed font-normal">
               Intermediate-plus contenders with verified match wins across city open brackets.
             </p>
           </div>
-
-          <div className="p-4 rounded-2xl bg-[#FAF6F0] border border-navy/10 space-y-1.5">
-            <span className="text-xs font-black text-slate-500 uppercase tracking-wider">
-              1300 – 1499 ELO
-            </span>
-            <h3 className="text-base font-black text-navy">Challenger</h3>
+          <div className="p-5 rounded-2xl bg-[#F4EDE0] border border-navy/10 space-y-2">
+            <span className="text-[10px] font-black uppercase text-coral">1300 – 1499 ELO</span>
+            <h3 className="text-base font-bold text-navy">Challenger</h3>
             <p className="text-xs text-slate-600 leading-relaxed font-normal">
-              Amateur & weekend shuttlers entering verified competitive circuits for the first time.
+              Amateur &amp; weekend shuttlers entering verified competitive circuits for the first time.
             </p>
           </div>
         </div>
       </section>
 
       {/* ============================================================ */}
-      {/* CLAIM PROFILE & ENTER TOURNAMENT CTA                         */}
+      {/* CLAIM PROFILE & BECOME SEEDED CTA BANNER                     */}
       {/* ============================================================ */}
-      <section className="rounded-3xl bg-navy text-white p-6 sm:p-10 shadow-2xl border border-white/10 flex flex-col md:flex-row items-center justify-between gap-6">
+      <section className="rounded-3xl bg-white/5 border border-white/15 text-white p-6 sm:p-10 shadow-2xl backdrop-blur-sm flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="space-y-2">
           <div className="inline-flex items-center gap-1.5 text-coral text-xs font-black uppercase tracking-wider">
             <Award className="w-4 h-4 text-coral" />
@@ -779,20 +957,19 @@ export function RankingsDirectory() {
         <div className="flex flex-wrap items-center gap-3 shrink-0">
           <Link
             href="/tournaments"
-            className="bg-coral hover:bg-coral/90 text-navy font-black text-xs sm:text-sm px-6 py-3.5 rounded-full transition-all shadow-md inline-flex items-center gap-2 cursor-pointer"
+            className="bg-coral hover:brightness-105 text-navy font-black text-xs sm:text-sm px-6 py-3 rounded-full transition-all shadow-md inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
           >
             <span>Enter a Tournament</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
-          <Link
-            href="/login"
-            className="border border-white/20 hover:bg-white/10 text-white font-bold text-xs sm:text-sm px-5 py-3.5 rounded-full transition-colors cursor-pointer"
+          <button
+            type="button"
+            className="border border-white/20 hover:bg-white/10 text-white font-bold text-xs sm:text-sm px-5 py-3 rounded-full transition-all whitespace-nowrap cursor-pointer"
           >
             Claim Athlete Profile
-          </Link>
+          </button>
         </div>
       </section>
-
     </div>
   );
 }

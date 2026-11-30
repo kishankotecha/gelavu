@@ -8,10 +8,8 @@ import {
   Zap,
   QrCode,
   Trophy,
-  Users,
   Smartphone,
   Wallet,
-  Calendar,
   Sparkles,
 } from "lucide-react";
 import {
@@ -71,11 +69,11 @@ const Section = ({
       )}
       <h2
         id={`${id ?? title}-h`}
-        className="text-2xl font-extrabold tracking-tight text-navy sm:text-3xl"
+        className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl"
       >
         {title}
       </h2>
-      {sub && <p className="mt-1.5 max-w-2xl text-base text-slate-600 font-normal">{sub}</p>}
+      {sub && <p className="mt-1.5 max-w-2xl text-base text-slate-300 font-normal">{sub}</p>}
     </div>
     {children}
   </section>
@@ -125,56 +123,56 @@ export default function ForHostsPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <div className="min-h-screen bg-[#F4EDE0] text-navy pb-24 selection:bg-coral selection:text-white">
+      <div className="min-h-screen bg-navy text-white pb-24 selection:bg-coral selection:text-navy">
         <div className="mx-auto w-full max-w-5xl space-y-20 px-4 py-12 sm:px-6 sm:py-20">
           
           {/* Hero Section */}
           <header className="space-y-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-navy text-coral text-xs font-black uppercase tracking-wider shadow-sm">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-coral/30 text-coral text-xs font-black uppercase tracking-wider shadow-sm">
               <Sparkles className="w-3.5 h-3.5 text-coral" />
               <span>Badminton Tournament Management SaaS</span>
             </div>
             
-            <h1 className="text-balance text-4xl font-extrabold leading-[1.08] tracking-tight text-navy sm:text-5xl lg:text-6xl">
+            <h1 className="text-balance text-4xl font-extrabold leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-6xl">
               Run your tournament. Zero spreadsheets. <span className="underline decoration-coral decoration-wavy decoration-2 underline-offset-8">100% on-time payouts.</span>
             </h1>
 
-            <p className="max-w-2xl text-lg leading-relaxed text-slate-700 font-medium">
+            <p className="max-w-2xl text-lg leading-relaxed text-slate-300 font-medium">
               Players register and pay securely via UPI, you get automated seeded brackets and live QR umpire scoring, and you receive 100% of entry fees via direct bank transfer.
             </p>
 
             <div className="flex flex-wrap items-center gap-4 pt-2">
               <Link
                 href="/host/tournaments/new"
-                className="inline-flex h-13 items-center gap-2 rounded-full bg-coral px-8 text-sm font-black text-navy transition hover:brightness-105 shadow-md hover:shadow-lg hover:-translate-y-0.5 transform transition-all"
+                className="inline-flex h-13 items-center gap-2 rounded-full bg-coral px-8 text-sm font-black text-navy transition hover:brightness-105 shadow-md hover:shadow-lg hover:-translate-y-0.5 transform transition-all cursor-pointer"
               >
                 Launch tournament free <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <a
                 href="#comparison"
-                className="inline-flex h-13 items-center rounded-full border-2 border-navy/15 bg-white px-7 text-sm font-bold text-navy transition hover:bg-cream hover:border-navy"
+                className="inline-flex h-13 items-center rounded-full border-2 border-white/20 bg-white/5 px-7 text-sm font-bold text-white transition hover:bg-white/10 hover:border-white/40"
               >
                 Compare vs spreadsheets
               </a>
             </div>
 
             {/* Trust Metrics Bar */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-6 border-t border-navy/10">
-              <div className="bg-white/80 backdrop-blur-xs rounded-2xl p-4 border border-navy/10">
-                <span className="block text-2xl font-black text-navy">100%</span>
-                <span className="text-xs font-bold text-slate-600">Entry fee payout to host</span>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-6 border-t border-white/10">
+              <div className="bg-white/5 backdrop-blur-xs rounded-2xl p-4 border border-white/10">
+                <span className="block text-2xl font-black text-white">100%</span>
+                <span className="text-xs font-bold text-slate-400">Entry fee payout to host</span>
               </div>
-              <div className="bg-white/80 backdrop-blur-xs rounded-2xl p-4 border border-navy/10">
+              <div className="bg-white/5 backdrop-blur-xs rounded-2xl p-4 border border-white/10">
                 <span className="block text-2xl font-black text-coral">10-sec</span>
-                <span className="text-xs font-bold text-slate-600">Instant UPI player checkout</span>
+                <span className="text-xs font-bold text-slate-400">Instant UPI player checkout</span>
               </div>
-              <div className="bg-white/80 backdrop-blur-xs rounded-2xl p-4 border border-navy/10">
-                <span className="block text-2xl font-black text-navy">0 apps</span>
-                <span className="text-xs font-bold text-slate-600">Mobile QR scoring for umpires</span>
+              <div className="bg-white/5 backdrop-blur-xs rounded-2xl p-4 border border-white/10">
+                <span className="block text-2xl font-black text-white">0 apps</span>
+                <span className="text-xs font-bold text-slate-400">Mobile QR scoring for umpires</span>
               </div>
-              <div className="bg-white/80 backdrop-blur-xs rounded-2xl p-4 border border-navy/10">
-                <span className="block text-2xl font-black text-navy">1-click</span>
-                <span className="text-xs font-bold text-slate-600">Seeded bracket generator</span>
+              <div className="bg-white/5 backdrop-blur-xs rounded-2xl p-4 border border-white/10">
+                <span className="block text-2xl font-black text-white">1-click</span>
+                <span className="text-xs font-bold text-slate-400">Seeded bracket generator</span>
               </div>
             </div>
           </header>
@@ -186,7 +184,7 @@ export default function ForHostsPage() {
             sub="Replace paper sheets, WhatsApp group chaos, and Excel draw disputes with purpose-built software."
           >
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <div className="rounded-2xl border-2 border-navy/10 bg-white p-6 shadow-xs hover:border-navy/30 transition-all">
+              <div className="rounded-2xl border-2 border-navy/10 bg-white p-6 shadow-xl hover:border-coral/50 transition-all text-navy">
                 <div className="h-11 w-11 rounded-xl bg-navy text-coral flex items-center justify-center font-black mb-4">
                   <Zap className="h-5 w-5" />
                 </div>
@@ -196,7 +194,7 @@ export default function ForHostsPage() {
                 </p>
               </div>
 
-              <div className="rounded-2xl border-2 border-navy/10 bg-white p-6 shadow-xs hover:border-navy/30 transition-all">
+              <div className="rounded-2xl border-2 border-navy/10 bg-white p-6 shadow-xl hover:border-coral/50 transition-all text-navy">
                 <div className="h-11 w-11 rounded-xl bg-navy text-coral flex items-center justify-center font-black mb-4">
                   <QrCode className="h-5 w-5" />
                 </div>
@@ -206,7 +204,7 @@ export default function ForHostsPage() {
                 </p>
               </div>
 
-              <div className="rounded-2xl border-2 border-navy/10 bg-white p-6 shadow-xs hover:border-navy/30 transition-all">
+              <div className="rounded-2xl border-2 border-navy/10 bg-white p-6 shadow-xl hover:border-coral/50 transition-all text-navy">
                 <div className="h-11 w-11 rounded-xl bg-navy text-coral flex items-center justify-center font-black mb-4">
                   <ShieldCheck className="h-5 w-5" />
                 </div>
@@ -216,7 +214,7 @@ export default function ForHostsPage() {
                 </p>
               </div>
 
-              <div className="rounded-2xl border-2 border-navy/10 bg-white p-6 shadow-xs hover:border-navy/30 transition-all">
+              <div className="rounded-2xl border-2 border-navy/10 bg-white p-6 shadow-xl hover:border-coral/50 transition-all text-navy">
                 <div className="h-11 w-11 rounded-xl bg-navy text-coral flex items-center justify-center font-black mb-4">
                   <Smartphone className="h-5 w-5" />
                 </div>
@@ -226,7 +224,7 @@ export default function ForHostsPage() {
                 </p>
               </div>
 
-              <div className="rounded-2xl border-2 border-navy/10 bg-white p-6 shadow-xs hover:border-navy/30 transition-all">
+              <div className="rounded-2xl border-2 border-navy/10 bg-white p-6 shadow-xl hover:border-coral/50 transition-all text-navy">
                 <div className="h-11 w-11 rounded-xl bg-navy text-coral flex items-center justify-center font-black mb-4">
                   <Trophy className="h-5 w-5" />
                 </div>
@@ -236,7 +234,7 @@ export default function ForHostsPage() {
                 </p>
               </div>
 
-              <div className="rounded-2xl border-2 border-navy/10 bg-white p-6 shadow-xs hover:border-navy/30 transition-all">
+              <div className="rounded-2xl border-2 border-navy/10 bg-white p-6 shadow-xl hover:border-coral/50 transition-all text-navy">
                 <div className="h-11 w-11 rounded-xl bg-navy text-coral flex items-center justify-center font-black mb-4">
                   <Wallet className="h-5 w-5" />
                 </div>
@@ -254,15 +252,15 @@ export default function ForHostsPage() {
               <span className="text-xs font-black uppercase tracking-widest text-coral block">
                 Competitive Comparison
               </span>
-              <h2 className="text-2xl font-extrabold tracking-tight text-navy sm:text-3xl mt-1">
+              <h2 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl mt-1">
                 Why clubs &amp; tournament directors switch to Gelavu
               </h2>
-              <p className="mt-1.5 max-w-2xl text-base text-slate-600 font-normal">
+              <p className="mt-1.5 max-w-2xl text-base text-slate-300 font-normal">
                 See how Gelavu eliminates the operational headache of organizing amateur badminton events.
               </p>
             </div>
 
-            <div className="overflow-x-auto rounded-3xl border-2 border-navy/10 bg-white shadow-md">
+            <div className="overflow-x-auto rounded-3xl border-2 border-navy/10 bg-white shadow-2xl">
               <table className="w-full text-left text-sm">
                 <thead className="bg-[#EFECE3] border-b border-navy/10 text-xs uppercase font-black text-navy">
                   <tr>
@@ -326,7 +324,7 @@ export default function ForHostsPage() {
               {HOST_STEPS.map((s, i) => (
                 <li
                   key={s.title}
-                  className="flex gap-4 rounded-2xl border-2 border-navy/10 bg-white p-5 shadow-xs"
+                  className="flex gap-4 rounded-2xl border-2 border-navy/10 bg-white p-5 shadow-xl text-navy"
                 >
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-navy text-sm font-extrabold text-coral">
                     {i + 1}
@@ -363,7 +361,7 @@ export default function ForHostsPage() {
                       aria-hidden="true"
                     />
                   )}
-                  <div className="rounded-2xl border-2 border-navy/10 bg-white p-5 shadow-xs">
+                  <div className="rounded-2xl border-2 border-navy/10 bg-white p-5 shadow-xl text-navy">
                     <h3 className="text-base font-extrabold text-navy">{who}</h3>
                     <p className="mt-1 text-sm leading-relaxed text-slate-600">{text}</p>
                   </div>
@@ -380,7 +378,7 @@ export default function ForHostsPage() {
             sub="You pay a listing fee based on your number of slots. Players pay Gelavu's small fee on top of the entry fee. Prices include GST."
           >
             <div className="grid gap-4 md:grid-cols-2">
-              <div className="rounded-2xl border-2 border-navy/10 bg-white p-6 shadow-xs">
+              <div className="rounded-2xl border-2 border-navy/10 bg-white p-6 shadow-xl text-navy">
                 <h3 className="text-lg font-extrabold text-navy">Standard listing</h3>
                 <p className="text-xs text-slate-500 mt-1 mb-4">Complete bracket engine, umpire QR scoring, and direct payouts.</p>
                 <ul className="divide-y divide-navy/10 text-sm">
@@ -392,7 +390,7 @@ export default function ForHostsPage() {
                   ))}
                 </ul>
               </div>
-              <div className="rounded-2xl border-2 border-coral bg-white p-6 shadow-xs relative overflow-hidden">
+              <div className="rounded-2xl border-2 border-coral bg-white p-6 shadow-xl text-navy relative overflow-hidden">
                 <div className="absolute top-0 right-0 bg-coral text-navy text-[10px] font-black uppercase px-3 py-1 rounded-bl-lg">
                   Most Popular
                 </div>
@@ -425,7 +423,7 @@ export default function ForHostsPage() {
                   ["You do", WHO_DOES_WHAT.host],
                 ] as const
               ).map(([title, items]) => (
-                <div key={title} className="rounded-2xl border-2 border-navy/10 bg-white p-6 shadow-xs">
+                <div key={title} className="rounded-2xl border-2 border-navy/10 bg-white p-6 shadow-xl text-navy">
                   <h3 className="text-base font-extrabold text-navy">{title}</h3>
                   <ul className="mt-3 space-y-2 text-sm text-slate-700">
                     {items.map((i) => (
@@ -445,8 +443,8 @@ export default function ForHostsPage() {
 
           {/* Umpires */}
           <Section badge="Court-side Staff" id="umpires" title="Umpires are your team">
-            <div className="rounded-2xl bg-navy p-6 text-white sm:p-8 shadow-md">
-              <ul className="grid gap-4 text-sm leading-relaxed text-white/90 sm:grid-cols-2">
+            <div className="rounded-2xl bg-white/5 border border-white/10 p-6 text-white sm:p-8 shadow-xl">
+              <ul className="grid gap-4 text-sm leading-relaxed text-slate-300 sm:grid-cols-2">
                 <li className="flex items-start gap-2.5">
                   <span className="text-coral font-bold">•</span>
                   <span>You choose and manage your own umpires and court officials.</span>
@@ -477,7 +475,7 @@ export default function ForHostsPage() {
 
           {/* FAQ */}
           <Section badge="Questions & Answers" id="faq" title="Frequently asked host questions">
-            <div className="divide-y divide-navy/10 overflow-hidden rounded-2xl border-2 border-navy/10 bg-white shadow-xs">
+            <div className="divide-y divide-navy/10 overflow-hidden rounded-2xl border-2 border-navy/10 bg-white shadow-xl text-navy">
               {HOST_FAQ.map((f) => (
                 <details key={f.q} className="group p-5">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-bold text-navy">
@@ -496,7 +494,7 @@ export default function ForHostsPage() {
           </Section>
 
           {/* CTA Footer */}
-          <footer className="rounded-3xl border-2 border-navy bg-navy text-white p-8 sm:p-12 text-center shadow-lg relative overflow-hidden">
+          <footer className="rounded-3xl border border-white/15 bg-white/5 backdrop-blur-md text-white p-8 sm:p-12 text-center shadow-2xl relative overflow-hidden">
             <div className="relative z-10 max-w-2xl mx-auto space-y-4">
               <span className="text-xs font-black uppercase tracking-widest text-coral">
                 Start in 3 minutes
@@ -510,7 +508,7 @@ export default function ForHostsPage() {
               <div className="pt-2">
                 <Link
                   href="/host/tournaments/new"
-                  className="inline-flex h-13 items-center gap-2 rounded-full bg-coral px-8 text-sm font-black text-navy transition hover:brightness-105 shadow-md hover:shadow-xl hover:-translate-y-0.5 transform"
+                  className="inline-flex h-13 items-center gap-2 rounded-full bg-coral px-8 text-sm font-black text-navy transition hover:brightness-105 shadow-md hover:shadow-xl hover:-translate-y-0.5 transform cursor-pointer"
                 >
                   Launch tournament free <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>

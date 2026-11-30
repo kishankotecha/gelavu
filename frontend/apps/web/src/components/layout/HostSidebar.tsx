@@ -61,7 +61,7 @@ export function HostSidebar() {
             onClick={onItemClick}
             className={`group flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all ${
               isActive
-                ? "bg-hotpink text-navy font-semibold shadow-sm shadow-hotpink/20"
+                ? "bg-coral text-navy font-semibold shadow-sm shadow-coral/20"
                 : "text-slate-400 hover:bg-white/5 hover:text-slate-100"
             }`}
           >
@@ -89,8 +89,8 @@ export function HostSidebar() {
           Verified host
         </span>
         <span className="text-xs font-bold text-white block">Apex Badminton Academy</span>
-        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-hotpink pt-0.5">
-          <ShieldCheck className="w-3.5 h-3.5 text-hotpink shrink-0" />
+        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-coral pt-0.5">
+          <ShieldCheck className="w-3.5 h-3.5 text-coral shrink-0" />
           <span>UPI escrow active</span>
         </div>
       </div>

@@ -49,7 +49,7 @@ export function PartnerWheel({
     <div className="flex flex-col items-center justify-center p-6 bg-gray-900/80 rounded-2xl border border-white/10 backdrop-blur-md">
       <div className="text-center mb-6">
         <h3 className="text-xl font-bold text-white flex items-center justify-center gap-2">
-          <Sparkles className="w-5 h-5 text-hotpink" />
+          <Sparkles className="w-5 h-5 text-coral" />
           {title}
         </h3>
         <p className="text-xs text-white/70 mt-1 max-w-md mx-auto">
@@ -60,11 +60,11 @@ export function PartnerWheel({
       {/* Wheel Container */}
       <div className="relative w-72 h-72 my-4 flex items-center justify-center">
         {/* Pointer indicator */}
-        <div className="absolute top-0 z-20 -mt-3 w-0 h-0 border-l-[12px] border-l-transparent border-r-[12px] border-r-transparent border-t-[20px] border-t-hotpink drop-shadow-md" />
+        <div className="absolute top-0 z-20 -mt-3 w-0 h-0 border-l-[12px] border-l-transparent border-r-[12px] border-r-transparent border-t-[20px] border-t-coral drop-shadow-md" />
 
         {/* The rotating wheel */}
         <div
-          className="w-full h-full rounded-full border-4 border-hotpink/30 shadow-2xl overflow-hidden relative transition-transform duration-[4000ms] ease-out"
+          className="w-full h-full rounded-full border-4 border-coral/30 shadow-2xl overflow-hidden relative transition-transform duration-[4000ms] ease-out"
           style={{ transform: `rotate(${rotation}deg)` }}
         >
           {candidates.map((cand, index) => {
@@ -85,8 +85,8 @@ export function PartnerWheel({
         </div>
 
         {/* Center hub */}
-        <div className="absolute z-10 w-16 h-16 rounded-full bg-gray-950 border-4 border-hotpink/30 flex items-center justify-center shadow-lg">
-          <Users className="w-6 h-6 text-hotpink" />
+        <div className="absolute z-10 w-16 h-16 rounded-full bg-gray-950 border-4 border-coral/30 flex items-center justify-center shadow-lg">
+          <Users className="w-6 h-6 text-coral" />
         </div>
       </div>
 
@@ -96,14 +96,14 @@ export function PartnerWheel({
           disabled={spinning || candidates.length === 0}
           variant="gold"
           size="lg"
-          className="px-8 shadow-lg shadow-hotpink/20 cursor-pointer"
+          className="px-8 shadow-lg shadow-coral/20 cursor-pointer"
         >
           {spinning ? "Drawing Random Team..." : buttonLabel}
         </Button>
 
         {selectedPartner && (
-          <div className="mt-4 p-4 rounded-xl bg-hotpink/10 border border-hotpink/30 text-center animate-in zoom-in-95">
-            <span className="text-xs font-semibold text-hotpink uppercase tracking-widest">Host Draw Result</span>
+          <div className="mt-4 p-4 rounded-xl bg-coral/10 border border-coral/30 text-center animate-in zoom-in-95">
+            <span className="text-xs font-semibold text-coral uppercase tracking-widest">Host Draw Result</span>
             <h4 className="text-lg font-bold text-white mt-1">Drawn Partner: {selectedPartner.name}</h4>
           </div>
         )}

@@ -22,7 +22,7 @@ export default async function AdminTournamentsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
           <DashboardTitle tone="dark" className="flex items-center gap-2.5">
-            <Trophy className="w-7 h-7 text-hotpink shrink-0" />
+            <Trophy className="w-7 h-7 text-coral shrink-0" />
             Tournaments
           </DashboardTitle>
           <DashboardLead tone="dark">
@@ -46,7 +46,7 @@ export default async function AdminTournamentsPage() {
                 <p className="font-bold text-white text-sm">{t.title}</p>
                 <p className="text-xs text-white/60">{t.city} • Organized by {t.hostName}</p>
               </div>
-              <div className="col-span-2 text-center text-xs text-hotpink font-semibold">{t.sport}</div>
+              <div className="col-span-2 text-center text-xs text-coral font-semibold">{t.sport}</div>
               <div className="col-span-2 text-center">
                 <StatusBadge status={t.status} />
               </div>

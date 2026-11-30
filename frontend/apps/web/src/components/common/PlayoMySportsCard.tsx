@@ -84,14 +84,14 @@ export function PlayoMySportsCard({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <BarChart3 className="w-4 h-4 text-hotpink" />
+            <BarChart3 className="w-4 h-4 text-coral" />
             <h3 className="text-lg font-black text-white tracking-tight">Sports &amp; skill standing</h3>
           </div>
           <p className="text-xs text-white/70 mt-1 max-w-lg">
             Per-sport calibrated tier from peer feedback (90/10 recent vs lifetime weighting).
           </p>
         </div>
-        <span className="text-[10px] font-bold uppercase tracking-widest text-hotpink bg-hotpink/10 border border-[#FF685B]/25 px-2.5 py-1 rounded-full">
+        <span className="text-[10px] font-bold uppercase tracking-widest text-coral bg-coral/10 border border-[#FF685B]/25 px-2.5 py-1 rounded-full">
           By sport
         </span>
       </div>
@@ -143,7 +143,7 @@ export function PlayoMySportsCard({
               </span>
               <span className="text-sm font-black text-white mt-0.5">{profile.selfTier}</span>
             </div>
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-hotpink group-hover:underline">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-coral group-hover:underline">
               <Pencil className="w-3.5 h-3.5" />
               Edit
             </span>
@@ -155,7 +155,7 @@ export function PlayoMySportsCard({
             <div className="flex items-start justify-between gap-2">
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-white/60 flex items-center gap-1">
-                  <TrendingUp className="w-3 h-3 text-hotpink" />
+                  <TrendingUp className="w-3 h-3 text-coral" />
                   Circuit peer rank
                 </span>
                 <p className="text-3xl font-mono font-black text-white mt-2">
@@ -165,7 +165,7 @@ export function PlayoMySportsCard({
               </div>
               <Link
                 href="#rankings"
-                className="text-[11px] font-bold text-hotpink hover:underline shrink-0"
+                className="text-[11px] font-bold text-coral hover:underline shrink-0"
               >
                 Leaderboard
               </Link>
@@ -174,10 +174,10 @@ export function PlayoMySportsCard({
 
           <div className="rounded-2xl border border-white/10 bg-[#161D2E] p-5">
             <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-white/60 mb-3">
-              <Gamepad2 className="w-3.5 h-3.5 text-hotpink" />
+              <Gamepad2 className="w-3.5 h-3.5 text-coral" />
               Match volume
             </div>
-            <p className="text-2xl font-mono font-black text-hotpink">{profile.gamesPlayed}</p>
+            <p className="text-2xl font-mono font-black text-coral">{profile.gamesPlayed}</p>
             <p className="text-[11px] text-white/60 mt-1">Recorded games in this sport</p>
           </div>
 

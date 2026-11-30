@@ -98,17 +98,17 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             {/* Visual Icon Badge */}
             <div className="shrink-0 mt-0.5">
               {t.variant === "success" && (
-                <div className="w-7 h-7 rounded-full bg-hotpink/10 border border-hotpink/30 text-hotpink flex items-center justify-center">
+                <div className="w-7 h-7 rounded-full bg-coral/10 border border-coral/30 text-coral flex items-center justify-center">
                   <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
                 </div>
               )}
               {t.variant === "error" && (
-                <div className="w-7 h-7 rounded-full bg-rose-500/15 border border-hotpink/30 text-hotpink flex items-center justify-center">
+                <div className="w-7 h-7 rounded-full bg-rose-500/15 border border-coral/30 text-coral flex items-center justify-center">
                   <AlertCircle className="w-4 h-4 stroke-[2.5]" />
                 </div>
               )}
               {t.variant === "info" && (
-                <div className="w-7 h-7 rounded-full bg-hotpink/100/15 border border-hotpink/30 text-hotpink flex items-center justify-center">
+                <div className="w-7 h-7 rounded-full bg-coral/100/15 border border-coral/30 text-coral flex items-center justify-center">
                   <Info className="w-4 h-4 stroke-[2.5]" />
                 </div>
               )}
@@ -136,7 +136,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                     t.onAction?.();
                     removeToast(t.id);
                   }}
-                  className="mt-2 text-[10px] font-black uppercase tracking-wider text-hotpink hover:text-hotpink bg-hotpink/10 border border-hotpink/30 px-2.5 py-1 rounded-md transition-colors cursor-pointer"
+                  className="mt-2 text-[10px] font-black uppercase tracking-wider text-coral hover:text-coral bg-coral/10 border border-coral/30 px-2.5 py-1 rounded-md transition-colors cursor-pointer"
                 >
                   {t.actionLabel}
                 </button>

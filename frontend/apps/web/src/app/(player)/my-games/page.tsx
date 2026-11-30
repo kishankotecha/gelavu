@@ -13,7 +13,7 @@ export default async function MyGamesPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
         <div>
           <h1 className="text-3xl font-black text-white flex items-center gap-2">
-            <Gamepad2 className="w-7 h-7 text-hotpink" /> My Tournaments & Matches
+            <Gamepad2 className="w-7 h-7 text-coral" /> My Tournaments & Matches
           </h1>
           <p className="text-sm text-white/70 mt-1">
             Track your registrations, court assignments and match schedules
@@ -35,7 +35,7 @@ export default async function MyGamesPage() {
           >
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-hotpink bg-hotpink/10 px-2.5 py-0.5 rounded-full border border-hotpink/30">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-coral bg-coral/10 px-2.5 py-0.5 rounded-full border border-coral/30">
                   {reg.category.replace(/_/g, " ")}
                 </span>
                 <span className="text-[10px] font-semibold text-emerald-300 bg-emerald-950 px-2 py-0.5 rounded border border-emerald-800">
@@ -49,7 +49,7 @@ export default async function MyGamesPage() {
                 <span>Entry: {formatMoney(reg.amount)}</span>
                 <span>Date: {formatDate(reg.createdAt)}</span>
                 {reg.partnerName && (
-                  <span className="text-hotpink font-semibold flex items-center gap-1">
+                  <span className="text-coral font-semibold flex items-center gap-1">
                     <Sparkles className="w-3.5 h-3.5" /> Partner: {reg.partnerName}
                   </span>
                 )}

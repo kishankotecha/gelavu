@@ -26,7 +26,7 @@ export function EmptyState({
         className
       )}
     >
-      <div className="rounded-2xl bg-navy/60 p-4 text-hotpink mb-4 border border-white/10/50">
+      <div className="rounded-2xl bg-navy/60 p-4 text-coral mb-4 border border-white/10/50">
         <Icon className="h-8 w-8" />
       </div>
       <h3 className="text-lg font-bold text-white mb-1">{title}</h3>

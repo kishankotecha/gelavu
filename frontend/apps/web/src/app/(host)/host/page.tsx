@@ -107,7 +107,7 @@ export default function HostDashboardPage() {
             </div>
             <Link
               href={`/host/tournaments/${selectedTourId}`}
-              className="text-xs font-bold text-slate-900 hover:text-hotpink transition-colors ml-1"
+              className="text-xs font-bold text-slate-900 hover:text-coral transition-colors ml-1"
             >
               Open Space →
             </Link>
@@ -157,7 +157,7 @@ export default function HostDashboardPage() {
           <div className="mt-2">
             <DashboardStatValue>
               79 <span className="text-slate-300 font-sans text-xl">/</span>{" "}
-              <span className="text-hotpink">7</span>
+              <span className="text-coral">7</span>
             </DashboardStatValue>
           </div>
           <span className="text-xs text-[#64748B] mt-2 block">Verifications in review</span>

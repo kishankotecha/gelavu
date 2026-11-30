@@ -5,9 +5,15 @@ import type { TournamentCardData } from "@/types/tournament";
 
 export function TournamentCard({ t }: { t: TournamentCardData }) {
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-3xl border border-navy/10 bg-white shadow-md hover:shadow-xl hover:border-coral/40 transition-all duration-200">
+    <article
+      className={`group relative flex flex-col overflow-hidden rounded-3xl border bg-white shadow-md hover:shadow-2xl hover:border-coral/60 transition-all duration-200 ${
+        t.featured
+          ? "border-coral/40 ring-1 ring-coral/30"
+          : "border-navy/10"
+      }`}
+    >
       {/* Poster Graphic Top Half (Solid Deep Navy with Court Geometry) */}
-      <div className="relative flex h-48 flex-col justify-between bg-navy p-5 text-white overflow-hidden">
+      <div className="relative flex h-52 flex-col justify-between bg-navy p-5 text-white overflow-hidden">
         {/* Subtle decorative badminton court geometry lines */}
         <div className="pointer-events-none absolute inset-0 opacity-15" aria-hidden="true">
           <svg viewBox="0 0 200 120" className="h-full w-full" fill="none" stroke="#FFFFFF" strokeWidth="1.2">
@@ -18,10 +24,19 @@ export function TournamentCard({ t }: { t: TournamentCardData }) {
 
         {/* Top Badges Row */}
         <div className="relative z-10 flex items-start justify-between gap-2">
-          <span className="rounded-full bg-cream text-navy px-3 py-1 text-[10px] font-black uppercase tracking-wider shadow-xs">
-            {t.tagLabel}
-          </span>
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {t.featured && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-coral text-navy px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider shadow-xs">
+                <Sparkles className="w-3 h-3 text-navy fill-navy" />
+                HIGH PRIORITY
+              </span>
+            )}
+            <span className="rounded-full bg-cream text-navy px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider shadow-xs">
+              {t.tagLabel}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
             {t.live ? (
               <span className="flex items-center gap-1.5 rounded-full bg-coral text-navy px-3 py-1 text-[10px] font-black uppercase tracking-wider shadow-xs animate-pulse">
                 <span className="h-1.5 w-1.5 rounded-full bg-navy" />
@@ -33,14 +48,28 @@ export function TournamentCard({ t }: { t: TournamentCardData }) {
           </div>
         </div>
 
-        {/* Bottom Series Title & Date on Poster */}
-        <div className="relative z-10 mt-auto space-y-1">
+        {/* Bottom Series Title, Date & Prize Pool on Poster */}
+        <div className="relative z-10 mt-auto space-y-1.5">
+          {t.prizeLabel && (
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 backdrop-blur-xs border border-white/20 px-2.5 py-0.5 text-[11px] font-bold text-coral">
+              <Trophy className="w-3 h-3 text-coral" />
+              <span>{t.prizeLabel} Prize Pool</span>
+            </div>
+          )}
+
           <p className="text-xl sm:text-2xl font-black tracking-tight text-white leading-tight">
             {t.series}
           </p>
-          <div className="flex items-center gap-2 text-xs text-white/80 font-medium">
+
+          <div className="flex items-center gap-2 text-xs text-slate-300 font-medium">
             <Calendar className="w-3.5 h-3.5 text-coral shrink-0" />
             <span>{t.dateLabel}</span>
+            {t.area && (
+              <>
+                <span className="text-slate-500">•</span>
+                <span className="text-slate-400">{t.area}</span>
+              </>
+            )}
           </div>
         </div>
       </div>

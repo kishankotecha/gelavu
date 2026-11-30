@@ -3,7 +3,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 const ctaClass =
-  "inline-flex items-center justify-center gap-2 rounded-full bg-hotpink text-white font-bold transition-all hover:bg-hotpink/90 active:bg-hotpink/80 shadow-md shadow-hotpink/25 disabled:opacity-50 disabled:pointer-events-none";
+  "inline-flex items-center justify-center gap-2 rounded-full bg-coral text-white font-bold transition-all hover:bg-coral/90 active:bg-coral/80 shadow-md shadow-coral/25 disabled:opacity-50 disabled:pointer-events-none";
 
 type CtaButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   size?: "sm" | "md" | "lg";

@@ -83,11 +83,11 @@ const PLAYO_SKILL_TIERS: Array<{
     summary: "Good control & court coverage",
     description: "Sharp clears, drop shots, smashes. Understands front-and-back doubles rotation.",
     brandColor: "#16A34A",
-    solidPill: "bg-hotpink text-white border-emerald-700",
+    solidPill: "bg-coral text-white border-emerald-700",
     activeCardBg: "bg-emerald-50 border-emerald-600 ring-2 ring-emerald-500/30",
     activeBorder: "border-emerald-600",
     activeTextColor: "text-emerald-800",
-    pillColor: "bg-hotpink",
+    pillColor: "bg-coral",
   },
   {
     id: "Advanced",
@@ -95,11 +95,11 @@ const PLAYO_SKILL_TIERS: Array<{
     summary: "High pace & tactical power",
     description: "Fast reflex drives, steep attacking smashes, tactical net play, high court stamina.",
     brandColor: "#EA580C",
-    solidPill: "bg-hotpink text-white border-hotpink/30",
-    activeCardBg: "bg-hotpink border-hotpink/30 ring-2 ring-orange-500/30",
-    activeBorder: "border-hotpink/30",
-    activeTextColor: "text-hotpink",
-    pillColor: "bg-hotpink",
+    solidPill: "bg-coral text-white border-coral/30",
+    activeCardBg: "bg-coral border-coral/30 ring-2 ring-orange-500/30",
+    activeBorder: "border-coral/30",
+    activeTextColor: "text-coral",
+    pillColor: "bg-coral",
   },
   {
     id: "Professional",
@@ -116,7 +116,7 @@ const PLAYO_SKILL_TIERS: Array<{
 ];
 
 const PLAYO_BADGES = [
-  { id: "smash", label: "Smash Specialist", icon: Flame, color: "text-hotpink bg-hotpink/10 border-hotpink/40" },
+  { id: "smash", label: "Smash Specialist", icon: Flame, color: "text-coral bg-coral/10 border-coral/40" },
   { id: "defense", label: "Iron Defense", icon: ShieldCheck, color: "text-emerald-700 bg-emerald-50 border-emerald-200" },
   { id: "net", label: "Net Controller", icon: Sparkles, color: "text-blue-700 bg-blue-50 border-blue-200" },
   { id: "sportsman", label: "True Sportsman", icon: Heart, color: "text-rose-700 bg-rose-50 border-rose-200" },
@@ -268,9 +268,9 @@ export function PlayoPostMatchRatingModal({
                     pReview?.skillTier === "Professional"
                       ? "bg-purple-600"
                       : pReview?.skillTier === "Advanced"
-                      ? "bg-hotpink"
+                      ? "bg-coral"
                       : pReview?.skillTier === "Intermediate"
-                      ? "bg-hotpink"
+                      ? "bg-coral"
                       : pReview?.skillTier === "Amateur"
                       ? "bg-teal-600"
                       : "bg-sky-600"
@@ -309,9 +309,9 @@ export function PlayoPostMatchRatingModal({
                   currentReview.skillTier === "Professional"
                     ? "bg-purple-600 border border-purple-700"
                     : currentReview.skillTier === "Advanced"
-                    ? "bg-hotpink border border-hotpink/30"
+                    ? "bg-coral border border-coral/30"
                     : currentReview.skillTier === "Intermediate"
-                    ? "bg-hotpink border border-emerald-700"
+                    ? "bg-coral border border-emerald-700"
                     : currentReview.skillTier === "Amateur"
                     ? "bg-teal-600 border border-teal-700"
                     : "bg-sky-600 border border-sky-700"
@@ -326,7 +326,7 @@ export function PlayoPostMatchRatingModal({
           <div className="p-4 rounded-2xl border border-[#E2E6DD] bg-[#FAFBF7] space-y-2.5">
             <div className="flex items-center justify-between text-xs">
               <span className="font-bold text-[#1E293B] flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-hotpink" />
+                <span className="w-2.5 h-2.5 rounded-full bg-coral" />
                 Playo User Rating Graph (Peer Feedback Distribution)
               </span>
               <span className="text-[10px] text-[#64748B] font-semibold">Live Playpal Aggregation</span>
@@ -336,8 +336,8 @@ export function PlayoPostMatchRatingModal({
             <div className="h-3.5 w-full rounded-full overflow-hidden flex bg-slate-200 shadow-inner">
               <div style={{ width: "5%" }} className="bg-sky-500 h-full transition-all" title="Beginner: 5%" />
               <div style={{ width: "15%" }} className="bg-teal-500 h-full transition-all" title="Amateur: 15%" />
-              <div style={{ width: "60%" }} className="bg-hotpink h-full transition-all" title="Intermediate: 60%" />
-              <div style={{ width: "20%" }} className="bg-hotpink h-full transition-all" title="Advanced: 20%" />
+              <div style={{ width: "60%" }} className="bg-coral h-full transition-all" title="Intermediate: 60%" />
+              <div style={{ width: "20%" }} className="bg-coral h-full transition-all" title="Advanced: 20%" />
               <div style={{ width: "0%" }} className="bg-purple-600 h-full transition-all" title="Professional: 0%" />
             </div>
 
@@ -345,8 +345,8 @@ export function PlayoPostMatchRatingModal({
             <div className="flex flex-wrap items-center justify-between text-[10px] font-bold text-[#64748B] pt-0.5 gap-2">
               <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-sky-500" /> Beginner (5%)</span>
               <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-teal-500" /> Amateur (15%)</span>
-              <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-hotpink" /> Intermediate (60%)</span>
-              <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-hotpink" /> Advanced (20%)</span>
+              <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-coral" /> Intermediate (60%)</span>
+              <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-coral" /> Advanced (20%)</span>
               <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-purple-600" /> Pro (0%)</span>
             </div>
           </div>
@@ -421,7 +421,7 @@ export function PlayoPostMatchRatingModal({
                   label: "5–10 Mins Late",
                   desc: "Arrived late but notified host/partner",
                   icon: Clock,
-                  color: "text-hotpink bg-hotpink/10 border-hotpink/40",
+                  color: "text-coral bg-coral/10 border-coral/40",
                 },
                 {
                   id: "NO_SHOW",

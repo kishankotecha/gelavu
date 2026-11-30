@@ -495,7 +495,7 @@ export default function HostFixturesPage({
             <button
               type="button"
               onClick={() => scrollToRound(100)}
-              className="px-3 py-1.5 rounded-lg bg-hotpink/10 border border-hotpink/30 hover:bg-hotpink/15 text-navy transition-colors cursor-pointer flex items-center gap-1"
+              className="px-3 py-1.5 rounded-lg bg-coral/10 border border-coral/30 hover:bg-coral/15 text-navy transition-colors cursor-pointer flex items-center gap-1"
             >
               <span>3. Grand Final 🏆</span>
             </button>
@@ -652,12 +652,12 @@ export default function HostFixturesPage({
             {/* COLUMN 2: SEMI-FINALS (2 Matches)                        */}
             {/* -------------------------------------------------------- */}
             <div className="w-[280px] shrink-0 h-[620px] flex flex-col justify-between">
-              <div className="flex items-center justify-between pb-2.5 border-b-2 border-hotpink/30">
+              <div className="flex items-center justify-between pb-2.5 border-b-2 border-coral/30">
                 <span className="text-xs font-black uppercase tracking-wider text-navy flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-hotpink animate-pulse" />
+                  <span className="w-2 h-2 rounded-full bg-coral animate-pulse" />
                   Semi-Finals (SF)
                 </span>
-                <span className="text-[10px] font-mono font-bold text-navy bg-hotpink/15 px-2 py-0.5 rounded-full border border-hotpink/30">
+                <span className="text-[10px] font-mono font-bold text-navy bg-coral/15 px-2 py-0.5 rounded-full border border-coral/30">
                   2 Matches
                 </span>
               </div>
@@ -672,10 +672,10 @@ export default function HostFixturesPage({
                   return (
                     <div
                       key={m.id}
-                      className="rounded-2xl p-3.5 space-y-2 border-2 border-hotpink/30 bg-white shadow-xs transition-all hover:shadow-md hover:border-hotpink/30"
+                      className="rounded-2xl p-3.5 space-y-2 border-2 border-coral/30 bg-white shadow-xs transition-all hover:shadow-md hover:border-coral/30"
                     >
                       <div className="flex items-center justify-between text-[11px] text-[#64748B]">
-                        <span className="font-mono font-bold text-[10px] bg-hotpink/10 border border-hotpink/30 px-2 py-0.5 rounded-md text-navy">
+                        <span className="font-mono font-bold text-[10px] bg-coral/10 border border-coral/30 px-2 py-0.5 rounded-md text-navy">
                           {m.court} · {m.time}
                         </span>
                         <button
@@ -692,10 +692,10 @@ export default function HostFixturesPage({
                         onClick={() => handlePickWinner(matchIdx, 1)}
                         className={`p-2 rounded-xl border-2 transition-all flex items-center justify-between text-xs cursor-pointer ${
                           isT1Winner
-                            ? "bg-hotpink/15 border-hotpink/30 text-navy font-black shadow-2xs"
+                            ? "bg-coral/15 border-coral/30 text-navy font-black shadow-2xs"
                             : isT2Winner
                             ? "bg-slate-50/50 border-slate-100 text-slate-400 opacity-60"
-                            : "bg-white border-slate-200 hover:border-hotpink/30 text-slate-800 font-bold hover:bg-hotpink/10/30"
+                            : "bg-white border-slate-200 hover:border-coral/30 text-slate-800 font-bold hover:bg-coral/10/30"
                         }`}
                       >
                         <span className="truncate mr-2">{m.team1.name}</span>
@@ -704,7 +704,7 @@ export default function HostFixturesPage({
                             {m.team1.score ?? "—"}
                           </span>
                           {isT1Winner ? (
-                            <CheckCircle2 className="w-4 h-4 text-hotpink" />
+                            <CheckCircle2 className="w-4 h-4 text-coral" />
                           ) : (
                             <span className="text-[10px] text-slate-400 font-bold hover:text-navy">Advance</span>
                           )}
@@ -716,10 +716,10 @@ export default function HostFixturesPage({
                         onClick={() => handlePickWinner(matchIdx, 2)}
                         className={`p-2 rounded-xl border-2 transition-all flex items-center justify-between text-xs cursor-pointer ${
                           isT2Winner
-                            ? "bg-hotpink/15 border-hotpink/30 text-navy font-black shadow-2xs"
+                            ? "bg-coral/15 border-coral/30 text-navy font-black shadow-2xs"
                             : isT1Winner
                             ? "bg-slate-50/50 border-slate-100 text-slate-400 opacity-60"
-                            : "bg-white border-slate-200 hover:border-hotpink/30 text-slate-800 font-bold hover:bg-hotpink/10/30"
+                            : "bg-white border-slate-200 hover:border-coral/30 text-slate-800 font-bold hover:bg-coral/10/30"
                         }`}
                       >
                         <span className="truncate mr-2">{m.team2.name}</span>
@@ -728,7 +728,7 @@ export default function HostFixturesPage({
                             {m.team2.score ?? "—"}
                           </span>
                           {isT2Winner ? (
-                            <CheckCircle2 className="w-4 h-4 text-hotpink" />
+                            <CheckCircle2 className="w-4 h-4 text-coral" />
                           ) : (
                             <span className="text-[10px] text-slate-400 font-bold hover:text-navy">Advance</span>
                           )}
@@ -766,7 +766,7 @@ export default function HostFixturesPage({
                   <span className="w-2 h-2 rounded-full bg-[#FF685B] animate-pulse" />
                   Grand Championship Final
                 </span>
-                <span className="text-[10px] font-mono font-bold text-navy bg-hotpink/15 px-2 py-0.5 rounded-full border border-hotpink/30">
+                <span className="text-[10px] font-mono font-bold text-navy bg-coral/15 px-2 py-0.5 rounded-full border border-coral/30">
                   Gold Showdown
                 </span>
               </div>
@@ -792,7 +792,7 @@ export default function HostFixturesPage({
                   {/* Finalist 1 */}
                   <div
                     onClick={() => handlePickWinner(6, 1)}
-                    className="p-3 rounded-2xl border-2 border-hotpink/30 hover:border-hotpink/30 bg-white flex items-center justify-between text-xs font-black text-[#1E293B] cursor-pointer shadow-xs transition-all hover:scale-[1.01]"
+                    className="p-3 rounded-2xl border-2 border-coral/30 hover:border-coral/30 bg-white flex items-center justify-between text-xs font-black text-[#1E293B] cursor-pointer shadow-xs transition-all hover:scale-[1.01]"
                   >
                     <div className="flex items-center gap-2 truncate mr-2">
                       <span className="text-sm">🥇</span>
@@ -809,7 +809,7 @@ export default function HostFixturesPage({
                   {/* Finalist 2 */}
                   <div
                     onClick={() => handlePickWinner(6, 2)}
-                    className="p-3 rounded-2xl border-2 border-hotpink/30 hover:border-hotpink/30 bg-white flex items-center justify-between text-xs font-black text-[#1E293B] cursor-pointer shadow-xs transition-all hover:scale-[1.01]"
+                    className="p-3 rounded-2xl border-2 border-coral/30 hover:border-coral/30 bg-white flex items-center justify-between text-xs font-black text-[#1E293B] cursor-pointer shadow-xs transition-all hover:scale-[1.01]"
                   >
                     <div className="flex items-center gap-2 truncate mr-2">
                       <span className="text-sm">🥇</span>
@@ -823,7 +823,7 @@ export default function HostFixturesPage({
                     </button>
                   </div>
 
-                  <div className="pt-2 text-xs font-bold text-slate-600 flex items-center justify-between border-t border-hotpink/30">
+                  <div className="pt-2 text-xs font-bold text-slate-600 flex items-center justify-between border-t border-coral/30">
                     <span>{matches[6].time} · Center Court</span>
                     <span className="text-emerald-700 font-black">Official BWF · Best of 3 Sets</span>
                   </div>
@@ -853,9 +853,9 @@ export default function HostFixturesPage({
             {/* COLUMN 4: PODIUM & CHAMPION PRESENTATION                 */}
             {/* -------------------------------------------------------- */}
             <div className="w-[290px] shrink-0 h-[620px] flex flex-col justify-between">
-              <div className="flex items-center justify-between pb-2.5 border-b-2 border-hotpink/30">
+              <div className="flex items-center justify-between pb-2.5 border-b-2 border-coral/30">
                 <span className="text-xs font-black uppercase tracking-wider text-navy flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-hotpink" />
+                  <span className="w-2 h-2 rounded-full bg-coral" />
                   Podium Celebration
                 </span>
                 <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full border border-emerald-200">
@@ -863,7 +863,7 @@ export default function HostFixturesPage({
                 </span>
               </div>
 
-              <div className="my-auto rounded-3xl border-3 border-hotpink/30 bg-cream p-6 text-center space-y-4 shadow-xl shadow-hotpink/20 relative overflow-hidden">
+              <div className="my-auto rounded-3xl border-3 border-coral/30 bg-cream p-6 text-center space-y-4 shadow-xl shadow-coral/20 relative overflow-hidden">
                 {/* Top Radiant Specular Ribbon */}
                 <div className="absolute top-0 inset-x-0 h-1.5 bg-coral" />
                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-48 rounded-full bg-[#FF685B]/15 blur-2xl pointer-events-none" />
@@ -947,7 +947,7 @@ export default function HostFixturesPage({
                 className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border text-xs font-black transition-all cursor-pointer ${
                   scrollProgress >= 75
                     ? "bg-[#FF685B] text-[#14212D] border-[#FF685B] shadow-xs"
-                    : "bg-hotpink/10 border-hotpink/30 text-navy hover:bg-hotpink/15"
+                    : "bg-coral/10 border-coral/30 text-navy hover:bg-coral/15"
                 }`}
               >
                 <span>Final &amp; Podium 🏆</span>

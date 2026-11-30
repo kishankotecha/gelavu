@@ -60,9 +60,9 @@ const PREFERRED_CATEGORIES = [
 
 // Playpal peer-awarded recognition badges
 const PLAYPAL_BADGES = [
-  { id: "smash", label: "Smash Specialist", count: 14, icon: Flame, color: "text-hotpink bg-hotpink/10 border-hotpink/30" },
-  { id: "defense", label: "Iron Defense", count: 9, icon: ShieldCheck, color: "text-hotpink bg-emerald-400/10 border-emerald-400/20" },
-  { id: "sportsman", label: "True Sportsman", count: 22, icon: ThumbsUp, color: "text-hotpink bg-rose-400/10 border-rose-400/20" },
+  { id: "smash", label: "Smash Specialist", count: 14, icon: Flame, color: "text-coral bg-coral/10 border-coral/30" },
+  { id: "defense", label: "Iron Defense", count: 9, icon: ShieldCheck, color: "text-coral bg-emerald-400/10 border-emerald-400/20" },
+  { id: "sportsman", label: "True Sportsman", count: 22, icon: ThumbsUp, color: "text-coral bg-rose-400/10 border-rose-400/20" },
   { id: "lines", label: "Honest Line Calls", count: 19, icon: Award, color: "text-blue-400 bg-blue-400/10 border-blue-400/20" },
 ];
 
@@ -135,7 +135,7 @@ export default function ProfilePage() {
       Beginner: "bg-sky-500",
       Amateur: "bg-teal-500",
       Intermediate: "bg-emerald-500",
-      Advanced: "bg-hotpink/100",
+      Advanced: "bg-coral/100",
       Professional: "bg-purple-500",
     };
     return rows.map((r) => ({
@@ -229,8 +229,8 @@ export default function ProfilePage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
           <div>
             <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-hotpink animate-pulse" />
-              <span className="text-[11px] font-black uppercase tracking-widest text-hotpink">
+              <span className="h-2 w-2 rounded-full bg-coral animate-pulse" />
+              <span className="text-[11px] font-black uppercase tracking-widest text-coral">
                 Official Athlete Profile
               </span>
             </div>
@@ -245,7 +245,7 @@ export default function ProfilePage() {
           <button
             type="button"
             onClick={logout}
-            className="inline-flex items-center gap-2 self-start sm:self-auto rounded-full border border-hotpink/30 bg-hotpink/10 px-4 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/20 hover:text-white transition-all cursor-pointer"
+            className="inline-flex items-center gap-2 self-start sm:self-auto rounded-full border border-coral/30 bg-coral/10 px-4 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/20 hover:text-white transition-all cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
             <span>Sign Out</span>
@@ -274,7 +274,7 @@ export default function ProfilePage() {
                     e.stopPropagation();
                     setIsAvatarModalOpen(true);
                   }}
-                  className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-hotpink text-navy shadow-lg border-2 border-[#14212D] hover:scale-110 active:scale-95 transition-transform cursor-pointer"
+                  className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-coral text-navy shadow-lg border-2 border-[#14212D] hover:scale-110 active:scale-95 transition-transform cursor-pointer"
                   title="Change Avatar (Selfie / Upload / Crazy Stickers)"
                   aria-label="Change Avatar"
                 >
@@ -285,7 +285,7 @@ export default function ProfilePage() {
               <div>
                 <div className="flex flex-wrap items-center gap-2.5">
                   <h2 className="text-2xl font-black text-white tracking-tight">{name}</h2>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-hotpink bg-hotpink/10 px-2.5 py-0.5 rounded-full border border-hotpink/30">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-coral bg-coral/10 px-2.5 py-0.5 rounded-full border border-coral/30">
                     <ShieldCheck className="w-3.5 h-3.5" /> Verified Athlete
                   </span>
                 </div>
@@ -296,7 +296,7 @@ export default function ProfilePage() {
                   <button
                     type="button"
                     onClick={() => setIsAvatarModalOpen(true)}
-                    className="inline-flex items-center gap-1 text-[11px] font-bold text-hotpink hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-coral hover:underline cursor-pointer"
                   >
                     <Smile className="w-3 h-3" />
                     <span>Change Avatar</span>
@@ -309,7 +309,7 @@ export default function ProfilePage() {
                     <span>{currentTier.label}</span>
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-full bg-white/5 border border-white/10 px-2.5 py-0.5 text-xs text-white/80">
-                    <MapPin className="w-3 h-3 text-hotpink" /> {city} Circuit
+                    <MapPin className="w-3 h-3 text-coral" /> {city} Circuit
                   </span>
                 </div>
               </div>
@@ -318,8 +318,8 @@ export default function ProfilePage() {
             {/* Tournaments Played Summary */}
             <div className="rounded-2xl border border-white/10 bg-[#1A2234] p-4 text-center sm:text-right shrink-0">
               <p className="text-[11px] font-bold uppercase tracking-wider text-white/70">Tournaments</p>
-              <p className="font-mono text-2xl font-black text-hotpink mt-0.5">8 Entered</p>
-              <p className="text-[11px] text-hotpink font-semibold">5 Podiums</p>
+              <p className="font-mono text-2xl font-black text-coral mt-0.5">8 Entered</p>
+              <p className="text-[11px] text-coral font-semibold">5 Podiums</p>
             </div>
           </div>
 
@@ -329,9 +329,9 @@ export default function ProfilePage() {
               <div>
                 <p className="text-xs font-semibold text-white/70 uppercase tracking-wider">Matches Played</p>
                 <p className="text-2xl font-mono font-black text-white mt-1">34</p>
-                <p className="text-[11px] text-hotpink font-semibold mt-0.5">28 Wins · 6 Losses</p>
+                <p className="text-[11px] text-coral font-semibold mt-0.5">28 Wins · 6 Losses</p>
               </div>
-              <div className="h-10 w-10 rounded-xl bg-hotpink/15 text-hotpink flex items-center justify-center">
+              <div className="h-10 w-10 rounded-xl bg-coral/15 text-coral flex items-center justify-center">
                 <Activity className="w-5 h-5" />
               </div>
             </div>
@@ -351,9 +351,9 @@ export default function ProfilePage() {
               <div>
                 <p className="text-xs font-semibold text-white/70 uppercase tracking-wider">Win Rate</p>
                 <p className="text-2xl font-mono font-black text-white mt-1">82%</p>
-                <p className="text-[11px] text-hotpink font-semibold mt-0.5">Tournament match average</p>
+                <p className="text-[11px] text-coral font-semibold mt-0.5">Tournament match average</p>
               </div>
-              <div className="h-10 w-10 rounded-xl bg-hotpink/10 text-hotpink flex items-center justify-center">
+              <div className="h-10 w-10 rounded-xl bg-coral/10 text-coral flex items-center justify-center">
                 <Trophy className="w-5 h-5" />
               </div>
             </div>
@@ -376,7 +376,7 @@ export default function ProfilePage() {
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-lg font-black text-white tracking-tight">Skill calibration &amp; peer breakdown</h3>
-                <span className="text-[10px] font-bold text-hotpink bg-hotpink/15 px-2 py-0.5 rounded-full border border-[#FF685B]/30">
+                <span className="text-[10px] font-bold text-coral bg-coral/15 px-2 py-0.5 rounded-full border border-[#FF685B]/30">
                   Dynamic 90/10 Algorithm
                 </span>
               </div>
@@ -432,7 +432,7 @@ export default function ProfilePage() {
           {/* Playo Rules Notice */}
           <div className="rounded-2xl border border-white/5 bg-[#161D2E]/70 p-4 text-xs text-white/70 space-y-2">
             <div className="flex items-start gap-2.5">
-              <Info className="w-4 h-4 text-hotpink shrink-0 mt-0.5" />
+              <Info className="w-4 h-4 text-coral shrink-0 mt-0.5" />
               <div>
                 <strong className="text-white block font-bold">How Peer Ratings Calibrate Your Level:</strong>
                 <ul className="list-disc list-inside space-y-1 mt-1 text-[11px] text-white/80">
@@ -540,7 +540,7 @@ export default function ProfilePage() {
                       onClick={() => handleSelectTier(tier)}
                       className={`px-3 py-3 rounded-xl text-center transition-all cursor-pointer border flex items-center justify-center ${
                         isSelected
-                          ? "bg-navy text-hotpink border-[#FF685B] shadow-sm ring-2 ring-[#FF685B]/30 font-black"
+                          ? "bg-navy text-coral border-[#FF685B] shadow-sm ring-2 ring-[#FF685B]/30 font-black"
                           : "bg-white/5 border-white/10 text-white/80 hover:bg-white/10 hover:border-white/20 font-bold"
                       }`}
                     >
@@ -577,7 +577,7 @@ export default function ProfilePage() {
                       onClick={() => toggleCategory(cat)}
                       className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer border ${
                         active
-                          ? "border-[#FF685B] bg-hotpink/15 text-hotpink shadow-xs"
+                          ? "border-[#FF685B] bg-coral/15 text-coral shadow-xs"
                           : "border-white/10 bg-white/5 text-white/70 hover:text-white hover:border-white/20"
                       }`}
                     >

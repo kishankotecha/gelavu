@@ -51,11 +51,11 @@ export default function AdminLayout({
                   href={item.href}
                   className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all ${
                     isActive
-                      ? "bg-rose-500/12 text-rose-200 border border-hotpink/30"
+                      ? "bg-rose-500/12 text-rose-200 border border-coral/30"
                       : "text-white/70 hover:bg-white/5 hover:text-white"
                   }`}
                 >
-                  <Icon className={`w-4 h-4 ${isActive ? "text-hotpink" : "text-white/60"}`} />
+                  <Icon className={`w-4 h-4 ${isActive ? "text-coral" : "text-white/60"}`} />
                   <span>{item.title}</span>
                 </Link>
               );

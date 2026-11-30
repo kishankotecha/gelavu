@@ -6,7 +6,7 @@ import { Trophy } from "lucide-react";
 export default function NotFound() {
   return (
     <div className="container mx-auto flex min-h-[60vh] flex-col items-center justify-center p-6 text-center">
-      <div className="rounded-full bg-hotpink/10 p-5 text-hotpink mb-4 border border-hotpink/30">
+      <div className="rounded-full bg-coral/10 p-5 text-coral mb-4 border border-coral/30">
         <Trophy className="h-12 w-12" />
       </div>
       <h1 className="text-4xl font-black text-white">404</h1>

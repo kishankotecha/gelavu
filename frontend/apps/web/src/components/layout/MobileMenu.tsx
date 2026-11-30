@@ -79,8 +79,8 @@ export function MobileMenu({ open, onClose, items, user, isActive, onJoin, onLog
                 aria-current={isActive(href) ? "page" : undefined}
                 className={`inline-block text-2xl sm:text-3xl font-extrabold tracking-tight transition-all duration-200 ${
                   isActive(href)
-                    ? "text-hotpink"
-                    : "text-white hover:text-hotpink"
+                    ? "text-coral"
+                    : "text-white hover:text-coral"
                 }`}
               >
                 {label}
@@ -129,7 +129,7 @@ export function MobileMenu({ open, onClose, items, user, isActive, onJoin, onLog
                   onClose();
                   onLogout();
                 }}
-                className="inline-flex items-center gap-2.5 text-base font-bold text-white/80 hover:text-hotpink transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2.5 text-base font-bold text-white/80 hover:text-coral transition-colors cursor-pointer"
               >
                 <span>Log out</span>
                 <LogOut className="h-4 w-4 text-white/70" />
@@ -149,7 +149,7 @@ export function MobileMenu({ open, onClose, items, user, isActive, onJoin, onLog
                 onClose();
                 onJoin("join");
               }}
-              className="h-12 w-full rounded-md bg-hotpink hover:bg-hotpink/90 text-white font-black text-xs uppercase tracking-wider transition-all shadow-md cursor-pointer"
+              className="h-12 w-full rounded-md bg-coral hover:bg-coral/90 text-white font-black text-xs uppercase tracking-wider transition-all shadow-md cursor-pointer"
             >
               Get Started
             </button>
@@ -159,7 +159,7 @@ export function MobileMenu({ open, onClose, items, user, isActive, onJoin, onLog
                 onClose();
                 onJoin("login");
               }}
-              className="block w-full text-center text-xs font-bold text-white hover:text-hotpink py-1 transition-all cursor-pointer"
+              className="block w-full text-center text-xs font-bold text-white hover:text-coral py-1 transition-all cursor-pointer"
             >
               Log In
             </button>
@@ -167,7 +167,7 @@ export function MobileMenu({ open, onClose, items, user, isActive, onJoin, onLog
         ) : (
           <div className="flex items-center justify-between p-3 rounded-xl bg-white/10 border border-white/20">
             <div className="flex items-center gap-2.5">
-              <div className="grid h-8 w-8 place-items-center rounded-full bg-navy text-white font-bold text-xs ring-1 ring-hotpink/40">
+              <div className="grid h-8 w-8 place-items-center rounded-full bg-navy text-white font-bold text-xs ring-1 ring-coral/40">
                 {user.name.slice(0, 2).toUpperCase()}
               </div>
               <span className="text-xs font-bold text-white truncate max-w-[140px]">{user.name}</span>
@@ -204,7 +204,7 @@ export function MobileMenu({ open, onClose, items, user, isActive, onJoin, onLog
               className="flex items-center gap-2 hover:text-white transition-colors cursor-pointer"
               title="Download on Google Play Store"
             >
-              <Play className="h-4 w-4 fill-current text-hotpink" />
+              <Play className="h-4 w-4 fill-current text-coral" />
               <span className="text-xs font-semibold">Android</span>
             </a>
           </div>

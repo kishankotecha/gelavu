@@ -160,7 +160,7 @@ export function CitySelectorModal({ isOpen, onClose }: CitySelectorModalProps) {
             className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200/80 text-emerald-900 transition-all cursor-pointer group disabled:opacity-60"
           >
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-xl bg-hotpink text-white flex items-center justify-center shrink-0 shadow-xs">
+              <div className="w-8 h-8 rounded-xl bg-coral text-white flex items-center justify-center shrink-0 shadow-xs">
                 {isDetecting ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
@@ -185,7 +185,7 @@ export function CitySelectorModal({ isOpen, onClose }: CitySelectorModalProps) {
           </button>
 
           {detectionError && (
-            <p className="text-[11px] text-hotpink bg-hotpink/10 p-2.5 rounded-xl border border-hotpink/40">
+            <p className="text-[11px] text-coral bg-coral/10 p-2.5 rounded-xl border border-coral/40">
               {detectionError}
             </p>
           )}
@@ -268,7 +268,7 @@ export function CitySelectorModal({ isOpen, onClose }: CitySelectorModalProps) {
                       <div className="flex items-center gap-2.5">
                         <MapPin
                           className={`w-3.5 h-3.5 ${
-                            isSelected ? "text-hotpink" : "text-white/70 group-hover:text-black"
+                            isSelected ? "text-coral" : "text-white/70 group-hover:text-black"
                           }`}
                         />
                         <div>
@@ -299,7 +299,7 @@ export function CitySelectorModal({ isOpen, onClose }: CitySelectorModalProps) {
         {/* Footer info */}
         <div className="p-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between text-[11px] text-white/60">
           <div className="flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-hotpink shrink-0" />
+            <Sparkles className="w-3.5 h-3.5 text-coral shrink-0" />
             <span>Tournaments, courts and live draws adapt to your chosen city</span>
           </div>
           <button

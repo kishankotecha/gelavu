@@ -138,7 +138,7 @@ export default async function TournamentsPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <main className="w-full bg-[#FAF6F0] min-h-screen py-8 sm:py-12">
+      <main className="w-full bg-navy text-white min-h-screen py-8 sm:py-12">
         <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <TournamentsCatalog initialTournaments={allCards} />
         </div>

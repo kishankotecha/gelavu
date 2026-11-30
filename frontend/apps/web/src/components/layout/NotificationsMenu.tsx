@@ -87,7 +87,7 @@ export function NotificationsMenu() {
             <div className="flex items-center gap-2">
               <strong className="text-sm font-black text-white">Notifications</strong>
               {unreadCount > 0 && (
-                <span className="rounded-full bg-rose-500/20 text-rose-300 border border-hotpink/30 px-2 py-0.5 text-[10px] font-black">
+                <span className="rounded-full bg-rose-500/20 text-rose-300 border border-coral/30 px-2 py-0.5 text-[10px] font-black">
                   {unreadCount} new
                 </span>
               )}
@@ -113,11 +113,11 @@ export function NotificationsMenu() {
               >
                 <span className="grid h-8 w-8 place-items-center rounded-xl bg-white/10 text-white shrink-0 mt-0.5">
                   {n.type === "match" ? (
-                    <Trophy className="h-4 w-4 text-hotpink" />
+                    <Trophy className="h-4 w-4 text-coral" />
                   ) : n.type === "tournament" ? (
                     <CalendarDays className="h-4 w-4 text-[#6366F1]" />
                   ) : (
-                    <CheckCircle2 className="h-4 w-4 text-hotpink" />
+                    <CheckCircle2 className="h-4 w-4 text-coral" />
                   )}
                 </span>
                 <div className="min-w-0 flex-1">

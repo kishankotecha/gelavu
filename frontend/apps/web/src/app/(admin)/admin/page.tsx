@@ -22,7 +22,7 @@ export default function AdminDashboardPage() {
     <AdminPageShell>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <DashboardEyebrow tone="dark" className="text-hotpink/90">
+          <DashboardEyebrow tone="dark" className="text-coral/90">
             Platform operations
           </DashboardEyebrow>
           <DashboardTitle tone="dark" className="mt-1.5">
@@ -48,7 +48,7 @@ export default function AdminDashboardPage() {
             {pendingQueue.map((item) => (
               <div key={item.id} className="p-4 flex items-center justify-between hover:bg-navy/40 transition-colors">
                 <div>
-                  <span className="text-[10px] font-bold text-hotpink uppercase tracking-wider bg-hotpink/10 px-2 py-0.5 rounded">
+                  <span className="text-[10px] font-bold text-coral uppercase tracking-wider bg-coral/10 px-2 py-0.5 rounded">
                     {item.type}
                   </span>
                   <h3 className="text-sm font-bold text-white mt-1">{item.title}</h3>

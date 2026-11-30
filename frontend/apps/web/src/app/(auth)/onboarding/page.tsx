@@ -122,8 +122,8 @@ function OnboardingContent() {
   return (
     <div className="relative min-h-[calc(100vh-5rem)] flex items-center justify-center p-4 sm:p-6 lg:p-8 bg-navy overflow-hidden">
       {/* Background ambient lighting */}
-      <div className="pointer-events-none absolute -top-40 -left-40 w-96 h-96 rounded-full bg-hotpink/10 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-40 -right-40 w-96 h-96 rounded-full bg-hotpink/10 blur-3xl" />
+      <div className="pointer-events-none absolute -top-40 -left-40 w-96 h-96 rounded-full bg-coral/10 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-40 -right-40 w-96 h-96 rounded-full bg-coral/10 blur-3xl" />
 
       {/* Floating Pristine High-Contrast White Card */}
       <div className="relative w-full max-w-2xl rounded-[28px] sm:rounded-[32px] bg-white text-navy shadow-2xl p-6 sm:p-9 border border-white/20 transition-all">
@@ -132,8 +132,8 @@ function OnboardingContent() {
         <div className="mb-6">
           <div className="flex items-center justify-between mb-3">
             <GelavuLogo variant="light" size="md" href="/" />
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-hotpink/15 border border-[#FF685B]/30 text-[#9E6514] text-[10px] sm:text-[11px] font-black uppercase tracking-wider">
-              <Sparkles className="w-3 h-3 text-hotpink" />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-coral/15 border border-[#FF685B]/30 text-[#9E6514] text-[10px] sm:text-[11px] font-black uppercase tracking-wider">
+              <Sparkles className="w-3 h-3 text-coral" />
               STEP 2 OF 2 · COMPLETE YOUR PROFILE
             </span>
           </div>
@@ -162,14 +162,14 @@ function OnboardingContent() {
                 <div
                   className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
                     activeMode === "PLAY"
-                      ? "bg-white/10 text-hotpink"
+                      ? "bg-white/10 text-coral"
                       : "bg-gray-200/60 text-gray-600"
                   }`}
                 >
                   <Trophy className="w-5 h-5" />
                 </div>
                 {activeMode === "PLAY" && (
-                  <span className="w-5 h-5 rounded-full bg-hotpink text-navy flex items-center justify-center">
+                  <span className="w-5 h-5 rounded-full bg-coral text-navy flex items-center justify-center">
                     <Check className="w-3.5 h-3.5 stroke-[3]" />
                   </span>
                 )}
@@ -199,14 +199,14 @@ function OnboardingContent() {
                 <div
                   className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
                     activeMode === "HOST"
-                      ? "bg-white/10 text-hotpink"
+                      ? "bg-white/10 text-coral"
                       : "bg-gray-200/60 text-gray-600"
                   }`}
                 >
                   <CalendarPlus className="w-5 h-5" />
                 </div>
                 {activeMode === "HOST" && (
-                  <span className="w-5 h-5 rounded-full bg-hotpink text-navy flex items-center justify-center">
+                  <span className="w-5 h-5 rounded-full bg-coral text-navy flex items-center justify-center">
                     <Check className="w-3.5 h-3.5 stroke-[3]" />
                   </span>
                 )}
@@ -243,7 +243,7 @@ function OnboardingContent() {
                   e.stopPropagation();
                   setIsAvatarModalOpen(true);
                 }}
-                className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-navy text-hotpink shadow-md border border-white hover:scale-110 active:scale-95 transition-transform cursor-pointer"
+                className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-navy text-coral shadow-md border border-white hover:scale-110 active:scale-95 transition-transform cursor-pointer"
                 aria-label="Change Avatar"
               >
                 <Camera className="w-3 h-3" />
@@ -261,7 +261,7 @@ function OnboardingContent() {
                 onClick={() => setIsAvatarModalOpen(true)}
                 className="inline-flex items-center gap-1 text-[11px] font-bold text-[#9E6514] hover:text-navy mt-1 cursor-pointer"
               >
-                <Smile className="w-3 h-3 text-hotpink" />
+                <Smile className="w-3 h-3 text-coral" />
                 <span>Customize Avatar ➜</span>
               </button>
             </div>
@@ -309,7 +309,7 @@ function OnboardingContent() {
                   <div>
                     <label className="text-xs font-black uppercase tracking-wider text-navy flex items-center gap-1.5">
                       <span>Playing Level &amp; Skill Rating</span>
-                      <span className="text-[10px] font-bold text-hotpink bg-hotpink/10 px-2 py-0.5 rounded-full border border-[#FF685B]/20">
+                      <span className="text-[10px] font-bold text-coral bg-coral/10 px-2 py-0.5 rounded-full border border-[#FF685B]/20">
                         Playo Algorithm
                       </span>
                     </label>
@@ -340,7 +340,7 @@ function OnboardingContent() {
                         onClick={() => handleSelectTier(tier)}
                         className={`px-3 py-3 rounded-xl text-center transition-all cursor-pointer border flex items-center justify-center ${
                           isSelected
-                            ? "bg-navy text-hotpink border-[#14212D] shadow-sm ring-2 ring-black/10 font-black"
+                            ? "bg-navy text-coral border-[#14212D] shadow-sm ring-2 ring-black/10 font-black"
                             : "bg-white border-gray-200 text-gray-700 hover:bg-gray-100 hover:border-gray-300 font-bold"
                         }`}
                       >
@@ -375,7 +375,7 @@ function OnboardingContent() {
                     onClick={() => setShowFormulaDetails((v) => !v)}
                     className="inline-flex items-center gap-1.5 text-[11px] font-bold text-white/60 hover:text-navy transition-colors cursor-pointer"
                   >
-                    <Info className="w-3.5 h-3.5 text-hotpink" />
+                    <Info className="w-3.5 h-3.5 text-coral" />
                     <span>How Playo calculates your rating</span>
                     <span className="text-[10px] text-white/70">
                       {showFormulaDetails ? "(Hide)" : "(90% recent weightage)"}
@@ -385,7 +385,7 @@ function OnboardingContent() {
                   {showFormulaDetails && (
                     <div className="mt-2.5 p-3.5 rounded-xl bg-white border border-gray-200 text-[11px] text-gray-600 space-y-2 animate-in fade-in duration-150">
                       <div className="flex items-start gap-2">
-                        <ShieldCheck className="w-4 h-4 text-hotpink shrink-0 mt-0.5" />
+                        <ShieldCheck className="w-4 h-4 text-coral shrink-0 mt-0.5" />
                         <div>
                           <strong className="text-navy block">Two-Tier Weighted Average</strong>
                           <span>
@@ -398,7 +398,7 @@ function OnboardingContent() {
                       </div>
 
                       <div className="flex items-start gap-2 pt-1 border-t border-gray-100">
-                        <Flame className="w-4 h-4 text-hotpink shrink-0 mt-0.5" />
+                        <Flame className="w-4 h-4 text-coral shrink-0 mt-0.5" />
                         <div>
                           <strong className="text-navy block">Smart Deduplication &amp; Carryover</strong>
                           <span>
@@ -427,7 +427,7 @@ function OnboardingContent() {
                         onClick={() => toggleCategory(cat)}
                         className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer border ${
                           active
-                            ? "border-[#14212D] bg-navy text-hotpink shadow-xs"
+                            ? "border-[#14212D] bg-navy text-coral shadow-xs"
                             : "border-gray-200 bg-gray-50 text-gray-600 hover:text-navy hover:border-gray-300"
                         }`}
                       >

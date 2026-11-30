@@ -15,14 +15,14 @@ export function Countdown({
 
   if (isExpired) {
     return (
-      <span className="text-xs font-semibold uppercase tracking-wider text-hotpink">
+      <span className="text-xs font-semibold uppercase tracking-wider text-coral">
         Tournament Active / Started
       </span>
     );
   }
 
   return (
-    <div className={cn("inline-flex items-center gap-2 font-mono text-xs text-hotpink", className)}>
+    <div className={cn("inline-flex items-center gap-2 font-mono text-xs text-coral", className)}>
       <span className="bg-navy/80 px-2 py-1 rounded border border-white/10/60 font-semibold">{days}d</span>
       <span>:</span>
       <span className="bg-navy/80 px-2 py-1 rounded border border-white/10/60 font-semibold">{hours}h</span>

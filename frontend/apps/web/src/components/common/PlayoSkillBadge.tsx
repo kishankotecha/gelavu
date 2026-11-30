@@ -52,8 +52,8 @@ const THEMES: Record<
     defaultPct: 65,
   },
   Advanced: {
-    fillColor: "bg-hotpink/100",
-    borderColor: "border-hotpink/30",
+    fillColor: "bg-coral/100",
+    borderColor: "border-coral/30",
     textColor: "text-slate-900",
     bgTrack: "bg-white",
     defaultPct: 80,

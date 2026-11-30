@@ -15,6 +15,8 @@ import {
   Calendar,
   Flame,
   HelpCircle,
+  SlidersHorizontal,
+  Zap,
 } from "lucide-react";
 import { TournamentCard } from "@/components/common/TournamentCard";
 import { CitySelectorModal } from "@/components/common/CitySelectorModal";
@@ -23,12 +25,21 @@ import type { TournamentCardData, Category } from "@/types/tournament";
 
 const FILTERS = [
   "All",
+  "High Prize (₹50k+)",
+  "This weekend",
   "Singles",
   "Doubles",
   "Mixed",
-  "This weekend",
   "Under ₹500",
 ] as const;
+
+const NEIGHBORHOODS: Record<string, string[]> = {
+  Bengaluru: ["All Neighbourhoods", "Koramangala", "Indiranagar", "HSR Layout", "Whitefield", "Sarjapur"],
+  Mumbai: ["All Neighbourhoods", "Bandra", "Andheri", "Juhu", "Powai"],
+  "Delhi NCR": ["All Neighbourhoods", "Siri Fort", "Saket", "Cyber City", "Noida"],
+  Hyderabad: ["All Neighbourhoods", "Gachibowli", "Jubilee Hills", "HITEC City"],
+  Chennai: ["All Neighbourhoods", "Nungambakkam", "Adyar", "Anna Nagar"],
+};
 
 const TOURNAMENT_FAQS = [
   {
@@ -59,15 +70,28 @@ export function TournamentsCatalog({
   const { city } = useCity();
   const [showCityModal, setShowCityModal] = useState(false);
   const [activeFilter, setActiveFilter] = useState<string>("All");
+  const [selectedNeighborhood, setSelectedNeighborhood] = useState<string>("All Neighbourhoods");
+  const [sortBy, setSortBy] = useState<"priority" | "prize" | "soonest" | "slots" | "price">("priority");
   const [searchQuery, setSearchQuery] = useState("");
   const [scope, setScope] = useState<"city" | "all">("city");
 
+  const cityNeighborhoods = NEIGHBORHOODS[city] || ["All Neighbourhoods"];
+
   const filtered = useMemo(() => {
-    return initialTournaments.filter((t) => {
+    const list = initialTournaments.filter((t) => {
       // City scope
       if (
         scope === "city" &&
         (t.city || "Bengaluru").toLowerCase() !== city.toLowerCase()
+      ) {
+        return false;
+      }
+
+      // Neighborhood filter
+      if (
+        selectedNeighborhood !== "All Neighbourhoods" &&
+        t.venueLabel &&
+        !t.venueLabel.toLowerCase().includes(selectedNeighborhood.toLowerCase())
       ) {
         return false;
       }
@@ -85,18 +109,39 @@ export function TournamentsCatalog({
 
       // Category filter
       if (activeFilter === "All") return true;
+      if (activeFilter === "High Prize (₹50k+)") return (t.prizePool || 0) >= 50000;
       if (activeFilter === "This weekend") return t.weekend;
       if (activeFilter === "Under ₹500") return t.fee < 500;
       return t.categories.includes(activeFilter as Category);
     });
-  }, [initialTournaments, scope, city, searchQuery, activeFilter]);
+
+    // High Priority Sorting
+    return list.sort((a, b) => {
+      if (sortBy === "priority") {
+        if (a.featured && !b.featured) return -1;
+        if (!a.featured && b.featured) return 1;
+        return (b.prizePool || 0) - (a.prizePool || 0);
+      }
+      if (sortBy === "prize") {
+        return (b.prizePool || 0) - (a.prizePool || 0);
+      }
+      if (sortBy === "price") {
+        return a.fee - b.fee;
+      }
+      if (sortBy === "slots") {
+        return b.fillPercent - a.fillPercent;
+      }
+      return 0; // default soonest
+    });
+  }, [initialTournaments, scope, city, selectedNeighborhood, searchQuery, activeFilter, sortBy]);
 
   return (
     <div className="space-y-10 sm:space-y-12 font-sans">
+      
       {/* ============================================================ */}
-      {/* Hero Header with SEO & High-Converting Value Proposition     */}
+      {/* HERO SECTION: High-Converting SEO Authority Banner           */}
       {/* ============================================================ */}
-      <div className="rounded-3xl bg-navy text-white p-6 sm:p-10 shadow-xl border border-navy/20 relative overflow-hidden">
+      <div className="rounded-3xl bg-navy text-white p-6 sm:p-10 shadow-2xl border border-navy/20 relative overflow-hidden">
         {/* Subtle decorative court pattern */}
         <div
           className="pointer-events-none absolute -right-16 -bottom-16 w-96 h-96 opacity-10"
@@ -109,59 +154,93 @@ export function TournamentsCatalog({
           </svg>
         </div>
 
-        <div className="relative z-10 space-y-4 max-w-3xl">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 border border-coral/30 text-coral text-xs font-black uppercase tracking-wider">
-            <span className="w-2 h-2 rounded-full bg-coral animate-pulse" />
-            <span>SANCTIONED BADMINTON CIRCUIT · 2026</span>
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
+          <div className="space-y-4 max-w-2xl">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 border border-coral/30 text-coral text-xs font-black uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-coral animate-pulse" />
+              <span>SANCTIONED BADMINTON CIRCUIT · 2026</span>
+            </div>
+
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight">
+              Badminton Tournaments in{" "}
+              <span className="text-coral underline decoration-coral/40 underline-offset-4">
+                {scope === "city" ? city : "India"}
+              </span>
+            </h1>
+
+            <p className="text-sm sm:text-base text-slate-300 leading-relaxed font-normal">
+              Find official weekend badminton tournaments, register by instant UPI,
+              and compete on verified courts with live mobile scoring and official city
+              circuit rankings.
+            </p>
+
+            {/* 4 Trust & Marketing Credentials */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-3">
+              <div className="flex items-center gap-2 p-2.5 rounded-xl bg-white/5 border border-white/10 text-xs">
+                <ShieldCheck className="w-4 h-4 text-coral shrink-0" />
+                <span className="font-semibold text-white">100% Escrow Refund</span>
+              </div>
+              <div className="flex items-center gap-2 p-2.5 rounded-xl bg-white/5 border border-white/10 text-xs">
+                <Trophy className="w-4 h-4 text-coral shrink-0" />
+                <span className="font-semibold text-white">Min 2 Matches</span>
+              </div>
+              <div className="flex items-center gap-2 p-2.5 rounded-xl bg-white/5 border border-white/10 text-xs">
+                <Sparkles className="w-4 h-4 text-coral shrink-0" />
+                <span className="font-semibold text-white">Live QR Scoring</span>
+              </div>
+              <div className="flex items-center gap-2 p-2.5 rounded-xl bg-white/5 border border-white/10 text-xs">
+                <Flame className="w-4 h-4 text-coral shrink-0" />
+                <span className="font-semibold text-white">City Circuit Elo</span>
+              </div>
+            </div>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight">
-            Badminton Tournaments in{" "}
-            <span className="text-coral underline decoration-coral/40 underline-offset-4">
-              {scope === "city" ? city : "India"}
-            </span>
-          </h1>
+          {/* Right Column: Live City Circuit Telemetry Card */}
+          <div className="shrink-0 w-full lg:w-72 bg-white/5 backdrop-blur-md border border-white/15 rounded-2xl p-5 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <span className="text-xs font-black uppercase tracking-wider text-slate-300">
+                {city} Circuit
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-coral bg-coral/10 px-2 py-0.5 rounded-full border border-coral/20">
+                <span className="w-1.5 h-1.5 rounded-full bg-coral animate-ping" />
+                Active
+              </span>
+            </div>
 
-          <p className="text-sm sm:text-base text-slate-300 leading-relaxed font-normal">
-            Find official weekend badminton tournaments, register by instant UPI,
-            and compete on verified courts with live mobile scoring and official city
-            circuit rankings.
-          </p>
-
-          {/* 4 Trust & Marketing Credentials */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-3">
-            <div className="flex items-center gap-2 p-2.5 rounded-xl bg-white/5 border border-white/10 text-xs">
-              <ShieldCheck className="w-4 h-4 text-coral shrink-0" />
-              <span className="font-semibold text-white">100% Escrow Refund</span>
-            </div>
-            <div className="flex items-center gap-2 p-2.5 rounded-xl bg-white/5 border border-white/10 text-xs">
-              <Trophy className="w-4 h-4 text-coral shrink-0" />
-              <span className="font-semibold text-white">Min 2 Matches</span>
-            </div>
-            <div className="flex items-center gap-2 p-2.5 rounded-xl bg-white/5 border border-white/10 text-xs">
-              <Sparkles className="w-4 h-4 text-coral shrink-0" />
-              <span className="font-semibold text-white">Live QR Scoring</span>
-            </div>
-            <div className="flex items-center gap-2 p-2.5 rounded-xl bg-white/5 border border-white/10 text-xs">
-              <Flame className="w-4 h-4 text-coral shrink-0" />
-              <span className="font-semibold text-white">City Circuit Elo</span>
+            <div className="space-y-3 text-xs">
+              <div className="flex justify-between items-center">
+                <span className="text-slate-400">Sanctioned Events</span>
+                <span className="font-bold text-white text-sm">14 Live</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-slate-400">Total Weekend Purse</span>
+                <span className="font-black text-coral text-sm">₹2,40,000+</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-slate-400">Court Surface</span>
+                <span className="font-semibold text-white">BWF Synthetic</span>
+              </div>
+              <div className="flex justify-between items-center pt-2 border-t border-white/10">
+                <span className="text-slate-400">Escrow Security</span>
+                <span className="font-black text-white">100% Guaranteed</span>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
       {/* ============================================================ */}
-      {/* Controls: Search, Location Pill, Scope Toggle, Categories   */}
+      {/* CONTROLS: Location Pill, Neighborhoods, Search & Sort        */}
       {/* ============================================================ */}
       <div className="space-y-4">
         {/* Top Controls Row */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          {/* Location Selector */}
-          <div className="flex items-center gap-2">
+          {/* Location Selector & Scope Toggle */}
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setShowCityModal(true)}
-              className="inline-flex items-center gap-2 rounded-full border border-navy/15 bg-white px-4 py-2 text-xs font-bold text-navy hover:border-coral transition-all cursor-pointer shadow-xs"
+              className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 hover:bg-white/10 px-4 py-2 text-xs font-bold text-white hover:border-coral transition-all cursor-pointer shadow-xs"
             >
               <MapPin className="w-4 h-4 text-coral" />
               <span>{scope === "city" ? city : "All India"}</span>
@@ -171,27 +250,70 @@ export function TournamentsCatalog({
             <button
               type="button"
               onClick={() => setScope(scope === "city" ? "all" : "city")}
-              className="rounded-full bg-slate-100 hover:bg-slate-200 px-3.5 py-2 text-xs font-bold text-slate-700 transition-colors cursor-pointer"
+              className="rounded-full bg-white/10 hover:bg-white/15 px-3.5 py-2 text-xs font-bold text-slate-300 hover:text-white transition-colors cursor-pointer"
             >
               {scope === "city" ? "Show All India" : `Show ${city} only`}
             </button>
           </div>
 
-          {/* Search Box */}
-          <div className="relative min-w-[280px] sm:min-w-[320px]">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Search club, area, title..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-10 pl-9 pr-4 rounded-full bg-white border border-navy/15 text-xs font-semibold text-navy placeholder:text-slate-400 focus:outline-none focus:border-navy focus:ring-2 focus:ring-navy/10 transition-all shadow-xs"
-            />
+          {/* Right Group: Search Box & High Priority Sort */}
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Search Box */}
+            <div className="relative min-w-[220px] sm:min-w-[280px]">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search club, area, title..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full h-10 pl-9 pr-4 rounded-full bg-white/5 border border-white/20 text-xs font-semibold text-white placeholder:text-slate-400 focus:outline-none focus:border-coral focus:ring-2 focus:ring-coral/20 transition-all shadow-xs"
+              />
+            </div>
+
+            {/* Sort Dropdown */}
+            <div className="relative">
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+                className="h-10 pl-3.5 pr-8 rounded-full bg-white/5 border border-white/20 text-xs font-bold text-slate-200 focus:outline-none focus:border-coral appearance-none cursor-pointer"
+              >
+                <option value="priority" className="bg-navy text-white">Sort: High Priority &amp; Featured</option>
+                <option value="prize" className="bg-navy text-white">Sort: Highest Prize Pool (₹)</option>
+                <option value="soonest" className="bg-navy text-white">Sort: Date (Soonest)</option>
+                <option value="slots" className="bg-navy text-white">Sort: Filling Fast</option>
+                <option value="price" className="bg-navy text-white">Sort: Entry Fee (Low to High)</option>
+              </select>
+              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
+            </div>
           </div>
         </div>
 
-        {/* Filter Chips Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-200">
+        {/* Localized Neighborhood SEO Pills */}
+        {scope === "city" && cityNeighborhoods.length > 1 && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-1">
+            <span className="text-[11px] font-bold text-slate-400 mr-1">Popular Hubs:</span>
+            {cityNeighborhoods.map((nb) => {
+              const active = selectedNeighborhood === nb;
+              return (
+                <button
+                  key={nb}
+                  type="button"
+                  onClick={() => setSelectedNeighborhood(nb)}
+                  className={`px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                    active
+                      ? "bg-white text-navy font-black shadow-xs"
+                      : "bg-white/5 text-slate-300 hover:bg-white/10"
+                  }`}
+                >
+                  {nb}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Category Filter Chips Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/10">
           <div className="flex flex-wrap items-center gap-2">
             {FILTERS.map((f) => {
               const on = activeFilter === f;
@@ -202,8 +324,8 @@ export function TournamentsCatalog({
                   onClick={() => setActiveFilter(f)}
                   className={`rounded-full border px-4 py-1.5 text-xs font-bold transition-all cursor-pointer ${
                     on
-                      ? "border-navy bg-navy text-white shadow-xs"
-                      : "border-navy/15 bg-white text-slate-700 hover:border-navy/30"
+                      ? "border-coral bg-coral text-navy font-black shadow-md"
+                      : "border-white/15 bg-white/5 text-slate-300 hover:border-white/30 hover:text-white"
                   }`}
                 >
                   {f}
@@ -212,7 +334,7 @@ export function TournamentsCatalog({
             })}
           </div>
 
-          <div className="text-xs font-semibold text-slate-500">
+          <div className="text-xs font-semibold text-slate-400">
             Showing {filtered.length}{" "}
             {filtered.length === 1 ? "tournament" : "tournaments"}{" "}
             {scope === "city" ? `in ${city}` : "across India"}
@@ -224,20 +346,21 @@ export function TournamentsCatalog({
       {/* Tournaments Grid                                             */}
       {/* ============================================================ */}
       {filtered.length === 0 ? (
-        <div className="text-center py-16 rounded-3xl border border-navy/10 bg-[#FAF6F0] p-8 shadow-sm">
-          <div className="mx-auto w-14 h-14 rounded-2xl bg-white border border-navy/10 flex items-center justify-center text-navy mb-3 text-2xl shadow-xs">
+        <div className="text-center py-16 rounded-3xl border border-white/10 bg-white/5 p-8 shadow-sm text-white">
+          <div className="mx-auto w-14 h-14 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-white mb-3 text-2xl shadow-xs">
             🏸
           </div>
-          <h3 className="text-lg font-black text-navy">
+          <h3 className="text-lg font-black text-white">
             No tournaments matching your filter in {city}
           </h3>
-          <p className="text-xs text-slate-600 max-w-sm mx-auto mt-1 mb-6">
+          <p className="text-xs text-slate-400 max-w-sm mx-auto mt-1 mb-6">
             Try switching to &quot;Show All India&quot; or reset your search term
             to see upcoming events in other cities.
           </p>
           <button
             onClick={() => {
               setActiveFilter("All");
+              setSelectedNeighborhood("All Neighbourhoods");
               setSearchQuery("");
               setScope("all");
             }}
@@ -252,20 +375,45 @@ export function TournamentsCatalog({
           {filtered.map((t) => (
             <TournamentCard key={t.id} t={t} />
           ))}
+
+          {/* Integrated Host Callout Card inside Grid */}
+          <div className="rounded-3xl border-2 border-dashed border-white/20 bg-white/5 p-6 sm:p-7 flex flex-col justify-between text-white hover:border-coral/50 transition-all group">
+            <div className="space-y-3">
+              <span className="text-[10px] font-black uppercase tracking-wider text-coral">
+                FOR HOSTS &amp; CLUBS
+              </span>
+              <h3 className="text-xl font-black text-white leading-tight">
+                Run your own tournament
+              </h3>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Publish a draw in 60 seconds, accept instant UPI registrations, and keep 100% of player entry fees.
+              </p>
+            </div>
+
+            <div className="pt-6">
+              <Link
+                href="/host/tournaments/new"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-coral text-navy px-5 py-2.5 text-xs font-black transition-all shadow-md hover:brightness-105"
+              >
+                <span>Launch Tournament Free</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </div>
         </div>
       )}
 
       {/* ============================================================ */}
       {/* Player FAQ Section (High-Intent SEO Ranking Keywords)         */}
       {/* ============================================================ */}
-      <section className="rounded-3xl bg-white border border-navy/15 p-6 sm:p-10 shadow-sm space-y-6">
+      <section className="rounded-3xl bg-white border border-navy/15 p-6 sm:p-10 shadow-2xl space-y-6 text-navy">
         <div>
           <div className="inline-flex items-center gap-1.5 text-coral text-xs font-black uppercase tracking-wider">
             <HelpCircle className="w-3.5 h-3.5" />
             <span>FREQUENTLY ASKED QUESTIONS</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-black text-navy mt-1">
-            Player Guide & Tournament FAQs
+            Player Guide &amp; Tournament FAQs
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 mt-1">
             Everything you need to know about entering, scoring, refunds, and
@@ -277,7 +425,7 @@ export function TournamentsCatalog({
           {TOURNAMENT_FAQS.map((faq, i) => (
             <div
               key={i}
-              className="p-5 rounded-2xl bg-[#FAF6F0] border border-navy/10 space-y-2"
+              className="p-5 rounded-2xl bg-[#F4EDE0] border border-navy/10 space-y-2"
             >
               <h3 className="text-sm font-bold text-navy flex items-start gap-2">
                 <span className="text-coral font-black">{i + 1}.</span>
@@ -294,10 +442,10 @@ export function TournamentsCatalog({
       {/* ============================================================ */}
       {/* Host a Tournament SaaS Callout Banner                        */}
       {/* ============================================================ */}
-      <section className="rounded-3xl bg-navy text-white p-6 sm:p-8 shadow-xl border border-white/10 flex flex-col md:flex-row items-center justify-between gap-6">
+      <section className="rounded-3xl bg-white/5 border border-white/15 text-white p-6 sm:p-8 shadow-2xl backdrop-blur-sm flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="space-y-1.5">
           <span className="text-coral text-xs font-black uppercase tracking-wider">
-            FOR ORGANIZERS, CLUBS & ACADEMIES
+            FOR ORGANIZERS, CLUBS &amp; ACADEMIES
           </span>
           <h3 className="text-xl sm:text-2xl font-black text-white">
             Want to host a tournament in {city}?
@@ -310,7 +458,7 @@ export function TournamentsCatalog({
 
         <Link
           href="/host/tournaments/new"
-          className="bg-coral hover:bg-coral/90 text-navy font-black text-xs sm:text-sm px-6 py-3 rounded-full transition-all shadow-md inline-flex items-center gap-2 whitespace-nowrap cursor-pointer shrink-0"
+          className="bg-coral hover:brightness-105 text-navy font-black text-xs sm:text-sm px-6 py-3 rounded-full transition-all shadow-md inline-flex items-center gap-2 whitespace-nowrap cursor-pointer shrink-0"
         >
           <span>Host a Tournament</span>
           <ArrowRight className="w-4 h-4" />

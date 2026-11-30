@@ -67,7 +67,7 @@ export default function TournamentDetailPage({ params }: PageProps) {
       price: 1200,
       fee: 40,
       left: "4 slots left",
-      leftColor: "text-hotpink",
+      leftColor: "text-coral",
     },
     {
       id: "xd_open",
@@ -76,7 +76,7 @@ export default function TournamentDetailPage({ params }: PageProps) {
       price: 1200,
       fee: 40,
       left: "6 slots left",
-      leftColor: "text-hotpink",
+      leftColor: "text-coral",
     },
     {
       id: "ms_open",
@@ -130,27 +130,25 @@ export default function TournamentDetailPage({ params }: PageProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F5F0] text-gray-900 pb-20">
-      {/* Top Header */}
-      <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-gray-200">
+    <div className="min-h-screen bg-navy text-white pb-20">
+      {/* Top Breadcrumb Strip */}
+      <div className="border-b border-white/10 bg-navy/80 backdrop-blur-md sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
           <Link
-            href="/"
-            className="flex items-center gap-1.5 text-xs font-bold text-gray-700 hover:text-black transition-colors"
+            href="/tournaments"
+            className="flex items-center gap-1.5 text-xs font-bold text-slate-300 hover:text-white transition-colors"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4 text-coral" />
             <span>Back to Tournaments</span>
           </Link>
-
-          <GelavuLogo variant="light" size="md" href="/" />
 
           <div className="flex items-center gap-2">
             <button
               onClick={handleBookmark}
               className={`p-2 rounded-full border transition-all ${
                 isBookmarked
-                  ? "bg-black text-white border-black"
-                  : "bg-white text-gray-600 border-gray-200 hover:border-gray-300"
+                  ? "bg-coral text-navy border-coral"
+                  : "bg-white/10 text-slate-300 border-white/15 hover:bg-white/20 hover:text-white"
               }`}
               title="Save tournament"
             >
@@ -158,14 +156,14 @@ export default function TournamentDetailPage({ params }: PageProps) {
             </button>
             <button
               onClick={handleShare}
-              className="p-2 rounded-full bg-white text-gray-600 border border-gray-200 hover:border-gray-300 transition-all"
+              className="p-2 rounded-full bg-white/10 text-slate-300 border border-white/15 hover:bg-white/20 hover:text-white transition-all"
               title="Share"
             >
               <Share2 className="w-4 h-4" />
             </button>
           </div>
         </div>
-      </header>
+      </div>
 
       {/* Main Container */}
       <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-6">
@@ -210,7 +208,7 @@ export default function TournamentDetailPage({ params }: PageProps) {
               </div>
               <div className="rounded-2xl border border-gray-200/90 bg-white p-4 shadow-xs">
                 <span className="text-[11px] font-semibold text-gray-500 block">Partners Wanted</span>
-                <span className="text-lg font-black text-hotpink mt-1 block">{partnerCandidates.length} Seeking</span>
+                <span className="text-lg font-black text-coral mt-1 block">{partnerCandidates.length} Seeking</span>
               </div>
             </div>
 
@@ -233,10 +231,10 @@ export default function TournamentDetailPage({ params }: PageProps) {
 
             {/* PARTNER POOL (Seeking Pair) Section */}
             {(activeTab === "Overview" || activeTab === "BYOP Partner Pool") && (
-              <div className="rounded-3xl border border-hotpink/30 bg-hotpink/5 p-6 space-y-4">
+              <div className="rounded-3xl border border-coral/30 bg-coral/5 p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Users className="w-5 h-5 text-hotpink" />
+                    <Users className="w-5 h-5 text-coral" />
                     <div>
                       <h2 className="text-sm font-black text-gray-900">
                         BYOP Partner Pool: Players Seeking a Pair ({partnerCandidates.length})
@@ -250,7 +248,7 @@ export default function TournamentDetailPage({ params }: PageProps) {
                     href={`/tournaments/${slug}/register?category=BLIND_DRAW_DOUBLES`}
                     className="inline-flex items-center gap-1 rounded-full bg-white border border-gray-300 px-3 py-1 text-xs font-bold text-gray-800 hover:border-black transition shrink-0"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-hotpink" />
+                    <Sparkles className="w-3.5 h-3.5 text-coral" />
                     Prefer Host Random Draw? 🎯
                   </Link>
                 </div>
@@ -275,7 +273,7 @@ export default function TournamentDetailPage({ params }: PageProps) {
                           <div className="space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="text-sm font-bold text-gray-900">{cand.name}</span>
-                              <span className="inline-flex items-center gap-1 rounded-full bg-hotpink/10 px-2 py-0.5 text-[10px] font-bold text-navy">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-coral/10 px-2 py-0.5 text-[10px] font-bold text-navy">
                                 <Trophy className="w-2.5 h-2.5" /> Rank #{cand.circuitRank}
                               </span>
                               <span className="text-[11px] text-gray-500 font-mono">
@@ -333,13 +331,13 @@ export default function TournamentDetailPage({ params }: PageProps) {
                 </p>
 
                 <div className="flex flex-wrap items-center gap-2 pt-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#FAF9F5] border border-hotpink/30 px-3.5 py-2 text-xs font-bold text-gray-800">
+                  <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#FAF9F5] border border-coral/30 px-3.5 py-2 text-xs font-bold text-gray-800">
                     🏆 1st ₹60,000
                   </span>
                   <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#FAF9F5] border border-gray-200 px-3.5 py-2 text-xs font-bold text-gray-800">
                     🥈 2nd ₹30,000
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#FAF9F5] border border-hotpink/30 px-3.5 py-2 text-xs font-bold text-gray-800">
+                  <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#FAF9F5] border border-coral/30 px-3.5 py-2 text-xs font-bold text-gray-800">
                     🥉 3rd ₹15,000
                   </span>
                 </div>
@@ -434,8 +432,8 @@ export default function TournamentDetailPage({ params }: PageProps) {
               {/* Card Header & Slot Held Timer */}
               <div className="flex items-center justify-between">
                 <h3 className="text-lg font-black text-gray-900">Quick Entry</h3>
-                <div className="flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-hotpink/30 px-3 py-1 text-[11px] font-bold text-navy">
-                  <Clock className="w-3.5 h-3.5 text-hotpink" />
+                <div className="flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-coral/30 px-3 py-1 text-[11px] font-bold text-navy">
+                  <Clock className="w-3.5 h-3.5 text-coral" />
                   <span>Slot held {formatTimer(timeLeft)}</span>
                 </div>
               </div>
@@ -470,7 +468,7 @@ export default function TournamentDetailPage({ params }: PageProps) {
                   <button
                     type="button"
                     onClick={() => setActiveTab("Partner Pool (Seeking Pair)")}
-                    className="text-[11px] font-bold text-hotpink hover:underline cursor-pointer"
+                    className="text-[11px] font-bold text-coral hover:underline cursor-pointer"
                   >
                     Browse {partnerCandidates.length} seeking pair →
                   </button>
@@ -516,7 +514,7 @@ export default function TournamentDetailPage({ params }: PageProps) {
                     </div>
                   </div>
                 ) : (
-                  <div className="rounded-xl bg-hotpink/10 border border-hotpink/30 p-2.5 text-[11px] text-navy leading-relaxed">
+                  <div className="rounded-xl bg-coral/10 border border-coral/30 p-2.5 text-[11px] text-navy leading-relaxed">
                     🎲 <strong>Host Random Draw:</strong> Solo entry. The Tournament Host spins the official Picker Wheel to form randomized, balanced teams before Round 1.
                   </div>
                 )}

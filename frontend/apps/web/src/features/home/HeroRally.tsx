@@ -104,7 +104,7 @@ export function HeroRally({ city = "Bengaluru", onJoin }: HeroRallyProps) {
                 <span className="block">THE</span>
                 <span className="block pt-1 sm:pt-2">
                   <span
-                    className="inline-block bg-black text-hotpink px-4 sm:px-6 md:px-7 py-0.5 sm:py-1 rounded-2xl sm:rounded-3xl transform -rotate-1 shadow-2xl"
+                    className="inline-block bg-black text-coral px-4 sm:px-6 md:px-7 py-0.5 sm:py-1 rounded-2xl sm:rounded-3xl transform -rotate-1 shadow-2xl"
                     style={{ backgroundColor: '#000000', color: '#FF685B' }}
                   >
                     ROOM.
