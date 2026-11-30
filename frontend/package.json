@@ -5,7 +5,7 @@
   "packageManager": "pnpm@10.33.0",
   "scripts": {
     "dev": "pnpm --filter @gelavu/web dev",
-    "build": "pnpm --filter @gelavu/web build",
+    "build": "pnpm --filter @gelavu/web build && node copy-build.js",
     "start": "pnpm --filter @gelavu/web start",
     "lint": "pnpm --filter @gelavu/web lint"
   },
