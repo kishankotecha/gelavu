@@ -124,6 +124,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${spaceGrotesk.variable} ${rogenz.variable}`}
     >
       <head>
@@ -132,7 +133,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      <body className="font-sans antialiased min-h-screen bg-navy text-white">
+      <body suppressHydrationWarning className="font-sans antialiased min-h-screen bg-navy text-white">
         <ToastProvider>
           <div className="flex min-h-screen flex-col bg-navy">
             <Suspense fallback={<div className="h-16 w-full" />}>
