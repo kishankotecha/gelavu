@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { siteConfig } from "@/config/site";
-import { HeroRally } from "@/features/home/HeroRally";
+import { CourtHero } from "@/components/home/CourtHero";
 import { PlayNearYou } from "@/features/play-near-you/PlayNearYou";
 import { HostShowcase } from "@/features/home/HostShowcase";
 import { RankingsShowcase } from "@/features/home/RankingsShowcase";
@@ -21,8 +20,8 @@ export default function HomePage() {
 
   return (
     <div className="w-full overflow-x-hidden flex flex-col font-sans bg-navy">
-      {/* 1. Hero with Athlete Smash, Play/Host Switcher & Court 3 Live Match + Stats Strip */}
-      <HeroRally city={siteConfig.city} onJoin={() => handleOpenJoin("player")} />
+      {/* 1. Responsive Shuttlecock Spotlight Hero */}
+      <CourtHero />
 
       {/* 2. Play Near You: Neighbourhood Map, Match Ticket & Weekend Timeline */}
       <PlayNearYou />

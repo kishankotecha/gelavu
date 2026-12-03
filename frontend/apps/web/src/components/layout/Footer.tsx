@@ -3,6 +3,7 @@
 import React, { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ArrowRight, Mail, Trophy, Check } from "lucide-react";
+import { GelavuWordmarkSvg } from "@/components/common/GelavuLogo";
 
 /* ========================================================================== */
 /* CRISP CUSTOM SPORTS ICONS (PROPORTIONAL & ATHLETIC)                        */
@@ -471,51 +472,12 @@ export function Footer() {
           {/* Atmospheric Ambient Glow Overlay */}
           <div className="absolute left-[24%] top-1/2 -translate-x-1/2 -translate-y-1/2 w-[440px] h-[180px] rounded-full bg-white/[0.04] blur-[80px] pointer-events-none" />
 
-          {/* Authentic GELAVU Brand Logo Vector with Original Color Palette */}
-          {/* Letters in White, V in Red, Crown Circle in Yellow */}
+          {/* Authentic GELAVU Brand Logo Vector with Winged Trophy Emblem */}
           <div className="relative z-0 w-full flex items-center justify-center translate-y-0 sm:translate-y-1">
-            <svg
-              viewBox="20 54 914 271"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
+            <GelavuWordmarkSvg
+              letterColor="#FFFFFF"
               className="w-[45%] sm:w-[52%] lg:w-[58%] max-w-[500px] h-auto max-h-[45px] sm:max-h-[80px] lg:max-h-[125px] overflow-visible"
-              aria-label="Gelavu Logo"
-            >
-              {/* Letters A & L - Solid White */}
-              <path
-                fill="#FFFFFF"
-                d="M617.77,312.24l-38.01.81-9.77-41.53-67.49-.65-10.24,41.95-159.16.03.21-188.34,37.72-.94.08,156.65,92.12-.11,40.97-156.08,63.88-.2L617.77,312.24ZM561.32,238.51c-9.06-35.45-14.37-61.93-25.85-94.52l-24.84,94.65L561.32,238.51Z"
-              />
-              {/* Letter G - Solid White */}
-              <path
-                fill="#FFFFFF"
-                d="M141.88,246.98l-44.23-.73.03-30.48h79.99s.06,96.99.06,96.99l-32.7.22-3.19-17.35c-10.57,17.63-27.65,22.38-47.6,21.27-33.58-1.86-62.46-25.74-65.27-61.14-1.99-25.04-1.51-50.88-.15-76.39,1.15-21.75,15.14-40.1,34.42-50.05,24.6-12.69,55.26-12.99,80.09-1.17,24.08,11.46,36.7,34.64,34.14,61.56h-35.22c-.53-9.58-3.2-21.31-9.59-27.89-11.31-11.64-37.69-15.25-54.9.41-6.34,5.76-13.35,15.49-13.6,24.47-1.32,48.82-6.99,95.6,36.66,98.15,10.97.64,22.72-1.14,29.88-7.24C138.41,271.03,142.73,258.72,141.88,246.98Z"
-              />
-              {/* Letter E - Solid White */}
-              <polygon
-                fill="#FFFFFF"
-                points="312.79 233.47 233.78 233.55 233.67 280.22 322.09 280.25 322.27 312.83 197.4 312.87 197.47 123.72 319.31 123.71 319.45 156.37 233.58 156.31 233.82 201.21 313 201.23 312.79 233.47"
-              />
-              {/* Letter U - Solid White */}
-              <path
-                fill="#FFFFFF"
-                d="M926.88,123.74l-.28,130.9c-.05,24.71-14.1,44.5-36.46,54.56-21.47,9.65-46.45,10-69.22,2.43-24.38-8.1-41.98-30.68-42.11-57.02l-.49-98.65c16.1-5.88,25.91-17.51,30.24-31.85l5.9-.1-.15,124.34c-.03,23.37,16.55,37.42,39.9,36.7,19.43-.59,36.29-12.65,36.28-33.56l-.04-127.69L926.88,123.74Z"
-              />
-              {/* Signature V Accent - Solid Red */}
-              <path
-                fill="#C02034"
-                d="M727.73,147.04c11.03,6.96,20.28,10.59,33.56,12.95l-38.9,152.62-62.07.11-48.17-189.28,37.45.38,41.7,165.27L727.73,147.04Z"
-              />
-              {/* Signature Crown Circle - Solid Yellow with White Border */}
-              <circle
-                cx="761.29"
-                cy="109.53"
-                r="44.78"
-                fill="#F9C433"
-                stroke="#FFFFFF"
-                strokeWidth="8"
-              />
-            </svg>
+            />
           </div>
         </div>
 

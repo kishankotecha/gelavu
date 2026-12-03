@@ -3,10 +3,38 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Search, X, User, CalendarDays, LayoutDashboard, LogOut, Apple, Play } from "lucide-react";
-import { toast } from "@/components/ui/toast";
+import {
+  Search,
+  X,
+  User,
+  CalendarDays,
+  LayoutDashboard,
+  LogOut,
+  ChevronRight,
+} from "lucide-react";
+import { GelavuLogo } from "@/components/common/GelavuLogo";
 import type { NavItem } from "@/config/navigation";
 import { useBodyScrollLock, useEscape } from "@/hooks/useOverlay";
+
+function ShuttlecockIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M12 20a3 3 0 0 0 3-3H9a3 3 0 0 0 3 3Z" fill="currentColor" stroke="none" />
+      <path d="M9 17 5.5 5.5a1.5 1.5 0 0 1 2.1-1.7L12 6l4.4-2.2a1.5 1.5 0 0 1 2.1 1.7L15 17" />
+      <path d="M12 6v11" />
+      <path d="M7.5 11.5h9" />
+    </svg>
+  );
+}
 
 interface Props {
   open: boolean;
@@ -27,8 +55,6 @@ export function MobileMenu({ open, onClose, items, user, isActive, onJoin, onLog
   useEscape(open, onClose);
   useBodyScrollLock(open);
 
-  if (!open) return null;
-
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const value = query.trim();
@@ -40,174 +66,273 @@ export function MobileMenu({ open, onClose, items, user, isActive, onJoin, onLog
   return (
     <div
       id="mobile-menu"
-      className="fixed inset-0 z-50 flex flex-col justify-between bg-navy text-white px-6 sm:px-8 py-6 overflow-y-auto animate-fade-in font-sans"
-      role="dialog"
-      aria-modal="true"
+      aria-hidden={!open}
+      className={`fixed inset-0 z-50 overscroll-none transition-[visibility] ${
+        open
+          ? "pointer-events-auto visible delay-0"
+          : "pointer-events-none invisible delay-[380ms]"
+      }`}
     >
-      {/* 1. Top Bar: Search Input + Clean X Close Button (Matches Reference) */}
-      <div className="flex items-center gap-3">
-        <form onSubmit={submit} role="search" className="relative flex-1">
-          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/70" aria-hidden="true" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            aria-label="Search tournaments"
-            placeholder="Search"
-            className="h-11 w-full rounded-full border border-white/15 bg-white/5 pl-11 pr-4 text-sm text-white outline-none placeholder:text-white/70 focus:border-white/30 transition-colors"
-          />
-        </form>
+      {/* Frosted Backdrop */}
+      <div
+        onClick={onClose}
+        aria-hidden="true"
+        className={`absolute inset-0 bg-[#050B14]/75 backdrop-blur-md transition-opacity ${
+          open
+            ? "opacity-100 duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+            : "opacity-0 duration-350 ease-[cubic-bezier(0.32,0,0.2,1)]"
+        }`}
+      />
 
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close navigation menu"
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-white/80 hover:text-white transition active:scale-95 cursor-pointer"
+      {/* Tactile Bright Warm-Cream Slide-in Drawer (zero internal scroll) */}
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Mobile navigation"
+        className={`relative ml-auto flex h-dvh w-full max-w-md flex-col justify-between bg-gradient-to-br from-[#FFFDF9] via-[#F6EFE2] to-[#EFE4D0] text-navy px-5 sm:px-7 py-4 sm:py-6 overflow-hidden font-sans shadow-[-24px_0_80px_rgba(10,18,28,0.45)] border-l border-navy/10 will-change-transform transform-gpu transition-transform ${
+          open
+            ? "translate-x-0 duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+            : "translate-x-full duration-350 ease-[cubic-bezier(0.32,0,0.2,1)]"
+        }`}
+      >
+        {/* Subtle Court-Line & Ambient Coral/Gold Glow */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute -top-20 -right-20 h-72 w-72 rounded-full bg-coral/20 blur-3xl transition-all duration-700 ease-out ${
+            open ? "opacity-100 scale-100" : "opacity-0 scale-75"
+          }`}
+        />
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-[#F9C433]/20 blur-3xl transition-all duration-700 ease-out ${
+            open ? "opacity-100 scale-100" : "opacity-0 scale-75"
+          }`}
+        />
+
+        {/* 1. Top Header: Brand Logo + Close Button, plus Search Pill */}
+        <div
+          style={{ transitionDelay: open ? "80ms" : "0ms" }}
+          className={`relative z-10 space-y-3.5 transition-all ${
+            open
+              ? "opacity-100 translate-y-0 duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+              : "opacity-0 -translate-y-2 duration-200 ease-in"
+          }`}
         >
-          <X className="h-6 w-6 stroke-[2]" />
-        </button>
-      </div>
-
-      {/* 2. Main Navigation Links (Clean Right-Aligned Typography from Reference Screenshot) */}
-      <div className="my-auto py-8 space-y-7 text-right">
-        {/* Primary Links */}
-        <nav aria-label="Mobile Navigation" className="space-y-5">
-          {items.map(({ label, href }) => (
-            <div key={label}>
-              <Link
-                href={href}
-                onClick={onClose}
-                aria-current={isActive(href) ? "page" : undefined}
-                className={`inline-block text-2xl sm:text-3xl font-extrabold tracking-tight transition-all duration-200 ${
-                  isActive(href)
-                    ? "text-coral"
-                    : "text-white hover:text-coral"
-                }`}
-              >
-                {label}
-              </Link>
+          <div className="flex items-center justify-between">
+            <div onClick={onClose}>
+              <GelavuLogo variant="light" size="md" href="/" />
             </div>
-          ))}
-        </nav>
 
-        {/* User Account Sub-links (When Logged in, Matching Reference Screen 2) */}
-        {user && (
-          <div className="pt-6 border-t border-white/10 space-y-3.5 text-right">
-            <div>
+            <button
+              type="button"
+              onClick={onClose}
+              tabIndex={open ? 0 : -1}
+              aria-label="Close navigation menu"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-navy/10 bg-white/90 text-navy shadow-[0_2px_10px_rgba(20,33,45,0.06)] hover:text-coral hover:border-coral/35 hover:bg-white active:scale-90 transition-all duration-200 cursor-pointer"
+            >
+              <X
+                className={`h-5 w-5 stroke-[2.25] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                  open ? "rotate-0" : "rotate-90"
+                }`}
+              />
+            </button>
+          </div>
+
+          <form onSubmit={submit} role="search" className="relative group">
+            <Search
+              className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-navy/45 group-focus-within:text-coral transition-colors duration-200"
+              aria-hidden="true"
+            />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label="Search tournaments"
+              placeholder="Search tournaments, venues..."
+              tabIndex={open ? 0 : -1}
+              className="h-10 sm:h-11 w-full rounded-full border border-navy/10 bg-white/90 pl-11 pr-4 text-sm font-medium text-navy shadow-[0_2px_10px_rgba(20,33,45,0.05)] outline-none placeholder:text-navy/45 focus:border-coral focus:bg-white focus:ring-2 focus:ring-coral/15 transition-all duration-200"
+            />
+          </form>
+        </div>
+
+        {/* 2. Main Navigation Links */}
+        <div className="relative z-10 my-auto py-3 space-y-3">
+          <div
+            style={{ transitionDelay: open ? "100ms" : "0ms" }}
+            className={`flex items-center justify-between px-1 transition-all ${
+              open
+                ? "opacity-100 translate-y-0 duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                : "opacity-0 translate-y-2 duration-200 ease-in"
+            }`}
+          >
+            <span className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-navy/55">
+              <span className="h-2 w-2 rounded-full bg-coral shadow-[0_0_8px_rgba(255,104,91,0.65)]" />
+              Explore Gelavu
+            </span>
+            <span className="text-[10px] font-semibold text-navy/45">
+              Bengaluru Circuit
+            </span>
+          </div>
+
+          <nav aria-label="Mobile Navigation" className="space-y-2">
+            {items.map(({ label, href }, idx) => {
+              const active = isActive(href);
+              return (
+                <div
+                  key={label}
+                  style={{
+                    transitionDelay: open ? `${110 + idx * 45}ms` : `${(items.length - 1 - idx) * 20}ms`,
+                  }}
+                  className={`transition-all ${
+                    open
+                      ? "opacity-100 translate-x-0 duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                      : "opacity-0 translate-x-6 duration-200 ease-in"
+                  }`}
+                >
+                  <Link
+                    href={href}
+                    onClick={onClose}
+                    tabIndex={open ? 0 : -1}
+                    aria-current={active ? "page" : undefined}
+                    className={`group flex items-center justify-between rounded-2xl px-4 py-2.5 sm:py-3 transition-all duration-200 active:scale-[0.98] ${
+                      active
+                        ? "bg-coral text-white shadow-[0_12px_28px_rgba(255,104,91,0.32)]"
+                        : "bg-white/80 border border-navy/[0.06] text-navy shadow-[0_2px_10px_rgba(20,33,45,0.04)] hover:bg-white hover:border-coral/35 hover:shadow-[0_8px_22px_rgba(20,33,45,0.07)]"
+                    }`}
+                  >
+                    <div className="flex items-center gap-3.5">
+                      <span
+                        className={`font-mono text-[11px] font-bold tracking-widest transition-colors duration-200 ${
+                          active ? "text-white/85" : "text-coral"
+                        }`}
+                      >
+                        0{idx + 1}
+                      </span>
+                      <span className="text-base sm:text-lg font-extrabold tracking-tight">
+                        {label}
+                      </span>
+                    </div>
+
+                    <div
+                      className={`grid h-8 w-8 place-items-center rounded-full transition-all duration-200 ${
+                        active
+                          ? "bg-white/20 text-white"
+                          : "bg-navy/[0.04] text-navy/45 group-hover:bg-coral/12 group-hover:text-coral"
+                      }`}
+                    >
+                      {active ? (
+                        <ShuttlecockIcon className="h-4 w-4 rotate-12" />
+                      ) : (
+                        <ChevronRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                      )}
+                    </div>
+                  </Link>
+                </div>
+              );
+            })}
+          </nav>
+
+          {/* User Account Sub-links */}
+          {user && (
+            <div
+              style={{ transitionDelay: open ? "310ms" : "0ms" }}
+              className={`pt-3 border-t border-navy/10 grid grid-cols-2 gap-2 transition-all ${
+                open
+                  ? "opacity-100 translate-y-0 duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                  : "opacity-0 translate-y-3 duration-200 ease-in"
+              }`}
+            >
               <Link
                 href="/profile"
                 onClick={onClose}
-                className="inline-flex items-center gap-2.5 text-base font-bold text-white/90 hover:text-white transition-colors"
+                tabIndex={open ? 0 : -1}
+                className="flex items-center gap-2 rounded-xl border border-navy/[0.07] bg-white/80 px-3 py-2 text-xs sm:text-sm font-bold text-navy hover:bg-white hover:border-coral/30 active:scale-[0.97] transition-all"
               >
+                <User className="h-3.5 w-3.5 text-coral" />
                 <span>Profile</span>
-                <User className="h-4 w-4 text-white/70" />
               </Link>
-            </div>
-            <div>
               <Link
                 href="/my-games"
                 onClick={onClose}
-                className="inline-flex items-center gap-2.5 text-base font-bold text-white/90 hover:text-white transition-colors"
+                tabIndex={open ? 0 : -1}
+                className="flex items-center gap-2 rounded-xl border border-navy/[0.07] bg-white/80 px-3 py-2 text-xs sm:text-sm font-bold text-navy hover:bg-white hover:border-coral/30 active:scale-[0.97] transition-all"
               >
+                <CalendarDays className="h-3.5 w-3.5 text-coral" />
                 <span>Bookmarks</span>
-                <CalendarDays className="h-4 w-4 text-white/70" />
               </Link>
-            </div>
-            <div>
               <Link
                 href="/host"
                 onClick={onClose}
-                className="inline-flex items-center gap-2.5 text-base font-bold text-white/90 hover:text-white transition-colors"
+                tabIndex={open ? 0 : -1}
+                className="flex items-center gap-2 rounded-xl border border-navy/[0.07] bg-white/80 px-3 py-2 text-xs sm:text-sm font-bold text-navy hover:bg-white hover:border-coral/30 active:scale-[0.97] transition-all"
               >
+                <LayoutDashboard className="h-3.5 w-3.5 text-coral" />
                 <span>Dashboard</span>
-                <LayoutDashboard className="h-4 w-4 text-white/70" />
               </Link>
-            </div>
-            <div>
               <button
                 type="button"
+                tabIndex={open ? 0 : -1}
                 onClick={() => {
                   onClose();
                   onLogout();
                 }}
-                className="inline-flex items-center gap-2.5 text-base font-bold text-white/80 hover:text-coral transition-colors cursor-pointer"
+                className="flex items-center gap-2 rounded-xl border border-navy/[0.07] bg-white/80 px-3 py-2 text-xs sm:text-sm font-bold text-navy/80 hover:text-coral hover:bg-coral/10 hover:border-coral/30 active:scale-[0.97] transition-all cursor-pointer"
               >
+                <LogOut className="h-3.5 w-3.5 text-navy/55" />
                 <span>Log out</span>
-                <LogOut className="h-4 w-4 text-white/70" />
               </button>
             </div>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
 
-      {/* 3. Bottom Actions & App Download Card (Matches Reference Screen 1 & 2) */}
-      <div className="space-y-4 pt-4 border-t border-white/10">
-        {!user ? (
-          <div className="space-y-2.5">
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onJoin("join");
-              }}
-              className="h-12 w-full rounded-md bg-coral hover:bg-coral/90 text-white font-black text-xs uppercase tracking-wider transition-all shadow-md cursor-pointer"
-            >
-              Get Started
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onJoin("login");
-              }}
-              className="block w-full text-center text-xs font-bold text-white hover:text-coral py-1 transition-all cursor-pointer"
-            >
-              Log In
-            </button>
-          </div>
-        ) : (
-          <div className="flex items-center justify-between p-3 rounded-xl bg-white/10 border border-white/20">
-            <div className="flex items-center gap-2.5">
-              <div className="grid h-8 w-8 place-items-center rounded-full bg-navy text-white font-bold text-xs ring-1 ring-coral/40">
-                {user.name.slice(0, 2).toUpperCase()}
-              </div>
-              <span className="text-xs font-bold text-white truncate max-w-[140px]">{user.name}</span>
+        {/* 3. Bottom Auth Actions */}
+        <div
+          style={{ transitionDelay: open ? "280ms" : "0ms" }}
+          className={`relative z-10 space-y-2.5 pt-3 border-t border-navy/10 transition-all ${
+            open
+              ? "opacity-100 translate-y-0 duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+              : "opacity-0 translate-y-4 duration-200 ease-in"
+          }`}
+        >
+          {!user ? (
+            <div className="space-y-2">
+              <button
+                type="button"
+                tabIndex={open ? 0 : -1}
+                onClick={() => {
+                  onClose();
+                  onJoin("join");
+                }}
+                className="h-11 w-full rounded-full bg-coral hover:bg-[#FF5445] active:scale-[0.97] text-white font-extrabold text-sm tracking-wide transition-all duration-200 shadow-[0_10px_28px_rgba(255,104,91,0.35)] cursor-pointer"
+              >
+                Get Started
+              </button>
+              <button
+                type="button"
+                tabIndex={open ? 0 : -1}
+                onClick={() => {
+                  onClose();
+                  onJoin("login");
+                }}
+                className="h-10 w-full rounded-full border border-navy/12 bg-white/85 hover:bg-white hover:border-navy/25 active:scale-[0.98] text-xs font-bold text-navy transition-all duration-200 cursor-pointer"
+              >
+                Log In
+              </button>
             </div>
-            <span className="text-[10px] text-white/70 font-medium">Logged In</span>
-          </div>
-        )}
-
-        {/* "Download our mobile app" Card from Reference Screenshot */}
-        <div className="rounded-xl border border-white/10 bg-white/5 p-3.5 text-center space-y-2">
-          <span className="block text-[11px] font-bold text-white/80 uppercase tracking-wider">
-            Download our mobile app
-          </span>
-          <div className="flex items-center justify-center gap-6 pt-1 text-white/80">
-            <a
-              href="#ios"
-              onClick={(e) => {
-                e.preventDefault();
-                toast.info("Coming soon to iOS", "Gelavu iOS app is coming soon to the Apple App Store!");
-              }}
-              className="flex items-center gap-2 hover:text-white transition-colors cursor-pointer"
-              title="Download on Apple App Store"
-            >
-              <Apple className="h-5 w-5 fill-current" />
-              <span className="text-xs font-semibold">iOS</span>
-            </a>
-            <span className="h-4 w-px bg-white/20" aria-hidden="true" />
-            <a
-              href="#android"
-              onClick={(e) => {
-                e.preventDefault();
-                toast.info("Launching shortly on Android", "Gelavu Android APK is launching shortly on Google Play!");
-              }}
-              className="flex items-center gap-2 hover:text-white transition-colors cursor-pointer"
-              title="Download on Google Play Store"
-            >
-              <Play className="h-4 w-4 fill-current text-coral" />
-              <span className="text-xs font-semibold">Android</span>
-            </a>
-          </div>
+          ) : (
+            <div className="flex items-center justify-between p-3 rounded-2xl bg-white/85 border border-navy/10 shadow-xs">
+              <div className="flex items-center gap-3">
+                <div className="grid h-8 w-8 place-items-center rounded-full bg-coral text-white font-extrabold text-xs">
+                  {user.name.slice(0, 2).toUpperCase()}
+                </div>
+                <span className="text-sm font-bold text-navy truncate max-w-[160px]">
+                  {user.name}
+                </span>
+              </div>
+              <span className="rounded-full bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-0.5 text-[10px] text-emerald-700 font-semibold">
+                Active
+              </span>
+            </div>
+          )}
         </div>
       </div>
     </div>
