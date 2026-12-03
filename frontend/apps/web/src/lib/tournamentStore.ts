@@ -465,6 +465,8 @@ const DEFAULT_ENTRIES_BY_TOURNAMENT: Record<string, TournamentEntry[]> = {
  * Create and persist a brand-new tournament
  */
 export function createNewTournament(tournament: {
+  id?: string;
+  slug?: string;
   title: string;
   sport?: string;
   tier?: string;
@@ -492,11 +494,17 @@ export function createNewTournament(tournament: {
   locationSource?: "google" | "manual";
 }): Tournament {
   const timestamp = Date.now();
-  const id = `tour-${timestamp.toString(36)}`;
-  const slug = tournament.title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "");
+  const fallbackUuid =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now().toString(16)}-0000-4000-8000-000000000000`;
+  const id = tournament.id || fallbackUuid;
+  const slug =
+    tournament.slug ||
+    tournament.title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^-|-$)/g, "");
 
   const newTour: Tournament = {
     id,
@@ -595,24 +603,28 @@ export function getTournament(id: string): Tournament {
   );
 }
 
+/** Hosted tournaments published from /host/tournaments/new (localStorage). */
+export function getCustomTournaments(): Tournament[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const stored = localStorage.getItem("gelavu_custom_tournaments");
+    if (!stored) return [];
+    const list = JSON.parse(stored) as Tournament[];
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Get all available tournaments for Host
  */
 export function getAllHostTournaments(): Tournament[] {
-  if (typeof window !== "undefined") {
-    try {
-      const stored = localStorage.getItem("gelavu_custom_tournaments");
-      if (stored) {
-        const list: Tournament[] = JSON.parse(stored);
-        if (Array.isArray(list) && list.length > 0) {
-          const existingIds = new Set(list.map((t) => t.id));
-          const mockFiltered = MOCK_TOURNAMENTS.filter((t) => !existingIds.has(t.id));
-          return [...list, ...mockFiltered];
-        }
-      }
-    } catch (e) {
-      console.error(e);
-    }
+  const custom = getCustomTournaments();
+  if (custom.length > 0) {
+    const existingIds = new Set(custom.map((t) => t.id));
+    const mockFiltered = MOCK_TOURNAMENTS.filter((t) => !existingIds.has(t.id));
+    return [...custom, ...mockFiltered];
   }
   return MOCK_TOURNAMENTS;
 }

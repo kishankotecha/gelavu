@@ -1,18 +1,38 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { use, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Flag, RotateCcw, Octagon } from "lucide-react";
+import { ArrowLeft, Flag, RotateCcw, Octagon, Play } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
+import { endMatchTimer, startMatchTimer } from "@/lib/matchTimingStore";
 
-export default function UmpireMatchScoringConsolePage() {
+export default function UmpireMatchScoringConsolePage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id: matchId } = use(params);
   const { showToast } = useToast();
 
   const [t1Score, setT1Score] = useState(14);
   const [t2Score, setT2Score] = useState(11);
   const [servingSide, setServingSide] = useState<1 | 2>(1);
   const [history, setHistory] = useState<{ t1: number; t2: number; server: 1 | 2 }[]>([]);
+  const [matchStarted, setMatchStarted] = useState(false);
   const [matchEnded, setMatchEnded] = useState(false);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+
+  useEffect(() => {
+    if (!matchStarted || matchEnded) return;
+    const timer = setInterval(() => {
+      setElapsedSeconds((s) => s + 1);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [matchStarted, matchEnded]);
+
+  const formattedClock = `${String(Math.floor(elapsedSeconds / 60)).padStart(2, "0")}:${String(
+    elapsedSeconds % 60
+  ).padStart(2, "0")}`;
 
   const addPoint = (team: 1 | 2) => {
     if (matchEnded) return;
@@ -44,9 +64,17 @@ export default function UmpireMatchScoringConsolePage() {
     showToast("Walkover recorded. Advancing team by default.", "info");
   };
 
+  const handleStartMatch = () => {
+    setMatchStarted(true);
+    setMatchEnded(false);
+    startMatchTimer("tour-1", matchId, "Court 2");
+    showToast("Match started! Live AI timing & player ETAs updated.", "success");
+  };
+
   const handleEndMatch = () => {
     setMatchEnded(true);
-    showToast("Match finished! Final score saved to public bracket.", "success");
+    const rec = endMatchTimer("tour-1", matchId, "Court 2", Math.max(8, Math.round(elapsedSeconds / 60) || 20));
+    showToast(`Match finished (${rec.durationMinutes}m)! Next match ETAs recalculated.`, "success");
   };
 
   return (
@@ -70,9 +98,25 @@ export default function UmpireMatchScoringConsolePage() {
             </h1>
           </div>
 
-          <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 border border-rose-500/30 px-2.5 py-0.5 text-[10px] font-black text-rose-400">
-            <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
-            LIVE
+          <span
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-black border ${
+              matchStarted && !matchEnded
+                ? "bg-rose-500/15 border-rose-500/30 text-rose-400"
+                : matchEnded
+                ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-400"
+                : "bg-white/10 border-white/20 text-gray-300"
+            }`}
+          >
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                matchStarted && !matchEnded
+                  ? "bg-rose-500 animate-pulse"
+                  : matchEnded
+                  ? "bg-emerald-400"
+                  : "bg-gray-400"
+              }`}
+            />
+            {matchEnded ? "DONE" : matchStarted ? `LIVE ${formattedClock}` : "READY"}
           </span>
         </div>
 
@@ -209,15 +253,27 @@ export default function UmpireMatchScoringConsolePage() {
             <span>Walkover</span>
           </button>
 
-          {/* End Match */}
-          <button
-            type="button"
-            onClick={handleEndMatch}
-            className="rounded-2xl bg-[#E11D48] hover:bg-[#be123c] text-white py-3 px-2 flex flex-col items-center justify-center gap-1 text-xs font-black transition-colors cursor-pointer shadow-md shadow-rose-950/40"
-          >
-            <Octagon className="w-4 h-4 text-white" />
-            <span>End match</span>
-          </button>
+          {/* Start / End Match */}
+          {!matchStarted ? (
+            <button
+              type="button"
+              onClick={handleStartMatch}
+              className="rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white py-3 px-2 flex flex-col items-center justify-center gap-1 text-xs font-black transition-colors cursor-pointer shadow-md"
+            >
+              <Play className="w-4 h-4 text-white fill-current" />
+              <span>Start match</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleEndMatch}
+              disabled={matchEnded}
+              className="rounded-2xl bg-[#E11D48] hover:bg-[#be123c] disabled:opacity-50 text-white py-3 px-2 flex flex-col items-center justify-center gap-1 text-xs font-black transition-colors cursor-pointer shadow-md shadow-rose-950/40"
+            >
+              <Octagon className="w-4 h-4 text-white" />
+              <span>{matchEnded ? "Ended" : "End match"}</span>
+            </button>
+          )}
         </div>
 
         <p className="text-center text-[10px] text-gray-500 font-medium">

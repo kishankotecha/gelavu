@@ -26,6 +26,15 @@ import { useToast } from "@/components/ui/toast";
 import { PickerWheelDraw } from "@/features/host/PickerWheelDraw";
 import { FixtureIssueModal, type FixtureMatch } from "@/features/host/FixtureIssueModal";
 import { PlayoPostMatchRatingModal } from "@/features/scoring";
+import { AiPaceBanner, MatchTimingActionStrip } from "@/features/host/MatchTimingControls";
+import {
+  endMatchTimer,
+  getCourtReadyAlerts,
+  getTournamentTimings,
+  predictScheduleETAs,
+  sendCourtReadyAlert,
+  startMatchTimer,
+} from "@/lib/matchTimingStore";
 import {
   getTournament,
   getTournamentEntries,
@@ -58,6 +67,19 @@ export default function HostFixturesPage({
   const [isLocked, setIsLocked] = useState(false);
   const [selectedMatchForIssue, setSelectedMatchForIssue] = useState<FixtureMatch | null>(null);
   const [selectedMatchForRating, setSelectedMatchForRating] = useState<FixtureMatch | null>(null);
+  const [timingTick, setTimingTick] = useState(0);
+
+  useEffect(() => {
+    const refresh = () => setTimingTick((t) => t + 1);
+    window.addEventListener("gelavu_match_timing_updated", refresh);
+    window.addEventListener("gelavu_court_alerts_updated", refresh);
+    const interval = setInterval(refresh, 30_000);
+    return () => {
+      window.removeEventListener("gelavu_match_timing_updated", refresh);
+      window.removeEventListener("gelavu_court_alerts_updated", refresh);
+      clearInterval(interval);
+    };
+  }, []);
 
   // Tournament Bracket Matches State, scoped by tournamentId & category
   const [matches, setMatches] = useState<FixtureMatch[]>(() => {
@@ -502,6 +524,17 @@ export default function HostFixturesPage({
           </div>
         </div>
 
+        {/* AI Match Pace & Prediction Banner */}
+        {(() => {
+          void timingTick;
+          const { pace } = predictScheduleETAs(
+            tournamentId,
+            matches,
+            Math.max(1, new Set(matches.map((item) => item.court)).size || 4)
+          );
+          return <AiPaceBanner pace={pace} />;
+        })()}
+
         {/* ============================================================ */}
         {/* Integrated Bracket Container with Attached Bottom Scroller    */}
         {/* ============================================================ */}
@@ -617,6 +650,61 @@ export default function HostFixturesPage({
                         )}
                       </div>
                     </div>
+
+                    {/* Umpire Start/End + AI ETA + Notify Player (5-10 min) */}
+                    {(() => {
+                      const timings = getTournamentTimings(tournamentId);
+                      const { predictions } = predictScheduleETAs(
+                        tournamentId,
+                        matches,
+                        Math.max(1, new Set(matches.map((item) => item.court)).size || 4)
+                      );
+                      const alerts = getCourtReadyAlerts(tournamentId);
+                      const matchAlert = alerts.find((a) => a.matchId === m.id);
+                      return (
+                        <MatchTimingActionStrip
+                          status={m.status}
+                          timing={timings[m.id]}
+                          prediction={predictions[m.id]}
+                          alert={matchAlert}
+                          onStart={() => {
+                            startMatchTimer(tournamentId, m.id, m.court);
+                            setMatches((prev) =>
+                              prev.map((item) =>
+                                item.id === m.id ? { ...item, status: "LIVE" } : item
+                              )
+                            );
+                            showToast(`Started ${m.team1.name} vs ${m.team2.name} on ${m.court}`, "success");
+                          }}
+                          onEnd={() => {
+                            const rec = endMatchTimer(tournamentId, m.id, m.court);
+                            setMatches((prev) =>
+                              prev.map((item) =>
+                                item.id === m.id ? { ...item, status: "COMPLETED" } : item
+                              )
+                            );
+                            showToast(
+                              `Ended match (${rec.durationMinutes}m). AI predictions updated!`,
+                              "success"
+                            );
+                          }}
+                          onNotify={() => {
+                            const alert = sendCourtReadyAlert({
+                              tournamentId,
+                              matchId: m.id,
+                              team1: m.team1.name,
+                              team2: m.team2.name,
+                              court: m.court,
+                              venueName: tournament?.venueName || "Venue",
+                            });
+                            showToast(
+                              `Notified players: ${alert.court} in 5–10 mins at ${alert.venueName}`,
+                              "success"
+                            );
+                          }}
+                        />
+                      );
+                    })()}
                   </div>
                 );
               })}

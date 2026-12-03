@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, CalendarDays, LogOut, User, Bell } from "lucide-react";
+import { ChevronDown, CalendarDays, LogOut, User, Bell, ArrowLeftRight, ShieldCheck, BarChart3, QrCode } from "lucide-react";
 import { useEscape } from "@/hooks/useOverlay";
 import { Avatar } from "@/components/common/Avatar";
+import { UserRole } from "@/types";
 
 const ITEMS = [
   { label: "Profile", href: "/profile", icon: User },
@@ -12,12 +13,21 @@ const ITEMS = [
   { label: "Bookmarks", href: "/my-games", icon: CalendarDays },
 ];
 
+const ROLE_LABELS: Record<UserRole, string> = {
+  PLAYER: "Player account",
+  HOST: "Host account",
+  ADMIN: "Admin / Owner",
+  UMPIRE: "Umpire account",
+};
+
 export function UserMenu({
   name,
+  role = "PLAYER",
   avatarUrl,
   onLogout,
 }: {
   name: string;
+  role?: UserRole;
   avatarUrl?: string;
   onLogout: () => void;
 }) {
@@ -62,10 +72,44 @@ export function UserMenu({
         >
           <div className="px-3 py-2 border-b border-white/10 mb-1">
             <p className="truncate text-xs font-bold text-white">{name}</p>
-            <p className="text-[10px] text-white/70">Player account</p>
+            <p className="text-[10px] font-semibold text-coral">{ROLE_LABELS[role]}</p>
           </div>
 
           <div className="space-y-0.5">
+            {role === "ADMIN" && (
+              <Link
+                href="/admin"
+                onClick={() => setOpen(false)}
+                role="menuitem"
+                className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-bold text-coral hover:bg-coral/10 transition-colors cursor-pointer"
+              >
+                <ShieldCheck className="h-4 w-4" />
+                <span>Admin Console</span>
+              </Link>
+            )}
+            {(role === "HOST" || role === "ADMIN") && (
+              <Link
+                href="/host"
+                onClick={() => setOpen(false)}
+                role="menuitem"
+                className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-white/85 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+              >
+                <BarChart3 className="h-4 w-4 text-white/70" />
+                <span>Host Console</span>
+              </Link>
+            )}
+            {role === "UMPIRE" && (
+              <Link
+                href="/umpire"
+                onClick={() => setOpen(false)}
+                role="menuitem"
+                className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-lime hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <QrCode className="h-4 w-4" />
+                <span>Umpire Console</span>
+              </Link>
+            )}
+
             {ITEMS.map((item) => {
               const Icon = item.icon;
               return (
@@ -82,7 +126,16 @@ export function UserMenu({
               );
             })}
 
-            <div className="border-t border-white/10 my-1 pt-1">
+            <div className="border-t border-white/10 my-1 pt-1 space-y-0.5">
+              <Link
+                href="/login"
+                onClick={() => setOpen(false)}
+                role="menuitem"
+                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-white/80 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+              >
+                <ArrowLeftRight className="h-4 w-4 text-white/70" />
+                <span>Switch user / Sign in</span>
+              </Link>
               <button
                 type="button"
                 onClick={() => {

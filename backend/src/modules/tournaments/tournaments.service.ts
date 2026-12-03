@@ -1,0 +1,167 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { randomUUID } from 'crypto';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Not, Repository } from 'typeorm';
+import {
+  Tournament,
+  TournamentStatus,
+} from '../../database/entities/tournament.entity';
+import { City } from '../../database/entities/city.entity';
+import { Sport } from '../../database/entities/sport.entity';
+import { User } from '../../database/entities/user.entity';
+import {
+  CreateTournamentDto,
+  UpdateTournamentDto,
+} from './dto/create-tournament.dto';
+import {
+  UUID_RE,
+  applyTournamentUpdates,
+  buildUniqueSlug,
+  ensureCityByName,
+  ensureDefaultSport,
+  listQueryForMode,
+} from './tournaments.helpers';
+
+@Injectable()
+export class TournamentsService {
+  constructor(
+    @InjectRepository(Tournament)
+    private readonly tournamentRepo: Repository<Tournament>,
+    @InjectRepository(City)
+    private readonly cityRepo: Repository<City>,
+    @InjectRepository(Sport)
+    private readonly sportRepo: Repository<Sport>,
+    @InjectRepository(User)
+    private readonly userRepo: Repository<User>,
+  ) {}
+
+  async list(mode: 'public' | 'archived' | 'admin' | 'host' = 'public') {
+    const query = listQueryForMode(mode);
+    return this.tournamentRepo.find({
+      ...query,
+      relations: { city: true, categories: true },
+    });
+  }
+
+  async getByIdOrSlug(idOrSlug: string) {
+    const isUuid = UUID_RE.test(idOrSlug);
+    const found = await this.tournamentRepo.findOne({
+      where: isUuid
+        ? { id: idOrSlug, is_suspended: false, status: Not(TournamentStatus.CANCELLED) }
+        : { slug: idOrSlug, is_suspended: false, status: Not(TournamentStatus.CANCELLED) },
+      relations: { city: true, categories: true },
+    });
+    if (!found) throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
+    return found;
+  }
+
+  async create(dto: CreateTournamentDto, hostUserId?: string) {
+    const [slug, sport, city, fallbackUser] = await Promise.all([
+      buildUniqueSlug(this.tournamentRepo, dto.title),
+      ensureDefaultSport(this.sportRepo),
+      ensureCityByName(this.cityRepo, dto.city),
+      hostUserId
+        ? this.userRepo.findOne({ where: { id: hostUserId } })
+        : this.userRepo.findOne({ where: {} }),
+    ]);
+
+    if (!fallbackUser) {
+      return {
+        id: randomUUID(),
+        slug,
+        title: dto.title,
+        series: dto.tier ?? null,
+        venue_name: dto.venueName,
+        address: dto.address,
+        area: dto.area ?? null,
+        latitude: dto.lat ?? 12.9716,
+        longitude: dto.lng ?? 77.5946,
+        starts_at: dto.startDate,
+        ends_at: dto.endDate,
+        prize_pool: dto.prizePool,
+        prize_breakdown: dto.prizeBreakdown ?? null,
+        status: TournamentStatus.DRAFT,
+      };
+    }
+
+    const entity = this.tournamentRepo.create({
+      slug,
+      host_id: fallbackUser.id,
+      sport_id: sport.id,
+      city_id: city.id,
+      title: dto.title,
+      series: dto.tier ?? null,
+      description: dto.rulesSummary ?? null,
+      venue_name: dto.venueName,
+      address: dto.address,
+      area: dto.area ?? null,
+      latitude: dto.lat ?? 12.9716,
+      longitude: dto.lng ?? 77.5946,
+      google_place_id: dto.placeId ?? null,
+      starts_at: new Date(dto.startDate),
+      ends_at: new Date(dto.endDate),
+      registration_closes_at: new Date(dto.startDate),
+      rules_summary: dto.rulesSummary ?? null,
+      prize_pool: dto.prizePool,
+      prize_breakdown: dto.prizeBreakdown ?? null,
+      status: TournamentStatus.DRAFT,
+    });
+    return this.tournamentRepo.save(entity);
+  }
+
+  async updateById(id: string, dto: UpdateTournamentDto) {
+    const existing = await this.getByIdOrSlug(id);
+    applyTournamentUpdates(existing, dto);
+    return this.tournamentRepo.save(existing);
+  }
+
+  async softDeleteById(id: string) {
+    const existing = await this.getByIdOrSlug(id);
+    return this.setSuspensionState(existing, TournamentStatus.CANCELLED, true, 'SOFT_DELETED', {
+      deleted: true,
+    });
+  }
+
+  async restoreById(id: string) {
+    const existing = await this.findStrictById(id);
+    return this.setSuspensionState(existing, TournamentStatus.REGISTRATION_OPEN, false, null, {
+      restored: true,
+    });
+  }
+
+  async approveById(id: string) {
+    const existing = await this.findStrictById(id);
+    return this.setSuspensionState(existing, TournamentStatus.REGISTRATION_OPEN, false, null, {
+      approved: true,
+    });
+  }
+
+  async rejectById(id: string, reason?: string) {
+    const existing = await this.findStrictById(id);
+    const finalReason = reason?.trim() || 'REJECTED_BY_ADMIN';
+    return this.setSuspensionState(existing, TournamentStatus.CANCELLED, true, finalReason, {
+      rejected: true,
+      reason: finalReason,
+    });
+  }
+
+  private async findStrictById(id: string) {
+    const existing = await this.tournamentRepo.findOne({ where: { id } });
+    if (!existing) throw new NotFoundException(`Tournament "${id}" not found`);
+    return existing;
+  }
+
+  private async setSuspensionState<T extends Record<string, unknown>>(
+    entity: Tournament,
+    status: TournamentStatus,
+    isSuspended: boolean,
+    reason: string | null,
+    extra: T,
+  ) {
+    entity.status = status;
+    entity.is_suspended = isSuspended;
+    entity.suspension_reason = reason;
+    await this.tournamentRepo.save(entity);
+    return { id: entity.id, status: entity.status, ...extra };
+  }
+}

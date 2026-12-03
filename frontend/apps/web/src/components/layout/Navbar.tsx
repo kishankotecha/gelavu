@@ -16,7 +16,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useCity } from "@/hooks/useCity";
 
 /* Dedicated consoles hide this navbar */
-const HIDDEN = [/^\/host(\/|$)/, /^\/umpire(\/|$)/, /^\/tournaments\/[^/]+$/];
+const HIDDEN = [/^\/host(\/|$)/, /^\/admin(\/|$)/, /^\/umpire(\/|$)/, /^\/tournaments\/[^/]+$/];
 
 export function Navbar() {
   const pathname = usePathname();
@@ -259,7 +259,12 @@ export function Navbar() {
 
             {/* Auth State Controls */}
             {user ? (
-              <UserMenu name={user.name || "Player"} avatarUrl={user.avatarUrl} onLogout={logout} />
+              <UserMenu
+                name={user.name || "Player"}
+                role={user.role}
+                avatarUrl={user.avatarUrl}
+                onLogout={logout}
+              />
             ) : (
               <div className="flex items-center gap-4 pl-1">
                 <button

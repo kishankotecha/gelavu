@@ -1,17 +1,90 @@
-import React from "react";
+"use client";
+
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { MOCK_TOURNAMENTS } from "@/data/mock-data";
-import { StatusBadge } from "@/components/common/StatusBadge";
-import { Button } from "@/components/ui/button";
 import { ArrowLeft, Trophy } from "lucide-react";
+import { backendApi } from "@/lib/api";
+import { useToast } from "@/components/ui/toast";
 import {
   AdminPageShell,
   DashboardTitle,
   DashboardLead,
 } from "@/components/layout/DashboardTypography";
+import {
+  AdminTournamentRecord,
+  mapAdminTournament,
+} from "@/features/admin/tournaments/types";
+import { ApprovalQueueCard } from "@/features/admin/tournaments/ApprovalQueueCard";
+import { RejectTournamentModal } from "@/features/admin/tournaments/InspectSummaryCard";
 
-export default async function AdminTournamentsPage() {
-  const tournaments = MOCK_TOURNAMENTS;
+export default function AdminTournamentsPage() {
+  const { showToast } = useToast();
+  const [tab, setTab] = useState<"pending" | "live" | "rejected">("pending");
+  const [rows, setRows] = useState<AdminTournamentRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [rejecting, setRejecting] = useState<AdminTournamentRecord | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const loadAll = async () => {
+      setLoading(true);
+      const data = await backendApi.listAdminTournaments();
+      setRows(Array.isArray(data) ? data.map(mapAdminTournament) : []);
+      setLoading(false);
+    };
+    void loadAll();
+  }, []);
+
+  const pendingRows = rows.filter((r) => r.status === "DRAFT");
+  const liveRows = rows.filter(
+    (r) => r.status === "REGISTRATION_OPEN" || r.status === "LIVE" || r.status === "UPCOMING"
+  );
+  const rejectedRows = rows.filter((r) => r.status === "CANCELLED");
+  const activeList = tab === "pending" ? pendingRows : tab === "live" ? liveRows : rejectedRows;
+
+  const handleApprove = async (row: AdminTournamentRecord) => {
+    setBusyId(row.id);
+    const res = await backendApi.approveTournament(row.id);
+    setBusyId(null);
+    if (!res?.approved) {
+      showToast("Could not approve tournament on server.", "error");
+      return;
+    }
+    setRows((prev) =>
+      prev.map((item) =>
+        item.id === row.id ? { ...item, status: "REGISTRATION_OPEN", suspensionReason: null } : item
+      )
+    );
+    showToast(`"${row.title}" approved & live now!`, "success");
+  };
+
+  const handleReject = async () => {
+    if (!rejecting) return;
+    setBusyId(rejecting.id);
+    const res = await backendApi.rejectTournament(rejecting.id, rejectReason.trim() || undefined);
+    setBusyId(null);
+    if (!res?.rejected) {
+      showToast("Could not reject tournament on server.", "error");
+      return;
+    }
+    setRows((prev) =>
+      prev.map((item) =>
+        item.id === rejecting.id
+          ? { ...item, status: "CANCELLED", suspensionReason: rejectReason.trim() || "REJECTED_BY_ADMIN" }
+          : item
+      )
+    );
+    showToast(`"${rejecting.title}" rejected.`, "info");
+    setRejecting(null);
+    setRejectReason("");
+  };
+
+  const tabs = [
+    { key: "pending" as const, label: `Pending Approval (${pendingRows.length})`, activeCls: "bg-coral text-navy shadow-md" },
+    { key: "live" as const, label: `Approved / Live (${liveRows.length})`, activeCls: "bg-emerald-500 text-navy shadow-md" },
+    { key: "rejected" as const, label: `Rejected / Archived (${rejectedRows.length})`, activeCls: "bg-rose-500 text-white shadow-md" },
+  ];
 
   return (
     <AdminPageShell>
@@ -19,51 +92,76 @@ export default async function AdminTournamentsPage() {
         <ArrowLeft className="w-3.5 h-3.5" /> Back to overview
       </Link>
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        <div>
-          <DashboardTitle tone="dark" className="flex items-center gap-2.5">
-            <Trophy className="w-7 h-7 text-coral shrink-0" />
-            Tournaments
-          </DashboardTitle>
-          <DashboardLead tone="dark">
-            Review listings, prize allocations, and moderation status
-          </DashboardLead>
-        </div>
+      <div className="mb-6">
+        <DashboardTitle tone="dark" className="flex items-center gap-2.5">
+          <Trophy className="w-7 h-7 text-coral shrink-0" />
+          Tournament Approvals
+        </DashboardTitle>
+        <DashboardLead tone="dark">
+          Inspect host submissions, verify venue &amp; cash prize details, and approve to go live.
+        </DashboardLead>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-white/10 bg-navy/80 shadow-xl">
-        <div className="grid grid-cols-12 gap-4 px-6 py-3.5 bg-navy border-b border-white/10 text-xs font-bold text-white/70 uppercase tracking-wider">
-          <div className="col-span-5">Tournament</div>
-          <div className="col-span-2 text-center">Sport</div>
-          <div className="col-span-2 text-center">Status</div>
-          <div className="col-span-3 text-right">Actions</div>
-        </div>
+      <div className="flex flex-wrap items-center gap-2 mb-5">
+        {tabs.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            onClick={() => setTab(t.key)}
+            className={`rounded-full px-4 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+              tab === t.key ? t.activeCls : "bg-white/10 text-white/75 hover:bg-white/15"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
 
-        <div className="divide-y divide-gray-800/60">
-          {tournaments.map((t) => (
-            <div key={t.id} className="grid grid-cols-12 gap-4 px-6 py-4 items-center">
-              <div className="col-span-5">
-                <p className="font-bold text-white text-sm">{t.title}</p>
-                <p className="text-xs text-white/60">{t.city} • Organized by {t.hostName}</p>
-              </div>
-              <div className="col-span-2 text-center text-xs text-coral font-semibold">{t.sport}</div>
-              <div className="col-span-2 text-center">
-                <StatusBadge status={t.status} />
-              </div>
-              <div className="col-span-3 flex justify-end gap-2">
-                <Link href={`/tournaments/${t.slug}`}>
-                  <Button variant="secondary" size="sm" className="h-8 px-3 text-xs">
-                    View
-                  </Button>
-                </Link>
-                <Button variant="outline" size="sm" className="h-8 px-3 text-xs">
-                  Moderate
-                </Button>
-              </div>
-            </div>
+      {loading ? (
+        <div className="rounded-2xl border border-white/10 bg-navy/80 p-8 text-center text-xs text-white/60">
+          Loading tournament requests...
+        </div>
+      ) : activeList.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-white/15 bg-navy/60 p-10 text-center space-y-2">
+          <Trophy className="w-7 h-7 text-coral/60 mx-auto" />
+          <p className="text-sm font-bold text-white">
+            {tab === "pending"
+              ? "No pending tournament approvals"
+              : tab === "live"
+              ? "No approved live tournaments yet"
+              : "No rejected or archived tournaments"}
+          </p>
+          <p className="text-xs text-white/55">
+            New host submissions automatically appear under Pending Approval.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {activeList.map((row) => (
+            <ApprovalQueueCard
+              key={row.id}
+              row={row}
+              busy={busyId === row.id}
+              onApprove={() => handleApprove(row)}
+              onReject={() => setRejecting(row)}
+            />
           ))}
         </div>
-      </div>
+      )}
+
+      {rejecting && (
+        <RejectTournamentModal
+          title={rejecting.title}
+          message={rejectReason}
+          busy={busyId === rejecting.id}
+          onChange={setRejectReason}
+          onClose={() => {
+            setRejecting(null);
+            setRejectReason("");
+          }}
+          onConfirm={handleReject}
+        />
+      )}
     </AdminPageShell>
   );
 }

@@ -17,7 +17,7 @@ export const CITIES: CityConfig[] = [
     state: "Karnataka",
     status: "live",
     center: { lat: 12.9716, lng: 77.5946 },
-    bounds: { north: 13.17, south: 12.8, east: 77.8, west: 77.45 },
+    bounds: { north: 13.28, south: 12.72, east: 77.88, west: 77.38 },
   },
   {
     id: "mys",

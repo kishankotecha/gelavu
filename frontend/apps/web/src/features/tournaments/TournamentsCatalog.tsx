@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import {
   Search,
@@ -22,6 +22,14 @@ import { TournamentCard } from "@/components/common/TournamentCard";
 import { CitySelectorModal } from "@/components/common/CitySelectorModal";
 import { useCity } from "@/hooks/useCity";
 import type { TournamentCardData, Category } from "@/types/tournament";
+import { backendApi } from "@/lib/api";
+import { getCustomTournaments } from "@/lib/tournamentStore";
+import {
+  apiTournamentToCard,
+  hostTournamentToCard,
+  mergeTournamentCards,
+  type ApiTournamentRow,
+} from "@/lib/tournamentCards";
 
 const FILTERS = [
   "All",
@@ -74,11 +82,39 @@ export function TournamentsCatalog({
   const [sortBy, setSortBy] = useState<"priority" | "prize" | "soonest" | "slots" | "price">("priority");
   const [searchQuery, setSearchQuery] = useState("");
   const [scope, setScope] = useState<"city" | "all">("city");
+  const [liveTournaments, setLiveTournaments] = useState<TournamentCardData[]>(initialTournaments);
+
+  // Merge hosted (localStorage) + backend GET /tournaments on top of mock catalog
+  useEffect(() => {
+    let cancelled = false;
+
+    const refresh = async () => {
+      const hosted = getCustomTournaments().map(hostTournamentToCard);
+      const remote = await backendApi.listTournaments();
+      const fromApi = Array.isArray(remote)
+        ? remote.map((row) => apiTournamentToCard(row as ApiTournamentRow))
+        : [];
+      if (cancelled) return;
+      setLiveTournaments(mergeTournamentCards(initialTournaments, [...hosted, ...fromApi]));
+      // Hosted events should not disappear behind a city filter mismatch
+      if (hosted.length > 0) setScope("all");
+    };
+
+    void refresh();
+    const onUpdate = () => void refresh();
+    window.addEventListener("gelavu_tournaments_updated", onUpdate);
+    window.addEventListener("storage", onUpdate);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("gelavu_tournaments_updated", onUpdate);
+      window.removeEventListener("storage", onUpdate);
+    };
+  }, [initialTournaments]);
 
   const cityNeighborhoods = NEIGHBORHOODS[city] || ["All Neighbourhoods"];
 
   const filtered = useMemo(() => {
-    const list = initialTournaments.filter((t) => {
+    const list = liveTournaments.filter((t) => {
       // City scope
       if (
         scope === "city" &&
@@ -133,7 +169,7 @@ export function TournamentsCatalog({
       }
       return 0; // default soonest
     });
-  }, [initialTournaments, scope, city, selectedNeighborhood, searchQuery, activeFilter, sortBy]);
+  }, [liveTournaments, scope, city, selectedNeighborhood, searchQuery, activeFilter, sortBy]);
 
   return (
     <div className="space-y-10 sm:space-y-12 font-sans">
@@ -340,6 +376,18 @@ export function TournamentsCatalog({
             {scope === "city" ? `in ${city}` : "across India"}
           </div>
         </div>
+
+        {liveTournaments.some((t) => t.tagLabel === "Just published") && (
+          <div className="rounded-2xl border border-coral/40 bg-coral/10 px-4 py-3 text-sm text-white flex flex-wrap items-center justify-between gap-2">
+            <span>
+              <strong className="text-coral">Your hosted tournament</strong> is live in this list
+              (saved on this browser).
+            </span>
+            <Link href="/host/tournaments/new" className="text-xs font-bold text-coral underline underline-offset-2">
+              Host another
+            </Link>
+          </div>
+        )}
       </div>
 
       {/* ============================================================ */}
