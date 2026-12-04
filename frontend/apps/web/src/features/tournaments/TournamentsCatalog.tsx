@@ -23,11 +23,8 @@ import { CitySelectorModal } from "@/components/common/CitySelectorModal";
 import { useCity } from "@/hooks/useCity";
 import type { TournamentCardData, Category } from "@/types/tournament";
 import { backendApi } from "@/lib/api";
-import { getCustomTournaments } from "@/lib/tournamentStore";
 import {
   apiTournamentToCard,
-  hostTournamentToCard,
-  mergeTournamentCards,
   type ApiTournamentRow,
 } from "@/lib/tournamentCards";
 
@@ -81,23 +78,20 @@ export function TournamentsCatalog({
   const [selectedNeighborhood, setSelectedNeighborhood] = useState<string>("All Neighbourhoods");
   const [sortBy, setSortBy] = useState<"priority" | "prize" | "soonest" | "slots" | "price">("priority");
   const [searchQuery, setSearchQuery] = useState("");
-  const [scope, setScope] = useState<"city" | "all">("city");
-  const [liveTournaments, setLiveTournaments] = useState<TournamentCardData[]>(initialTournaments);
+  const [scope, setScope] = useState<"city" | "all">("all");
+  const [liveTournaments, setLiveTournaments] = useState<TournamentCardData[]>([]);
 
-  // Merge hosted (localStorage) + backend GET /tournaments on top of mock catalog
+  // Load only live approved tournaments from backend GET /tournaments
   useEffect(() => {
     let cancelled = false;
 
     const refresh = async () => {
-      const hosted = getCustomTournaments().map(hostTournamentToCard);
       const remote = await backendApi.listTournaments();
       const fromApi = Array.isArray(remote)
         ? remote.map((row) => apiTournamentToCard(row as ApiTournamentRow))
         : [];
       if (cancelled) return;
-      setLiveTournaments(mergeTournamentCards(initialTournaments, [...hosted, ...fromApi]));
-      // Hosted events should not disappear behind a city filter mismatch
-      if (hosted.length > 0) setScope("all");
+      setLiveTournaments(fromApi);
     };
 
     void refresh();

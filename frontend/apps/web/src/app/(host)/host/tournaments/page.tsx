@@ -4,7 +4,6 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Plus, Trophy } from "lucide-react";
 import { backendApi } from "@/lib/api";
-import { getAllHostTournaments } from "@/lib/tournamentStore";
 import { useToast } from "@/components/ui/toast";
 import {
   DashboardEyebrow,
@@ -12,7 +11,7 @@ import {
   DashboardLead,
   HostPageShell,
 } from "@/components/layout/DashboardTypography";
-import { mapApiRow, mapLocalRow, TournamentRow } from "@/features/host/tournaments/types";
+import { mapApiRow, TournamentRow } from "@/features/host/tournaments/types";
 import {
   ActiveTournamentCard,
   ArchiveConfirmModal,
@@ -32,17 +31,11 @@ export default function HostTournamentsListPage() {
 
   const loadTournaments = async () => {
     setLoading(true);
-    const localRows = getAllHostTournaments().map(mapLocalRow);
     const [remote, remoteArchived] = await Promise.all([
       backendApi.listHostTournaments(),
       backendApi.listArchivedTournaments(),
     ]);
-    const remoteRows = Array.isArray(remote) ? remote.map(mapApiRow) : [];
-    const seenTitles = new Set(remoteRows.map((r) => r.title.toLowerCase()));
-    setRows([
-      ...remoteRows,
-      ...localRows.filter((l) => !seenTitles.has(l.title.toLowerCase())),
-    ]);
+    setRows(Array.isArray(remote) ? remote.map(mapApiRow) : []);
     setArchivedRows(Array.isArray(remoteArchived) ? remoteArchived.map(mapApiRow) : []);
     setLoading(false);
   };
@@ -100,9 +93,9 @@ export default function HostTournamentsListPage() {
         </div>
         <Link
           href="/host/tournaments/new"
-          className="inline-flex items-center justify-center gap-2 rounded-full bg-coral hover:brightness-105 text-navy px-5 py-2.5 text-xs font-black shadow-md transition-all shrink-0"
+          className="inline-flex items-center justify-center gap-2 rounded-full bg-[#0F172A] hover:bg-[#1E293B] text-white px-5 py-2.5 text-xs font-bold shadow-sm transition-all shrink-0"
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="w-4 h-4 text-[#34D399]" />
           <span>Create tournament</span>
         </Link>
       </div>

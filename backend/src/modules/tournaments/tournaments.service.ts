@@ -101,7 +101,9 @@ export class TournamentsService {
       starts_at: new Date(dto.startDate),
       ends_at: new Date(dto.endDate),
       registration_closes_at: new Date(dto.startDate),
-      rules_summary: dto.rulesSummary ?? null,
+      rules_summary: dto.fixtureFormat
+        ? `${dto.rulesSummary ? `${dto.rulesSummary} ` : ''}[FORMAT:${dto.fixtureFormat}]`
+        : dto.rulesSummary ?? null,
       prize_pool: dto.prizePool,
       prize_breakdown: dto.prizeBreakdown ?? null,
       status: TournamentStatus.DRAFT,

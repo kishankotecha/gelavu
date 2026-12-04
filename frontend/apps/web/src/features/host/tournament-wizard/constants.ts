@@ -53,6 +53,51 @@ export const AMENITY_OPTIONS = [
   "Spectator gallery",
 ];
 
+export type TournamentFormatCode =
+  | "POOLS_KNOCKOUT"
+  | "KNOCKOUT"
+  | "ROUND_ROBIN"
+  | "SWISS"
+  | "COMPASS";
+
+export const TOURNAMENT_FORMAT_OPTIONS: {
+  value: TournamentFormatCode;
+  label: string;
+  badge: string;
+  desc: string;
+}[] = [
+  {
+    value: "POOLS_KNOCKOUT",
+    label: "Pools + Knockout (BWF Group Stage)",
+    badge: "Popular",
+    desc: "Serpentine Pools (A–D) → Round-Robin → QF / SF / Final",
+  },
+  {
+    value: "KNOCKOUT",
+    label: "Knockout (Single Elimination)",
+    badge: "Fast",
+    desc: "BWF pole separation, top-seed Byes, 1 loss eliminates",
+  },
+  {
+    value: "ROUND_ROBIN",
+    label: "Round Robin / League",
+    badge: "League",
+    desc: "Every player/pair plays every other once; ranked by wins",
+  },
+  {
+    value: "SWISS",
+    label: "Swiss System",
+    badge: "No Elim",
+    desc: "Fixed rounds; winners play winners, zero early knockouts",
+  },
+  {
+    value: "COMPASS",
+    label: "Compass Draw (East + West)",
+    badge: "2+ Matches",
+    desc: "Main East bracket + West consolation for Round-1 losers",
+  },
+];
+
 export interface EditSnapshot {
   title: string;
   tier: string;

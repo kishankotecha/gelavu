@@ -55,6 +55,7 @@ export function useTournamentWizard() {
   const [semiFinalShare, setSemiFinalShare] = useState("8000");
 
   const [drawEngine, setDrawEngine] = useState<"wheel" | "standard">("wheel");
+  const [fixtureFormat, setFixtureFormat] = useState<"POOLS_KNOCKOUT" | "KNOCKOUT" | "ROUND_ROBIN" | "SWISS" | "COMPASS">("POOLS_KNOCKOUT");
   const [soloPlayerPairing, setSoloPlayerPairing] = useState(true);
   const [circuitRatingPoints, setCircuitRatingPoints] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -201,7 +202,7 @@ export function useTournamentWizard() {
       maxEntries: totalSlotsNum, courtsCount: courtsNum, courtType: "BWF Approved Synthetic Mats",
       categories: selectedCategories,
       rulesSummary: `${scoringPreset}. ${matchShuttlecock}. Player Check-in at ${playerCheckIn}.`,
-      drawMode: drawEngine, partnerDrawEnabled: soloPlayerPairing, scoringFormat: scoringPreset,
+      drawMode: drawEngine, fixtureFormat, partnerDrawEnabled: soloPlayerPairing, scoringFormat: scoringPreset,
       equipment: matchShuttlecock,
     };
     const remote = await backendApi.createTournament(payload);
@@ -223,6 +224,7 @@ export function useTournamentWizard() {
     maxTeams, setMaxTeams, entryFee, setEntryFee, prizePool, setPrizePool,
     winnerShare, setWinnerShare, runnerUpShare, setRunnerUpShare,
     semiFinalShare, setSemiFinalShare, drawEngine, setDrawEngine,
+    fixtureFormat, setFixtureFormat,
     soloPlayerPairing, setSoloPlayerPairing, circuitRatingPoints, setCircuitRatingPoints,
     projectedGross, hostNet, isSubmitting,
     handleSaveDraft: () => showToast("Tournament blueprint saved as draft.", "success"),

@@ -24,33 +24,33 @@ export function ActiveTournamentCard({
   onDelete: () => void;
 }) {
   return (
-    <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:border-coral/40 transition-colors">
+    <div className="rounded-2xl border border-[#E2E8E5] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:border-[#10B981]/50 transition-colors">
       <div className="space-y-1.5 min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-md bg-coral/15 border border-coral/30 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-coral">
+          <span className="rounded-md bg-[#F1F5F9] border border-[#E2E8F0] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#334155]">
             {row.tier}
           </span>
           <span
             className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${
               row.status === "DRAFT"
                 ? "bg-amber-50 border-amber-200 text-amber-700"
-                : "bg-emerald-50 border-emerald-200 text-emerald-700"
+                : "bg-[#ECFDF5] border-[#A7F3D0] text-[#047857]"
             }`}
           >
             {row.status === "DRAFT" ? "Pending Admin Approval" : row.status.replace(/_/g, " ")}
           </span>
           {row.isRemote && (
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+            <span className="rounded-full bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-0.5 text-[10px] font-semibold text-slate-500">
               DB Synced
             </span>
           )}
         </div>
 
-        <h2 className="text-base font-extrabold text-slate-900 truncate">{row.title}</h2>
+        <h2 className="text-base font-extrabold text-[#0F172A] truncate">{row.title}</h2>
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
           <span className="inline-flex items-center gap-1">
-            <MapPin className="w-3.5 h-3.5 text-coral" />
+            <MapPin className="w-3.5 h-3.5 text-[#059669]" />
             {row.venueName}, {row.city}
           </span>
           <span className="inline-flex items-center gap-1">

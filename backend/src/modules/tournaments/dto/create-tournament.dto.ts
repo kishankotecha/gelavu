@@ -112,6 +112,11 @@ export class CreateTournamentDto {
 
   @ApiPropertyOptional()
   @IsOptional()
+  @IsString()
+  fixtureFormat?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
   @IsBoolean()
   partnerDrawEnabled?: boolean;
 

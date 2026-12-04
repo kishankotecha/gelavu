@@ -13,6 +13,8 @@ import {
   DIVISION_CATALOGUE,
   SCORING_OPTIONS,
   SHUTTLECOCK_OPTIONS,
+  TOURNAMENT_FORMAT_OPTIONS,
+  type TournamentFormatCode,
 } from "./constants";
 
 interface StepPrizeDivisionsProps {
@@ -43,6 +45,8 @@ interface StepPrizeDivisionsProps {
   hostNet: number;
   drawEngine: "wheel" | "standard";
   setDrawEngine: (v: "wheel" | "standard") => void;
+  fixtureFormat: TournamentFormatCode;
+  setFixtureFormat: (v: TournamentFormatCode) => void;
   soloPlayerPairing: boolean;
   setSoloPlayerPairing: (v: boolean) => void;
   circuitRatingPoints: boolean;
@@ -261,10 +265,24 @@ export function StepPrizeDivisions(p: StepPrizeDivisionsProps) {
         </div>
       </section>
 
-      {/* Card 6: Draw Engine & Anti-Rigging */}
+      {/* Card 6: Draw Engine & Tournament Format */}
       <section className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs space-y-4">
-        <SectionHead num={6} title="Draw engine & anti-rigging" sub="Pairing method and live scoring" />
+        <SectionHead num={6} title="Tournament format & draw engine" sub="Competition format, pairing method and live scoring" />
         <div className="space-y-3.5 pt-1">
+          <div>
+            <label className="text-[10px] font-black uppercase tracking-wider text-slate-500 block mb-1">
+              COMPETITION FORMAT *
+            </label>
+            <CustomDropdown
+              value={p.fixtureFormat}
+              onChange={(val) => p.setFixtureFormat(val as TournamentFormatCode)}
+              options={TOURNAMENT_FORMAT_OPTIONS.map((f) => ({
+                value: f.value,
+                label: f.label,
+                badge: f.badge,
+              }))}
+            />
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {[
               { id: "wheel" as const, title: "Live picker-wheel draw", sub: "Transparent spin, server-verified result.", icon: Dices },

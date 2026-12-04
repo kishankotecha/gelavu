@@ -18,7 +18,7 @@ function TournamentWizardContent() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F4EDE0] text-navy pb-24">
+    <div className="min-h-screen bg-[#F6F8F5] text-navy pb-24">
       <header className="border-b border-navy/10 bg-white sticky top-0 z-30">
         <div className="w-full px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
@@ -187,7 +187,7 @@ function TournamentWizardContent() {
 
 export default function CreateTournamentPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#F4EDE0]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[#F6F8F5]" />}>
       <TournamentWizardContent />
     </Suspense>
   );

@@ -42,9 +42,9 @@ export default function AdminLayout({
   };
 
   return (
-    <div className="flex min-h-screen bg-navy text-white font-sans antialiased">
+    <div className="flex flex-col md:flex-row min-h-screen md:h-screen md:overflow-hidden bg-navy text-white font-sans antialiased">
       {/* Admin Sidebar */}
-      <aside className="w-64 border-r border-white/10 bg-navy p-5 shrink-0 hidden md:flex flex-col justify-between min-h-screen">
+      <aside className="w-64 border-r border-white/10 bg-navy p-5 shrink-0 hidden md:flex flex-col justify-between h-screen sticky top-0 overflow-y-auto">
         <div className="space-y-8">
           {/* Logo with ADMIN Badge */}
           <GelavuLogo variant="dark" badge="ADMIN" href="/admin" />
@@ -119,7 +119,7 @@ export default function AdminLayout({
       </aside>
 
       {/* Main Admin Content */}
-      <div className="flex-1 overflow-x-auto min-w-0">
+      <div className="flex-1 md:h-screen md:overflow-y-auto overflow-x-auto min-w-0">
         {/* Mobile Header */}
         <header className="md:hidden flex items-center justify-between p-4 border-b border-white/10 bg-navy">
           <GelavuLogo variant="dark" badge="ADMIN" href="/admin" size="sm" />

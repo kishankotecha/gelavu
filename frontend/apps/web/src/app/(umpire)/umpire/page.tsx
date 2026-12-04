@@ -1,31 +1,68 @@
 "use client";
 
-import React, { useState } from "react";
-import { useRouter } from "next/navigation";
+import React, { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Camera, QrCode } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { GelavuLogo } from "@/components/common/GelavuLogo";
+import { backendApi } from "@/lib/api";
 
-export default function UmpireQRSignInPage() {
+function getDeviceId() {
+  if (typeof window === "undefined") return "dev-ssr";
+  const existing = localStorage.getItem("gelavu_umpire_device_id");
+  if (existing) return existing;
+  const created = `dev-${Math.random().toString(36).slice(2, 10)}`;
+  localStorage.setItem("gelavu_umpire_device_id", created);
+  return created;
+}
+
+function UmpireScannerInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialCode = searchParams.get("code") || "";
   const { showToast } = useToast();
-  const [showCodeInput, setShowCodeInput] = useState(false);
-  const [courtCode, setCourtCode] = useState("");
+  const [showCodeInput, setShowCodeInput] = useState(Boolean(initialCode));
+  const [courtCode, setCourtCode] = useState(initialCode);
+  const [verifying, setVerifying] = useState(false);
 
-  const handleSimulateScan = () => {
-    showToast("QR Verified! Signed in as scorekeeper for Court 2.", "success");
-    setTimeout(() => {
-      router.push("/umpire/matches/m-1");
-    }, 600);
+  const verifyAndRoute = async (code: string) => {
+    const clean = code.trim();
+    if (!clean) return;
+    setVerifying(true);
+    const res = await backendApi.verifyUmpireQr(clean, getDeviceId());
+    setVerifying(false);
+
+    if (!res?.valid || !res.match) {
+      showToast(res?.reason || "Invalid, revoked, or expired QR code.", "error");
+      return;
+    }
+
+    const m = res.match as { id?: string; qrToken?: string; court?: string };
+    showToast(`Verified (${m.court || "Court"})! Opening assignment...`, "success");
+    router.push(
+      `/umpire/matches/${encodeURIComponent(String(m.id || "m-1"))}?tournamentId=${encodeURIComponent(
+        res.tournamentId || "tour-1"
+      )}&category=${encodeURIComponent(res.category || "")}&token=${encodeURIComponent(
+        String(m.qrToken || "")
+      )}`
+    );
   };
 
-  const handleCodeSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    if (initialCode) {
+      void verifyAndRoute(initialCode);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialCode]);
+
+  const handleSimulateScan = () => {
+    setShowCodeInput(true);
+    showToast("Enter the Court Code (e.g. CRT-...) or Match Code (e.g. M1-...)", "info");
+  };
+
+  const handleCodeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!courtCode.trim()) return;
-    showToast(`Code ${courtCode.toUpperCase()} verified! Opening Court 2 console...`, "success");
-    setTimeout(() => {
-      router.push("/umpire/matches/m-1");
-    }, 600);
+    await verifyAndRoute(courtCode);
   };
 
   return (
@@ -88,9 +125,10 @@ export default function UmpireQRSignInPage() {
               />
               <button
                 type="submit"
-                className="rounded-xl bg-white text-black px-4 py-2 text-xs font-bold hover:bg-gray-200"
+                disabled={verifying}
+                className="rounded-xl bg-white text-black px-4 py-2 text-xs font-bold hover:bg-gray-200 disabled:opacity-50 cursor-pointer"
               >
-                Enter
+                {verifying ? "..." : "Enter"}
               </button>
             </form>
           )}
@@ -99,8 +137,16 @@ export default function UmpireQRSignInPage() {
 
       {/* Bottom Footer Note */}
       <footer className="text-center text-[11px] text-gray-600 font-medium">
-        Access expires when the tournament ends
+        Access expires when the match completes or Host revokes QR
       </footer>
     </div>
+  );
+}
+
+export default function UmpireQRSignInPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-navy" />}>
+      <UmpireScannerInner />
+    </Suspense>
   );
 }

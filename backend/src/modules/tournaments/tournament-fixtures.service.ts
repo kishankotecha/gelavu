@@ -1,0 +1,507 @@
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Draw, DrawType } from '../../database/entities/draw.entity';
+import { Fixture } from '../../database/entities/fixture.entity';
+import { Tournament } from '../../database/entities/tournament.entity';
+import {
+  FeeUnit,
+  FixtureFormat,
+  PartnerMode,
+  TournamentCategory,
+} from '../../database/entities/tournament-category.entity';
+import { User } from '../../database/entities/user.entity';
+import {
+  AcceptMatchQrDto,
+  GenerateFixturesDto,
+  LockFixturesDto,
+  MatchQrDto,
+  PickerWheelDrawDto,
+  TransferRefereeDto,
+  UpdateFixtureMatchDto,
+} from './dto/fixtures.dto';
+import {
+  advanceQualifiersAndWinners,
+  buildCompassDraw,
+  buildPoolsAndKnockout,
+  buildRoundRobinLeague,
+  buildSeededKnockout,
+  buildSeededOrder,
+  buildSwissRounds,
+  createFairnessProof,
+  createMatchQrCredentials,
+  cryptoShuffle,
+  GeneratedMatch,
+  GeneratedPool,
+} from './tournament-fixtures.helpers';
+import { TournamentCourtsService } from './tournament-courts.service';
+import { UUID_RE } from './tournaments.helpers';
+
+@Injectable()
+export class TournamentFixturesService {
+  constructor(
+    @InjectRepository(Tournament)
+    private readonly tournamentRepo: Repository<Tournament>,
+    @InjectRepository(TournamentCategory)
+    private readonly categoryRepo: Repository<TournamentCategory>,
+    @InjectRepository(Fixture)
+    private readonly fixtureRepo: Repository<Fixture>,
+    @InjectRepository(Draw)
+    private readonly drawRepo: Repository<Draw>,
+    @InjectRepository(User)
+    private readonly userRepo: Repository<User>,
+    private readonly courtsService: TournamentCourtsService,
+  ) {}
+
+  async getFixtures(idOrSlug: string, categoryName = "Men's Doubles (BYOP)") {
+    const tournament = await this.resolveTournament(idOrSlug);
+    if (!tournament) return { pools: [], matches: [], drawProof: null, isLocked: false };
+
+    const category = await this.categoryRepo.findOne({
+      where: { tournament_id: tournament.id, name: categoryName },
+    });
+    if (!category) return { pools: [], matches: [], drawProof: null, isLocked: false };
+
+    const fixture = await this.fixtureRepo.findOne({
+      where: { category_id: category.id },
+    });
+    if (!fixture) return { pools: [], matches: [], drawProof: null, isLocked: false };
+
+    return {
+      ...fixture.bracket_data,
+      isLocked: fixture.is_locked,
+    };
+  }
+
+  async runPickerWheelDraw(idOrSlug: string, dto: PickerWheelDrawDto) {
+    const tournament = await this.resolveTournament(idOrSlug);
+    if (!tournament) {
+      throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
+    }
+
+    const shuffled = cryptoShuffle(dto.players.filter((p) => p.name?.trim()));
+    const pairs: Array<{ id: string; name: string; players: string }> = [];
+
+    for (let i = 0; i < shuffled.length; i += 2) {
+      const p1 = shuffled[i];
+      const p2 = shuffled[i + 1];
+      const pairName = p2
+        ? `${p1.name} & ${p2.name}`
+        : `${p1.name} (Wildcard / Solo Bye)`;
+      pairs.push({
+        id: `pair-${i / 2 + 1}`,
+        name: pairName,
+        players: p2 ? `${p1.name} + ${p2.name}` : p1.name,
+      });
+    }
+
+    const proof = createFairnessProof({
+      category: dto.category,
+      pairs: pairs.map((p) => p.name),
+    });
+
+    const category = await this.findOrCreateCategory(tournament.id, dto.category);
+    const drawer = await this.findDrawerUser(tournament.host_id);
+    if (drawer) {
+      await this.drawRepo.save(
+        this.drawRepo.create({
+          category_id: category.id,
+          draw_type: DrawType.PARTNER_DRAW,
+          verifiable_seed: proof.verifiableSeed,
+          proof_hash: proof.proofHash,
+          is_live: true,
+          result_snapshot: { pairs },
+          drawn_by: drawer.id,
+        }),
+      );
+    }
+
+    return { pairs, ...proof };
+  }
+
+  async generateFixtures(idOrSlug: string, dto: GenerateFixturesDto) {
+    const tournament = await this.resolveTournament(idOrSlug);
+    if (!tournament) {
+      throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
+    }
+
+    const pastTopNames =
+      dto.seedingMode === 'past_tournament' && dto.pastTournamentId
+        ? await this.extractPastSeeds(dto.pastTournamentId)
+        : [];
+
+    const seeded = buildSeededOrder(dto.teams, pastTopNames);
+    const { pools, matches } =
+      dto.format === 'POOLS_KNOCKOUT'
+        ? buildPoolsAndKnockout(seeded, dto.poolCount)
+        : dto.format === 'ROUND_ROBIN'
+        ? buildRoundRobinLeague(seeded)
+        : dto.format === 'SWISS'
+        ? buildSwissRounds(seeded)
+        : dto.format === 'COMPASS'
+        ? { pools: [], matches: buildCompassDraw(seeded) }
+        : { pools: [], matches: buildSeededKnockout(seeded) };
+
+    const proof = createFairnessProof({
+      category: dto.category,
+      seedingMode: dto.seedingMode,
+      format: dto.format,
+      seeded,
+    });
+
+    const drawProof = {
+      ...proof,
+      seedingMode: dto.seedingMode,
+      format: dto.format,
+      pastTournamentId: dto.pastTournamentId ?? null,
+      generatedAt: new Date().toISOString(),
+    };
+
+    const category = await this.findOrCreateCategory(tournament.id, dto.category);
+    const matchesWithQr = matches.map((m) => ({
+      ...m,
+      ...createMatchQrCredentials(m.matchNumber),
+      ...(m.status === 'COMPLETED' ? { qrExpired: true } : {}),
+    }));
+    const bracketData = { pools, matches: matchesWithQr, drawProof };
+
+    let fixture = await this.fixtureRepo.findOne({
+      where: { category_id: category.id },
+    });
+    if (fixture) {
+      fixture.bracket_data = bracketData;
+    } else {
+      fixture = this.fixtureRepo.create({
+        category_id: category.id,
+        bracket_data: bracketData,
+        is_locked: false,
+      });
+    }
+    await this.fixtureRepo.save(fixture);
+
+    const drawer = await this.findDrawerUser(tournament.host_id);
+    if (drawer) {
+      await this.drawRepo.save(
+        this.drawRepo.create({
+          category_id: category.id,
+          draw_type: DrawType.BRACKET_DRAW,
+          verifiable_seed: proof.verifiableSeed,
+          proof_hash: proof.proofHash,
+          is_live: true,
+          result_snapshot: { seeded, format: dto.format },
+          drawn_by: drawer.id,
+        }),
+      );
+    }
+
+    return { ...bracketData, isLocked: fixture.is_locked };
+  }
+
+  async setLock(idOrSlug: string, dto: LockFixturesDto) {
+    const tournament = await this.resolveTournament(idOrSlug);
+    if (!tournament) throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
+    const category = await this.findOrCreateCategory(tournament.id, dto.category);
+    const fixture = await this.fixtureRepo.findOne({ where: { category_id: category.id } });
+    if (!fixture) return { isLocked: dto.locked };
+    fixture.is_locked = dto.locked;
+    await this.fixtureRepo.save(fixture);
+    return { isLocked: fixture.is_locked };
+  }
+
+  async generateMatchQr(idOrSlug: string, matchId: string, dto: MatchQrDto) {
+    const tournament = await this.resolveTournament(idOrSlug);
+    if (!tournament) throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
+    const category = await this.findOrCreateCategory(tournament.id, dto.category);
+    const fixture = await this.fixtureRepo.findOne({ where: { category_id: category.id } });
+    if (!fixture) throw new NotFoundException('Fixtures not generated yet');
+
+    const matches: GeneratedMatch[] = Array.isArray(fixture.bracket_data?.matches)
+      ? fixture.bracket_data.matches
+      : [];
+
+    let targetMatch: GeneratedMatch | undefined;
+    const updated = matches.map((m) => {
+      if (m.id !== matchId) return m;
+      const isDone = m.status === 'COMPLETED';
+      const creds =
+        m.qrToken && m.qrCode
+          ? { qrToken: m.qrToken, qrCode: m.qrCode, qrExpired: isDone || Boolean(m.qrExpired) }
+          : createMatchQrCredentials(m.matchNumber);
+      targetMatch = {
+        ...m,
+        ...creds,
+        ...(dto.umpireName !== undefined ? { assignedUmpireName: dto.umpireName.trim() } : {}),
+      };
+      return targetMatch;
+    });
+
+    if (!targetMatch) throw new NotFoundException(`Match "${matchId}" not found`);
+    fixture.bracket_data = { ...fixture.bracket_data, matches: updated };
+    await this.fixtureRepo.save(fixture);
+    return {
+      tournamentId: tournament.id,
+      category: category.name,
+      match: targetMatch,
+    };
+  }
+
+  async verifyUmpireQr(tokenOrCode: string, deviceId?: string) {
+    const needle = tokenOrCode.trim();
+    if (!needle) return { valid: false, expired: false, reason: 'Empty QR code' };
+
+    const allFixtures = await this.fixtureRepo.find({
+      relations: { category: true },
+    });
+
+    for (const f of allFixtures) {
+      const matches: GeneratedMatch[] = Array.isArray(f.bracket_data?.matches)
+        ? f.bracket_data.matches
+        : [];
+      const found = matches.find(
+        (m) =>
+          m.qrToken === needle ||
+          m.qrCode?.toUpperCase() === needle.toUpperCase(),
+      );
+      if (!found) continue;
+      if (found.qrExpired || found.status === 'COMPLETED') {
+        return {
+          valid: false,
+          expired: true,
+          reason: 'Match is completed — this Umpire QR code has expired.',
+          match: found,
+        };
+      }
+      if (
+        found.qrClaimed &&
+        found.claimedByDeviceId &&
+        (!deviceId || found.claimedByDeviceId !== deviceId)
+      ) {
+        return {
+          valid: false,
+          expired: false,
+          claimed: true,
+          reason: `This match QR is already active with ${found.assignedUmpireName || 'another referee'}. Ask the Host to transfer referee if needed.`,
+          match: found,
+        };
+      }
+      return {
+        valid: true,
+        expired: false,
+        claimed: false,
+        alreadyAccepted: Boolean(found.qrClaimed && deviceId && found.claimedByDeviceId === deviceId),
+        tournamentId: f.category?.tournament_id,
+        category: f.category?.name,
+        match: found,
+      };
+    }
+
+    const courtResult = await this.courtsService.verifyCourtCode(needle);
+    if (courtResult) return courtResult;
+
+    return { valid: false, expired: false, reason: 'Invalid or unrecognized Match or Court QR code.' };
+  }
+
+  async acceptMatchQr(idOrSlug: string, matchId: string, dto: AcceptMatchQrDto) {
+    const tournament = await this.resolveTournament(idOrSlug);
+    if (!tournament) throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
+    const category = await this.findOrCreateCategory(tournament.id, dto.category);
+    const fixture = await this.fixtureRepo.findOne({ where: { category_id: category.id } });
+    if (!fixture) throw new NotFoundException('Fixtures not generated yet');
+
+    const matches: GeneratedMatch[] = Array.isArray(fixture.bracket_data?.matches)
+      ? fixture.bracket_data.matches
+      : [];
+    const target = matches.find((m) => m.id === matchId);
+    if (!target) throw new NotFoundException(`Match "${matchId}" not found`);
+    if (target.qrToken !== dto.token) {
+      throw new BadRequestException('QR token is invalid or was transferred to a new referee.');
+    }
+    if (target.qrExpired || target.status === 'COMPLETED') {
+      throw new BadRequestException('Match is completed and QR has expired.');
+    }
+    if (target.qrClaimed && target.claimedByDeviceId && target.claimedByDeviceId !== dto.deviceId) {
+      throw new BadRequestException(
+        `Match is already claimed by ${target.assignedUmpireName || 'another referee'}.`,
+      );
+    }
+
+    let acceptedMatch: GeneratedMatch = target;
+    const updated = matches.map((m) => {
+      if (m.id !== matchId) return m;
+      acceptedMatch = {
+        ...m,
+        qrClaimed: true,
+        claimedByDeviceId: dto.deviceId,
+        claimedAt: new Date().toISOString(),
+        ...(dto.umpireName?.trim() ? { assignedUmpireName: dto.umpireName.trim() } : {}),
+      };
+      return acceptedMatch;
+    });
+
+    fixture.bracket_data = { ...fixture.bracket_data, matches: updated };
+    await this.fixtureRepo.save(fixture);
+    return { accepted: true, match: acceptedMatch };
+  }
+
+  async transferReferee(idOrSlug: string, matchId: string, dto: TransferRefereeDto) {
+    const tournament = await this.resolveTournament(idOrSlug);
+    if (!tournament) throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
+    const category = await this.findOrCreateCategory(tournament.id, dto.category);
+    const fixture = await this.fixtureRepo.findOne({ where: { category_id: category.id } });
+    if (!fixture) throw new NotFoundException('Fixtures not generated yet');
+
+    const matches: GeneratedMatch[] = Array.isArray(fixture.bracket_data?.matches)
+      ? fixture.bracket_data.matches
+      : [];
+    const target = matches.find((m) => m.id === matchId);
+    if (!target) throw new NotFoundException(`Match "${matchId}" not found`);
+    if (target.status === 'COMPLETED' || target.qrExpired) {
+      throw new BadRequestException('Cannot transfer a completed match.');
+    }
+
+    let transferredMatch: GeneratedMatch = target;
+    const updated = matches.map((m) => {
+      if (m.id !== matchId) return m;
+      const freshCreds = createMatchQrCredentials(m.matchNumber);
+      // Rotate QR credentials & clear old device claim while preserving 100% of live scores & point history
+      transferredMatch = {
+        ...m,
+        ...freshCreds,
+        qrClaimed: false,
+        claimedByDeviceId: null,
+        claimedAt: null,
+        assignedUmpireName: dto.newUmpireName.trim(),
+      };
+      return transferredMatch;
+    });
+
+    fixture.bracket_data = { ...fixture.bracket_data, matches: updated };
+    await this.fixtureRepo.save(fixture);
+    return { transferred: true, match: transferredMatch };
+  }
+
+  async updateMatch(idOrSlug: string, matchId: string, dto: UpdateFixtureMatchDto) {
+    const tournament = await this.resolveTournament(idOrSlug);
+    if (!tournament) throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
+    const category = await this.findOrCreateCategory(tournament.id, dto.category);
+    const fixture = await this.fixtureRepo.findOne({ where: { category_id: category.id } });
+    if (!fixture) throw new NotFoundException('Fixtures not generated yet');
+
+    const matches: GeneratedMatch[] = Array.isArray(fixture.bracket_data?.matches)
+      ? fixture.bracket_data.matches
+      : [];
+
+    const target = matches.find((m) => m.id === matchId);
+    if (!target) throw new NotFoundException(`Match "${matchId}" not found`);
+    if (dto.token) {
+      if (target.qrToken !== dto.token) {
+        throw new BadRequestException('Referee session transferred or invalid token.');
+      }
+      if (target.qrExpired || target.status === 'COMPLETED') {
+        throw new BadRequestException('Match is already completed and QR has expired.');
+      }
+      if (
+        target.qrClaimed &&
+        target.claimedByDeviceId &&
+        dto.deviceId &&
+        target.claimedByDeviceId !== dto.deviceId
+      ) {
+        throw new BadRequestException('Another referee owns this match session.');
+      }
+    }
+
+    const updated = matches.map((m) => {
+      if (m.id !== matchId) return m;
+      const nextStatus = dto.status ?? m.status;
+      return {
+        ...m,
+        ...(dto.score !== undefined ? { score: dto.score } : {}),
+        ...(dto.winner !== undefined ? { winner: dto.winner } : {}),
+        ...(dto.status !== undefined ? { status: dto.status } : {}),
+        ...(dto.court !== undefined ? { court: dto.court } : {}),
+        ...(dto.issueReason !== undefined ? { issueReason: dto.issueReason } : {}),
+        ...(dto.t1Score !== undefined ? { t1Score: dto.t1Score } : {}),
+        ...(dto.t2Score !== undefined ? { t2Score: dto.t2Score } : {}),
+        ...(dto.servingSide !== undefined ? { servingSide: dto.servingSide } : {}),
+        ...(dto.pointHistory !== undefined ? { pointHistory: dto.pointHistory } : {}),
+        ...(nextStatus === 'COMPLETED' ? { qrExpired: true } : {}),
+      };
+    });
+
+    const pools: GeneratedPool[] = Array.isArray(fixture.bracket_data?.pools)
+      ? fixture.bracket_data.pools
+      : [];
+
+    const advanced = advanceQualifiersAndWinners(pools, updated);
+    fixture.bracket_data = { ...fixture.bracket_data, matches: advanced };
+    await this.fixtureRepo.save(fixture);
+    return { matches: advanced };
+  }
+
+  private async extractPastSeeds(pastTournamentId: string): Promise<string[]> {
+    const pastFixtures = await this.fixtureRepo
+      .createQueryBuilder('f')
+      .innerJoin('f.category', 'c')
+      .where('c.tournament_id = :tid', { tid: pastTournamentId })
+      .getMany();
+
+    const winners: string[] = [];
+    for (const f of pastFixtures) {
+      const matches: GeneratedMatch[] = Array.isArray(f.bracket_data?.matches)
+        ? f.bracket_data.matches
+        : [];
+      for (const m of [...matches].reverse()) {
+        if (m.winner && !winners.includes(m.winner)) winners.push(m.winner);
+        if (m.team1 && !m.team1.includes('Winner') && !winners.includes(m.team1)) {
+          winners.push(m.team1);
+        }
+        if (m.team2 && !m.team2.includes('Winner') && !winners.includes(m.team2)) {
+          winners.push(m.team2);
+        }
+      }
+    }
+    return winners.slice(0, 8);
+  }
+
+  private async resolveTournament(idOrSlug: string) {
+    if (UUID_RE.test(idOrSlug)) {
+      return this.tournamentRepo.findOne({ where: { id: idOrSlug } });
+    }
+    const bySlug = await this.tournamentRepo.findOne({ where: { slug: idOrSlug } });
+    if (bySlug) return bySlug;
+    if (idOrSlug === 'tour-1') {
+      return this.tournamentRepo.findOne({ where: {}, order: { created_at: 'DESC' } });
+    }
+    return null;
+  }
+
+  private async findOrCreateCategory(tournamentId: string, name: string) {
+    const found = await this.categoryRepo.findOne({
+      where: { tournament_id: tournamentId, name },
+    });
+    if (found) return found;
+    return this.categoryRepo.save(
+      this.categoryRepo.create({
+        tournament_id: tournamentId,
+        name,
+        category_type: name.toLowerCase().includes('singles') ? 'SINGLES' : 'DOUBLES',
+        fixture_format: FixtureFormat.GROUPS_AND_KNOCKOUT,
+        partner_mode: PartnerMode.BYOP,
+        entry_fee: 1200,
+        fee_unit: FeeUnit.PER_TEAM,
+        max_slots: 64,
+      }),
+    );
+  }
+
+  private async findDrawerUser(hostId: string) {
+    return (
+      (await this.userRepo.findOne({ where: { id: hostId } })) ??
+      (await this.userRepo.findOne({ where: {} }))
+    );
+  }
+}

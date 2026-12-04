@@ -25,7 +25,8 @@ import {
 } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
-import { getTournamentEntries, saveTournamentEntries } from "@/lib/tournamentStore";
+import { saveTournamentEntries } from "@/lib/tournamentStore";
+import { backendApi } from "@/lib/api";
 import { PlayoSkillBadge } from "@/components/common/PlayoSkillBadge";
 import {
   DashboardEyebrow,
@@ -61,17 +62,29 @@ export function PlayerEntriesManager({
 }: Props) {
   const { showToast } = useToast();
 
-  // Entrants list from tournament store
-  const [entries, setEntries] = useState<TournamentEntry[]>(() =>
-    getTournamentEntries(tournamentId)
-  );
+  // Entrants list loaded live from backend API
+  const [entries, setEntries] = useState<TournamentEntry[]>([]);
 
   useEffect(() => {
+    let cancelled = false;
+    const syncRemote = async () => {
+      const remote = await backendApi.listTournamentEntries(tournamentId);
+      if (!cancelled && Array.isArray(remote)) {
+        const mapped = remote as unknown as TournamentEntry[];
+        setEntries(mapped);
+        saveTournamentEntries(tournamentId, mapped);
+      }
+    };
+    void syncRemote();
+
     const handleStorageSync = () => {
-      setEntries(getTournamentEntries(tournamentId));
+      void syncRemote();
     };
     window.addEventListener("gelavu_entries_updated", handleStorageSync);
-    return () => window.removeEventListener("gelavu_entries_updated", handleStorageSync);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("gelavu_entries_updated", handleStorageSync);
+    };
   }, [tournamentId]);
 
   const updateEntries = (updater: (prev: TournamentEntry[]) => TournamentEntry[]) => {
@@ -159,39 +172,56 @@ export function PlayerEntriesManager({
   const totalEntries = entries.length;
   const totalPublic = entries.filter((e) => e.sourceBadge === "PUBLIC").length;
   const totalHostImported = entries.filter((e) => e.sourceBadge !== "PUBLIC").length;
-  const totalCollections = totalEntries * 1200;
+  const totalCollections = entries
+    .filter((e) => e.status === "CONFIRMED")
+    .reduce((sum, e) => sum + (parseInt(String(e.fee).replace(/[^\d]/g, ""), 10) || 0), 0);
 
   // Reset to original seeded entries
   const handleResetToDefaultRoster = () => {
     setIsResetConfirmOpen(true);
   };
 
-  const handleConfirmResetRoster = () => {
+  const handleConfirmResetRoster = async () => {
+    await backendApi.resetTournamentEntries(tournamentId);
     localStorage.removeItem(`gelavu_tournament_entries_v4_${tournamentId}`);
-    const fresh = getTournamentEntries(tournamentId);
-    setEntries(fresh);
+    setEntries([]);
     setIsResetConfirmOpen(false);
-    showToast("Reset roster to original 32 entries.", "info", "Tournament entries restored to seeded defaults");
+    showToast("Roster cleared.", "info", "All entries removed from database");
   };
 
   // Manual Add Form Submission
-  const handleAddManual = (e: React.FormEvent) => {
+  const handleAddManual = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!manualName.trim()) return;
 
-    const newEntry: TournamentEntry = {
-      id: `e-manual-${Date.now()}`,
+    const payload = {
       name: manualName.trim(),
       phone: manualPhone.trim() || "+91 98000 00000",
       category: manualCategory,
       partnerName: manualPartner.trim() || undefined,
       skillLevel: manualSkillLevel,
-      badges: ["Direct Host Pass"],
-      status: "CONFIRMED",
-      fee: "₹1,200",
+      status: "CONFIRMED" as const,
+      feeAmount: manualCategory.toLowerCase().includes("singles") ? 699 : 1200,
       method: "Cash (Manual)",
-      sourceBadge: "HOST_MANUAL",
+      sourceBadge: "HOST_MANUAL" as const,
     };
+
+    const saved = await backendApi.addTournamentEntry(tournamentId, payload);
+    const newEntry: TournamentEntry = saved
+      ? (saved as unknown as TournamentEntry)
+      : {
+          id: `e-manual-${Date.now()}`,
+          name: payload.name,
+          phone: payload.phone,
+          category: payload.category,
+          partnerName: payload.partnerName,
+          skillLevel: manualSkillLevel,
+          badges: ["Direct Host Pass"],
+          status: "CONFIRMED",
+          fee: `₹${payload.feeAmount.toLocaleString("en-IN")}`,
+          method: "Cash (Manual)",
+          sourceBadge: "HOST_MANUAL",
+        };
 
     updateEntries((prev) => [newEntry, ...prev]);
     setManualName("");
@@ -203,7 +233,10 @@ export function PlayerEntriesManager({
   };
 
   // Handle delete single entrant
-  const handleDeleteEntry = (id: string) => {
+  const handleDeleteEntry = async (id: string) => {
+    if (!id.startsWith("e-") && !id.startsWith("p-")) {
+      await backendApi.deleteTournamentEntry(tournamentId, id);
+    }
     updateEntries((prev) => prev.filter((e) => e.id !== id));
     showToast("Entrant removed from roster.", "info");
   };
@@ -363,20 +396,36 @@ export function PlayerEntriesManager({
     }
   };
 
-  const handleConfirmExcelImport = () => {
-    const newItems: TournamentEntry[] = parsedExcelRows.map((r, idx) => ({
-      id: `e-xl-${Date.now()}-${idx}`,
+  const handleConfirmExcelImport = async () => {
+    const bulkPayload = parsedExcelRows.map((r) => ({
       name: r.name,
       phone: r.phone,
       category: r.category,
       partnerName: r.partnerName || undefined,
+      partnerPhone: r.partnerPhone,
       skillLevel: r.skillLevel,
-      badges: ["Imported Entrant"],
-      status: "CONFIRMED",
-      fee: "₹1,200",
+      status: "CONFIRMED" as const,
       method: "Excel Bulk Import",
-      sourceBadge: "EXCEL_IMPORT",
+      sourceBadge: "EXCEL_IMPORT" as const,
     }));
+
+    const remoteSaved = await backendApi.bulkAddTournamentEntries(tournamentId, bulkPayload);
+    const newItems: TournamentEntry[] =
+      Array.isArray(remoteSaved) && remoteSaved.length > 0
+        ? (remoteSaved as unknown as TournamentEntry[])
+        : parsedExcelRows.map((r, idx) => ({
+            id: `e-xl-${Date.now()}-${idx}`,
+            name: r.name,
+            phone: r.phone,
+            category: r.category,
+            partnerName: r.partnerName || undefined,
+            skillLevel: r.skillLevel,
+            badges: ["Imported Entrant"],
+            status: "CONFIRMED",
+            fee: "₹1,200",
+            method: "Excel Bulk Import",
+            sourceBadge: "EXCEL_IMPORT",
+          }));
 
     updateEntries((prev) => [...newItems, ...prev]);
     setParsedExcelRows([]);
@@ -417,20 +466,40 @@ export function PlayerEntriesManager({
     }, 1500);
   }, [showToast]);
 
-  const handleConfirmAiOcrImport = () => {
-    const newItems: TournamentEntry[] = ocrResults.map((r, idx) => ({
-      id: `e-ocr-${Date.now()}-${idx}`,
+  const handleConfirmAiOcrImport = async () => {
+    const bulkPayload = ocrResults.map((r) => ({
       name: r.name,
       phone: r.phone,
       category: r.category,
       partnerName: r.partnerName || undefined,
       skillLevel: "Intermediate",
-      badges: ["AI Scanned"],
-      status: r.paymentStatus === "WAITLIST" ? "WAITLIST" : r.paymentStatus === "PENDING" ? "PENDING_PAYMENT" : "CONFIRMED",
-      fee: r.category.includes("Singles") ? "₹699" : "₹1,200",
+      status: (r.paymentStatus === "WAITLIST"
+        ? "WAITLIST"
+        : r.paymentStatus === "PENDING"
+        ? "PENDING_PAYMENT"
+        : "CONFIRMED") as "CONFIRMED" | "PENDING_PAYMENT" | "WAITLIST",
+      feeAmount: r.category.includes("Singles") ? 699 : 1200,
       method: "AI OCR Scan",
-      sourceBadge: "AI_OCR",
+      sourceBadge: "AI_OCR" as const,
     }));
+
+    const remoteSaved = await backendApi.bulkAddTournamentEntries(tournamentId, bulkPayload);
+    const newItems: TournamentEntry[] =
+      Array.isArray(remoteSaved) && remoteSaved.length > 0
+        ? (remoteSaved as unknown as TournamentEntry[])
+        : ocrResults.map((r, idx) => ({
+            id: `e-ocr-${Date.now()}-${idx}`,
+            name: r.name,
+            phone: r.phone,
+            category: r.category,
+            partnerName: r.partnerName || undefined,
+            skillLevel: "Intermediate",
+            badges: ["AI Scanned"],
+            status: r.paymentStatus === "WAITLIST" ? "WAITLIST" : r.paymentStatus === "PENDING" ? "PENDING_PAYMENT" : "CONFIRMED",
+            fee: r.category.includes("Singles") ? "₹699" : "₹1,200",
+            method: "AI OCR Scan",
+            sourceBadge: "AI_OCR",
+          }));
 
     updateEntries((prev) => [...newItems, ...prev]);
     setOcrResults([]);
@@ -440,11 +509,11 @@ export function PlayerEntriesManager({
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] pb-24">
+    <div className="min-h-screen bg-[#F6F8F5] text-[#14212D] pb-24">
       {/* ============================================================ */}
       {/* 1. TOP STICKY HEADER & BREADCRUMB (Fluid Width & Mobile-Ready) */}
       {/* ============================================================ */}
-      <header className="border-b border-slate-200/80 bg-white sticky top-0 z-30">
+      <header className="border-b border-[#E2E6DD] bg-white/95 backdrop-blur-xs sticky top-0 z-30">
         <div className="w-full px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
             <Link

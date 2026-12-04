@@ -1,17 +1,15 @@
 "use client";
 
-import React, { useState } from "react";
-import {
-  Printer,
-  Share2,
-  RefreshCw,
-  Ban,
-  Check,
-  X,
-  ArrowLeft,
-} from "lucide-react";
+import React, { use, useEffect, useState } from "react";
 import Link from "next/link";
+import { ArrowLeft, Check, Plus, Printer, X } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
+import { backendApi } from "@/lib/api";
+import { InfoTip } from "@/components/ui/InfoTip";
+import {
+  CourtQrCard,
+  type CourtAccessItem,
+} from "@/features/host/courts/CourtQrCard";
 import {
   DashboardEyebrow,
   DashboardTitle,
@@ -19,316 +17,254 @@ import {
   HostPageShell,
 } from "@/components/layout/DashboardTypography";
 
-export default function HostCourtQRAccessPage() {
+export default function HostCourtQRAccessPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id: tournamentId } = use(params);
   const { showToast } = useToast();
-  const [activeCourt, setActiveCourt] = useState<number>(2);
 
-  const courts = [
-    {
-      id: 1,
-      name: "Court 1",
-      status: "Scorer active",
-      statusColor: "bg-[#E8EFEA] text-[#14212D] border-[#CAD7CE]",
-      matches: "8 matches today",
-      expires: "Expires 16 Mar, 10 PM",
-      code: "CRT-101",
-    },
-    {
-      id: 2,
-      name: "Court 2",
-      status: "Match live",
-      statusColor: "bg-[#E8EFEA] text-[#14212D] border-[#CAD7CE]",
-      matches: "9 matches today",
-      expires: "Expires 16 Mar, 10 PM",
-      code: "CRT-204",
-    },
-    {
-      id: 3,
-      name: "Court 3",
-      status: "Not scanned yet",
-      statusColor: "bg-[#FEF3C7] text-[#FF685B] border-[#FDE68A]",
-      matches: "7 matches today",
-      expires: "Expires 16 Mar, 10 PM",
-      code: "CRT-309",
-    },
-  ];
+  const [title, setTitle] = useState("Tournament Courts");
+  const [courts, setCourts] = useState<CourtAccessItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [activeCourtId, setActiveCourtId] = useState("");
+  const [busyId, setBusyId] = useState<string | null>(null);
 
-  const handlePrintAll = () => {
-    showToast("Generating printable court QR sheet PDF...", "info");
+  const [addOpen, setAddOpen] = useState(false);
+  const [newCourtName, setNewCourtName] = useState("");
+  const [newSurface, setNewSurface] = useState("BWF Synthetic");
+  const [revokeTarget, setRevokeTarget] = useState<CourtAccessItem | null>(null);
+
+  const loadCourts = async () => {
+    setLoading(true);
+    const res = await backendApi.listTournamentCourts(tournamentId);
+    if (res) {
+      if (res.tournamentTitle) setTitle(res.tournamentTitle);
+      const list = (res.courts || []) as unknown as CourtAccessItem[];
+      setCourts(list);
+      if (list[0]) setActiveCourtId((prev) => prev || list[0].id);
+    }
+    setLoading(false);
   };
 
-  const handleAction = (action: string, courtName: string) => {
-    if (action === "Print") {
-      showToast(`Printing QR sheet for ${courtName}...`, "info");
-    } else if (action === "Share") {
-      navigator.clipboard?.writeText(
-        `${window.location.origin}/umpire?court=${courtName.replace(" ", "")}`
-      );
-      showToast(`Umpire sign-in link copied for ${courtName}!`, "success");
-    } else if (action === "Renew") {
-      showToast(`Regenerated new security token for ${courtName}`, "success");
-    } else if (action === "Revoke") {
-      showToast(`Access revoked for ${courtName}`, "info");
+  useEffect(() => {
+    void loadCourts();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tournamentId]);
+
+  const handleAddCourt = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = newCourtName.trim();
+    if (!clean) {
+      showToast("Please enter a court name (e.g. Court 5).", "error");
+      return;
     }
+    if (courts.some((c) => c.courtNumber.toLowerCase() === clean.toLowerCase())) {
+      showToast(`"${clean}" already exists.`, "error");
+      return;
+    }
+    setBusyId("add");
+    const created = await backendApi.addTournamentCourt(tournamentId, {
+      courtNumber: clean,
+      surfaceType: newSurface,
+    });
+    setBusyId(null);
+    if (!created) {
+      showToast("Could not add court on server.", "error");
+      return;
+    }
+    setCourts((prev) => [...prev, created as unknown as CourtAccessItem]);
+    setNewCourtName("");
+    setAddOpen(false);
+    showToast(`${clean} added with a live Umpire QR!`, "success");
+  };
+
+  const handleRenew = async (court: CourtAccessItem) => {
+    setBusyId(court.id);
+    const updated = await backendApi.renewCourtToken(tournamentId, court.id);
+    setBusyId(null);
+    if (!updated) {
+      showToast("Could not renew court QR.", "error");
+      return;
+    }
+    setCourts((prev) =>
+      prev.map((c) => (c.id === court.id ? { ...c, ...(updated as Partial<CourtAccessItem>) } : c))
+    );
+    showToast(`New QR code issued for ${court.courtNumber}!`, "success");
+  };
+
+  const handleConfirmRevoke = async () => {
+    if (!revokeTarget) return;
+    setBusyId(revokeTarget.id);
+    const updated = await backendApi.revokeCourtToken(tournamentId, revokeTarget.id);
+    setBusyId(null);
+    if (!updated) {
+      showToast("Could not revoke court QR.", "error");
+      return;
+    }
+    setCourts((prev) =>
+      prev.map((c) =>
+        c.id === revokeTarget.id ? { ...c, ...(updated as Partial<CourtAccessItem>) } : c
+      )
+    );
+    showToast(`Access revoked for ${revokeTarget.courtNumber}.`, "info");
+    setRevokeTarget(null);
   };
 
   return (
     <HostPageShell>
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <Link
-            href="/host/tournaments/tour-1"
-            className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-[#14212D] transition-colors mb-2 font-medium"
+            href={`/host/tournaments/${tournamentId}/fixtures`}
+            className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-[#0F172A] mb-2 font-medium"
           >
-            <ArrowLeft className="w-3.5 h-3.5" /> Back to tournament
+            <ArrowLeft className="w-3.5 h-3.5" /> Back to fixtures
           </Link>
-          <DashboardEyebrow>Bengaluru Open 2026</DashboardEyebrow>
-          <DashboardTitle className="mt-1">Courts &amp; umpire access</DashboardTitle>
+          <DashboardEyebrow>{title}</DashboardEyebrow>
+          <div className="flex items-center gap-2 mt-1">
+            <DashboardTitle>Courts &amp; umpire access</DashboardTitle>
+            <InfoTip
+              title="How Court QRs Work"
+              text="Each court gets its own QR code. An umpire scans it, accepts the match, and scores live. If someone misuses it, tap Revoke to turn it off immediately."
+            />
+          </div>
           <DashboardLead>
-            One QR per court — umpires scan to open the scorekeeper terminal with no signup friction.
+            Real QR tokens per court — umpires scan to accept and score matches assigned to that court.
           </DashboardLead>
         </div>
 
-        <button
-          onClick={handlePrintAll}
-          className="inline-flex items-center gap-2 rounded-full bg-[#14212D] hover:bg-[#16392B] text-white px-5 py-2.5 text-xs font-bold transition-all shadow-xs cursor-pointer self-start sm:self-auto"
-        >
-          <Printer className="w-3.5 h-3.5" />
-          <span>Print all QR sheets</span>
-        </button>
-      </div>
-
-      {/* 3 Step Guide Tiles */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* Step 1 */}
-        <div className="rounded-2xl border border-[#E2E6DD] bg-white p-5 flex items-start gap-4 shadow-xs">
-          <div className="w-8 h-8 rounded-lg bg-[#E8EFEA] text-[#14212D] font-black flex items-center justify-center text-sm shrink-0 border border-[#CAD7CE]">
-            1
-          </div>
-          <div>
-            <h3 className="text-xs font-bold text-[#1E293B]">Host shares court QR</h3>
-            <p className="text-[11px] text-[#64748B] mt-1 leading-relaxed">
-              Print it at the court or send on WhatsApp.
-            </p>
-          </div>
-        </div>
-
-        {/* Step 2 */}
-        <div className="rounded-2xl border border-[#E2E6DD] bg-white p-5 flex items-start gap-4 shadow-xs">
-          <div className="w-8 h-8 rounded-lg bg-[#E8EFEA] text-[#14212D] font-black flex items-center justify-center text-sm shrink-0 border border-[#CAD7CE]">
-            2
-          </div>
-          <div>
-            <h3 className="text-xs font-bold text-[#1E293B]">Umpire scans</h3>
-            <p className="text-[11px] text-[#64748B] mt-1 leading-relaxed">
-              Instantly signed in as scorekeeper for that court.
-            </p>
-          </div>
-        </div>
-
-        {/* Step 3 */}
-        <div className="rounded-2xl border border-[#E2E6DD] bg-white p-5 flex items-start gap-4 shadow-xs">
-          <div className="w-8 h-8 rounded-lg bg-[#E8EFEA] text-[#14212D] font-black flex items-center justify-center text-sm shrink-0 border border-[#CAD7CE]">
-            3
-          </div>
-          <div>
-            <h3 className="text-xs font-bold text-[#1E293B]">Scores live</h3>
-            <p className="text-[11px] text-[#64748B] mt-1 leading-relaxed">
-              Only that court&apos;s matches. No payments or player data.
-            </p>
-          </div>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setAddOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8E5] bg-white hover:bg-slate-50 text-[#0F172A] px-4 py-2 text-xs font-bold cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5 text-[#059669]" />
+            <span>Add court</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-2 rounded-full bg-[#0F1722] hover:bg-[#1E293B] text-white px-5 py-2 text-xs font-bold shadow-xs cursor-pointer"
+          >
+            <Printer className="w-3.5 h-3.5 text-[#34D399]" />
+            <span>Print QR sheets</span>
+          </button>
         </div>
       </div>
 
-      {/* Courts QR Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {courts.map((court) => {
-          const isSelected = activeCourt === court.id;
-
-          return (
-            <div
+      {loading ? (
+        <div className="rounded-2xl border border-[#E2E8E5] bg-white p-8 text-center text-xs text-slate-500">
+          Loading courts &amp; QR tokens...
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
+          {courts.map((court) => (
+            <CourtQrCard
               key={court.id}
-              onClick={() => setActiveCourt(court.id)}
-              className={`rounded-3xl bg-white p-6 transition-all cursor-pointer flex flex-col justify-between ${
-                isSelected
-                  ? "border-2 border-[#14212D] shadow-md ring-1 ring-[#14212D]/10"
-                  : "border border-[#E2E6DD] shadow-xs hover:border-[#CAD7CE]"
-              }`}
-            >
-              <div>
-                {/* Court Card Header */}
-                <div className="flex items-center justify-between mb-5">
-                  <h3 className="text-base font-black text-[#1E293B]">{court.name}</h3>
-                  <span
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold border ${court.statusColor}`}
-                  >
-                    <span className="w-1.5 h-1.5 rounded-full bg-current" />
-                    {court.status}
-                  </span>
-                </div>
+              court={court}
+              selected={activeCourtId === court.id}
+              busy={busyId === court.id}
+              onSelect={() => setActiveCourtId(court.id)}
+              onPrint={() => window.print()}
+              onShare={() => {
+                const url = `${window.location.origin}/umpire?code=${encodeURIComponent(court.shortCode)}`;
+                navigator.clipboard?.writeText(url);
+                showToast(`Umpire QR link copied for ${court.courtNumber}!`, "success");
+              }}
+              onCopyCode={() => {
+                navigator.clipboard?.writeText(court.shortCode);
+                showToast(`Code ${court.shortCode} copied!`, "success");
+              }}
+              onRenew={() => handleRenew(court)}
+              onRevoke={() => setRevokeTarget(court)}
+            />
+          ))}
+        </div>
+      )}
 
-                {/* QR Code SVG Graphic */}
-                <div className="flex justify-center my-4">
-                  <div className="p-3 bg-white border border-[#E2E6DD] rounded-2xl shadow-xs">
-                    <svg
-                      viewBox="0 0 140 140"
-                      className="w-36 h-36"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                    >
-                      {/* Outer Position Squares */}
-                      <rect x="10" y="10" width="36" height="36" rx="4" fill="#14212D" />
-                      <rect x="16" y="16" width="24" height="24" rx="2" fill="white" />
-                      <rect x="22" y="22" width="12" height="12" rx="1" fill="#14212D" />
-
-                      <rect x="94" y="10" width="36" height="36" rx="4" fill="#14212D" />
-                      <rect x="100" y="16" width="24" height="24" rx="2" fill="white" />
-                      <rect x="106" y="22" width="12" height="12" rx="1" fill="#14212D" />
-
-                      <rect x="10" y="94" width="36" height="36" rx="4" fill="#14212D" />
-                      <rect x="16" y="100" width="24" height="24" rx="2" fill="white" />
-                      <rect x="22" y="106" width="12" height="12" rx="1" fill="#14212D" />
-
-                      {/* QR Data Grid Matrix Patterns */}
-                      <rect x="54" y="12" width="8" height="16" fill="#14212D" />
-                      <rect x="68" y="16" width="16" height="8" fill="#14212D" />
-                      <rect x="58" y="34" width="12" height="12" fill="#14212D" />
-                      <rect x="76" y="32" width="8" height="14" fill="#14212D" />
-
-                      <rect x="12" y="56" width="16" height="8" fill="#14212D" />
-                      <rect x="34" y="54" width="8" height="18" fill="#14212D" />
-                      <rect x="50" y="54" width="18" height="18" fill="#14212D" />
-                      <rect x="76" y="52" width="14" height="14" fill="#14212D" />
-                      <rect x="98" y="56" width="18" height="8" fill="#14212D" />
-                      <rect x="120" y="52" width="10" height="20" fill="#14212D" />
-
-                      <rect x="14" y="78" width="14" height="8" fill="#14212D" />
-                      <rect x="36" y="78" width="8" height="12" fill="#14212D" />
-                      <rect x="52" y="78" width="22" height="8" fill="#14212D" />
-                      <rect x="80" y="74" width="12" height="14" fill="#14212D" />
-                      <rect x="102" y="72" width="14" height="14" fill="#14212D" />
-                      <rect x="120" y="80" width="10" height="12" fill="#14212D" />
-
-                      <rect x="54" y="94" width="14" height="14" fill="#14212D" />
-                      <rect x="74" y="98" width="14" height="10" fill="#14212D" />
-                      <rect x="96" y="94" width="12" height="24" fill="#14212D" />
-                      <rect x="116" y="100" width="14" height="10" fill="#14212D" />
-
-                      <rect x="54" y="116" width="20" height="14" fill="#14212D" />
-                      <rect x="80" y="118" width="10" height="12" fill="#14212D" />
-                      <rect x="114" y="118" width="16" height="12" fill="#14212D" />
-                    </svg>
-                  </div>
-                </div>
-
-                {/* Subtitle Details */}
-                <p className="text-center text-[11px] text-[#64748B] font-medium">
-                  {court.matches} • {court.expires}
-                </p>
-              </div>
-
-              {/* 4 Action Buttons Row */}
-              <div className="grid grid-cols-4 gap-1.5 mt-5 pt-4 border-t border-[#E2E6DD]">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleAction("Print", court.name);
-                  }}
-                  className="flex flex-col items-center justify-center py-2 px-1 rounded-xl bg-[#F9FAF6] hover:bg-[#EEF1EB] text-[#1E293B] transition-colors text-[10px] font-bold border border-[#E2E6DD] cursor-pointer"
-                >
-                  <Printer className="w-3.5 h-3.5 mb-0.5 text-[#14212D]" />
-                  <span>Print</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleAction("Share", court.name);
-                  }}
-                  className="flex flex-col items-center justify-center py-2 px-1 rounded-xl bg-[#F9FAF6] hover:bg-[#EEF1EB] text-[#1E293B] transition-colors text-[10px] font-bold border border-[#E2E6DD] cursor-pointer"
-                >
-                  <Share2 className="w-3.5 h-3.5 mb-0.5 text-[#14212D]" />
-                  <span>Share</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleAction("Renew", court.name);
-                  }}
-                  className="flex flex-col items-center justify-center py-2 px-1 rounded-xl bg-[#F9FAF6] hover:bg-[#EEF1EB] text-[#1E293B] transition-colors text-[10px] font-bold border border-[#E2E6DD] cursor-pointer"
-                >
-                  <RefreshCw className="w-3.5 h-3.5 mb-0.5 text-[#14212D]" />
-                  <span>Renew</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleAction("Revoke", court.name);
-                  }}
-                  className="flex flex-col items-center justify-center py-2 px-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 transition-colors text-[10px] font-bold border border-rose-200 cursor-pointer"
-                >
-                  <Ban className="w-3.5 h-3.5 mb-0.5" />
-                  <span>Revoke</span>
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Permissions Matrix British Racing Green Heritage Card */}
-      <div className="rounded-3xl bg-[#14212D] p-7 text-white shadow-sm border border-[#16392B]">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 divide-y md:divide-y-0 md:divide-x divide-[#2D5A46]">
-          {/* Left Column: What a scanned umpire can do */}
-          <div className="space-y-4">
-            <span className="text-[11px] font-black uppercase tracking-wider text-[#E8EFEA]/80 block">
+      {/* Permissions Matrix Card */}
+      <div className="rounded-3xl bg-[#0F1722] p-6 sm:p-7 text-white shadow-sm border border-white/10">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 divide-y md:divide-y-0 md:divide-x divide-white/10">
+          <div className="space-y-3">
+            <span className="text-[11px] font-black uppercase tracking-wider text-[#34D399] block">
               WHAT A SCANNED UMPIRE CAN DO
             </span>
-            <ul className="space-y-2.5 text-xs text-white font-medium">
-              <li className="flex items-center gap-2.5">
-                <Check className="w-4 h-4 text-[#A7F3D0] shrink-0" />
-                <span>See and score matches on their designated court</span>
-              </li>
-              <li className="flex items-center gap-2.5">
-                <Check className="w-4 h-4 text-[#A7F3D0] shrink-0" />
-                <span>Enter points, undo rallies, record walkovers, confirm results</span>
-              </li>
-              <li className="flex items-center gap-2.5">
-                <Check className="w-4 h-4 text-[#A7F3D0] shrink-0" />
-                <span>Work offline on court, auto-sync when Wi-Fi connects</span>
-              </li>
+            <ul className="space-y-2 text-xs text-white/90 font-medium">
+              <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#34D399] shrink-0" /><span>Accept &amp; score matches assigned to their court</span></li>
+              <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#34D399] shrink-0" /><span>Single-device lock blocks duplicate QR scans</span></li>
+              <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#34D399] shrink-0" /><span>Live scores sync straight to Host Bracket &amp; Standings</span></li>
             </ul>
           </div>
-
-          {/* Right Column: What they cannot see */}
-          <div className="pt-6 md:pt-0 md:pl-8 space-y-4">
-            <span className="text-[11px] font-black uppercase tracking-wider text-[#E8EFEA]/80 block">
+          <div className="pt-5 md:pt-0 md:pl-8 space-y-3">
+            <span className="text-[11px] font-black uppercase tracking-wider text-rose-300 block">
               WHAT THEY CANNOT SEE OR TAMPER
             </span>
-            <ul className="space-y-2.5 text-xs text-white font-medium">
-              <li className="flex items-center gap-2.5">
-                <X className="w-4 h-4 text-[#FECDD3] shrink-0" />
-                <span>Payments, bank payouts, or tournament finance records</span>
-              </li>
-              <li className="flex items-center gap-2.5">
-                <X className="w-4 h-4 text-[#FECDD3] shrink-0" />
-                <span>Player private phone numbers and personal identity data</span>
-              </li>
-              <li className="flex items-center gap-2.5">
-                <X className="w-4 h-4 text-[#FECDD3] shrink-0" />
-                <span>Other courts&apos; match brackets or host configuration settings</span>
-              </li>
+            <ul className="space-y-2 text-xs text-white/90 font-medium">
+              <li className="flex items-center gap-2"><X className="w-4 h-4 text-rose-300 shrink-0" /><span>Payments, bank payouts, or tournament finance records</span></li>
+              <li className="flex items-center gap-2"><X className="w-4 h-4 text-rose-300 shrink-0" /><span>Player phone numbers or other courts&apos; brackets</span></li>
+              <li className="flex items-center gap-2"><X className="w-4 h-4 text-rose-300 shrink-0" /><span>Transferring referee mid-match (Host-only control)</span></li>
             </ul>
           </div>
         </div>
       </div>
+
+      {/* Add Court Modal */}
+      {addOpen && (
+        <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setAddOpen(false)}>
+          <form onSubmit={handleAddCourt} onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-2xl bg-white border border-[#E2E8E5] p-6 shadow-2xl space-y-4">
+            <h3 className="text-base font-black text-[#0F172A]">Add Tournament Court</h3>
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="text-[10px] font-black uppercase text-slate-500 block mb-1">Court Name *</label>
+                <input
+                  type="text"
+                  value={newCourtName}
+                  onChange={(e) => setNewCourtName(e.target.value)}
+                  placeholder={`e.g. Court ${courts.length + 1}`}
+                  className="w-full h-9 px-3 rounded-xl border border-[#E2E8E5] font-semibold"
+                  autoFocus
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-black uppercase text-slate-500 block mb-1">Surface Type</label>
+                <input
+                  type="text"
+                  value={newSurface}
+                  onChange={(e) => setNewSurface(e.target.value)}
+                  className="w-full h-9 px-3 rounded-xl border border-[#E2E8E5] font-semibold"
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setAddOpen(false)} className="rounded-full border border-[#E2E8E5] px-4 py-2 text-xs font-bold cursor-pointer">Cancel</button>
+              <button type="submit" disabled={busyId === "add"} className="rounded-full bg-[#0F1722] text-white px-5 py-2 text-xs font-bold cursor-pointer disabled:opacity-50">
+                {busyId === "add" ? "Adding..." : "Create Court"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Custom Revoke Confirmation Popup */}
+      {revokeTarget && (
+        <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setRevokeTarget(null)}>
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-2xl bg-white border border-[#E2E8E5] p-6 shadow-2xl space-y-4">
+            <h3 className="text-base font-black text-[#0F172A]">Revoke {revokeTarget.courtNumber} QR?</h3>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Anyone scanning <strong>{revokeTarget.shortCode}</strong> will immediately be blocked until you click <strong>Renew</strong> to issue a new QR.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setRevokeTarget(null)} className="rounded-full border border-[#E2E8E5] px-4 py-2 text-xs font-bold cursor-pointer">Cancel</button>
+              <button type="button" disabled={busyId === revokeTarget.id} onClick={handleConfirmRevoke} className="rounded-full bg-rose-600 hover:bg-rose-700 text-white px-5 py-2 text-xs font-bold cursor-pointer disabled:opacity-50">
+                {busyId === revokeTarget.id ? "Revoking..." : "Revoke Access"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </HostPageShell>
   );
 }
