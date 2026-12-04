@@ -4,7 +4,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, EntityManager, Repository } from 'typeorm';
+import { repoOf, runInTransaction } from '../../common/database';
 import { Draw, DrawType } from '../../database/entities/draw.entity';
 import { Fixture } from '../../database/entities/fixture.entity';
 import { Tournament } from '../../database/entities/tournament.entity';
@@ -55,6 +56,7 @@ export class TournamentFixturesService {
     @InjectRepository(User)
     private readonly userRepo: Repository<User>,
     private readonly courtsService: TournamentCourtsService,
+    private readonly dataSource: DataSource,
   ) {}
 
   async getFixtures(idOrSlug: string, categoryName = "Men's Doubles (BYOP)") {
@@ -104,11 +106,18 @@ export class TournamentFixturesService {
       pairs: pairs.map((p) => p.name),
     });
 
-    const category = await this.findOrCreateCategory(tournament.id, dto.category);
-    const drawer = await this.findDrawerUser(tournament.host_id);
-    if (drawer) {
-      await this.drawRepo.save(
-        this.drawRepo.create({
+    await runInTransaction(this.dataSource, async (manager) => {
+      const category = await this.findOrCreateCategoryWith(
+        manager,
+        tournament.id,
+        dto.category,
+      );
+      const drawer = await this.findDrawerUserWith(manager, tournament.host_id);
+      if (!drawer) return;
+
+      const drawRepo = repoOf(manager, Draw);
+      await drawRepo.save(
+        drawRepo.create({
           category_id: category.id,
           draw_type: DrawType.PARTNER_DRAW,
           verifiable_seed: proof.verifiableSeed,
@@ -118,7 +127,7 @@ export class TournamentFixturesService {
           drawn_by: drawer.id,
         }),
       );
-    }
+    });
 
     return { pairs, ...proof };
   }
@@ -161,7 +170,6 @@ export class TournamentFixturesService {
       generatedAt: new Date().toISOString(),
     };
 
-    const category = await this.findOrCreateCategory(tournament.id, dto.category);
     const matchesWithQr = matches.map((m) => ({
       ...m,
       ...createMatchQrCredentials(m.matchNumber),
@@ -169,36 +177,48 @@ export class TournamentFixturesService {
     }));
     const bracketData = { pools, matches: matchesWithQr, drawProof };
 
-    let fixture = await this.fixtureRepo.findOne({
-      where: { category_id: category.id },
-    });
-    if (fixture) {
-      fixture.bracket_data = bracketData;
-    } else {
-      fixture = this.fixtureRepo.create({
-        category_id: category.id,
-        bracket_data: bracketData,
-        is_locked: false,
-      });
-    }
-    await this.fixtureRepo.save(fixture);
-
-    const drawer = await this.findDrawerUser(tournament.host_id);
-    if (drawer) {
-      await this.drawRepo.save(
-        this.drawRepo.create({
-          category_id: category.id,
-          draw_type: DrawType.BRACKET_DRAW,
-          verifiable_seed: proof.verifiableSeed,
-          proof_hash: proof.proofHash,
-          is_live: true,
-          result_snapshot: { seeded, format: dto.format },
-          drawn_by: drawer.id,
-        }),
+    const isLocked = await runInTransaction(this.dataSource, async (manager) => {
+      const category = await this.findOrCreateCategoryWith(
+        manager,
+        tournament.id,
+        dto.category,
       );
-    }
+      const fixtureRepo = repoOf(manager, Fixture);
+      const drawRepo = repoOf(manager, Draw);
 
-    return { ...bracketData, isLocked: fixture.is_locked };
+      let fixture = await fixtureRepo.findOne({
+        where: { category_id: category.id },
+      });
+      if (fixture) {
+        fixture.bracket_data = bracketData;
+      } else {
+        fixture = fixtureRepo.create({
+          category_id: category.id,
+          bracket_data: bracketData,
+          is_locked: false,
+        });
+      }
+      await fixtureRepo.save(fixture);
+
+      const drawer = await this.findDrawerUserWith(manager, tournament.host_id);
+      if (drawer) {
+        await drawRepo.save(
+          drawRepo.create({
+            category_id: category.id,
+            draw_type: DrawType.BRACKET_DRAW,
+            verifiable_seed: proof.verifiableSeed,
+            proof_hash: proof.proofHash,
+            is_live: true,
+            result_snapshot: { seeded, format: dto.format },
+            drawn_by: drawer.id,
+          }),
+        );
+      }
+
+      return fixture.is_locked;
+    });
+
+    return { ...bracketData, isLocked };
   }
 
   async setLock(idOrSlug: string, dto: LockFixturesDto) {
@@ -480,15 +500,28 @@ export class TournamentFixturesService {
   }
 
   private async findOrCreateCategory(tournamentId: string, name: string) {
-    const found = await this.categoryRepo.findOne({
+    return this.findOrCreateCategoryWith(undefined, tournamentId, name);
+  }
+
+  private async findOrCreateCategoryWith(
+    manager: EntityManager | undefined,
+    tournamentId: string,
+    name: string,
+  ) {
+    const categoryRepo = manager
+      ? repoOf(manager, TournamentCategory)
+      : this.categoryRepo;
+    const found = await categoryRepo.findOne({
       where: { tournament_id: tournamentId, name },
     });
     if (found) return found;
-    return this.categoryRepo.save(
-      this.categoryRepo.create({
+    return categoryRepo.save(
+      categoryRepo.create({
         tournament_id: tournamentId,
         name,
-        category_type: name.toLowerCase().includes('singles') ? 'SINGLES' : 'DOUBLES',
+        category_type: name.toLowerCase().includes('singles')
+          ? 'SINGLES'
+          : 'DOUBLES',
         fixture_format: FixtureFormat.GROUPS_AND_KNOCKOUT,
         partner_mode: PartnerMode.BYOP,
         entry_fee: 1200,
@@ -499,9 +532,17 @@ export class TournamentFixturesService {
   }
 
   private async findDrawerUser(hostId: string) {
+    return this.findDrawerUserWith(undefined, hostId);
+  }
+
+  private async findDrawerUserWith(
+    manager: EntityManager | undefined,
+    hostId: string,
+  ) {
+    const userRepo = manager ? repoOf(manager, User) : this.userRepo;
     return (
-      (await this.userRepo.findOne({ where: { id: hostId } })) ??
-      (await this.userRepo.findOne({ where: {} }))
+      (await userRepo.findOne({ where: { id: hostId } })) ??
+      (await userRepo.findOne({ where: {} }))
     );
   }
 }

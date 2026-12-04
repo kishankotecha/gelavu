@@ -5,7 +5,8 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomBytes } from 'crypto';
-import { IsNull, Repository } from 'typeorm';
+import { DataSource, EntityManager, IsNull, Repository } from 'typeorm';
+import { repoOf, runInTransaction } from '../../common/database';
 import { Court } from '../../database/entities/court.entity';
 import { CourtAccessToken } from '../../database/entities/court-access-token.entity';
 import { Fixture } from '../../database/entities/fixture.entity';
@@ -24,6 +25,7 @@ export class TournamentCourtsService {
     private readonly tokenRepo: Repository<CourtAccessToken>,
     @InjectRepository(Fixture)
     private readonly fixtureRepo: Repository<Fixture>,
+    private readonly dataSource: DataSource,
   ) {}
 
   async listCourts(idOrSlug: string) {
@@ -37,18 +39,23 @@ export class TournamentCourtsService {
 
     // Auto-provision Courts 1-4 on first visit if none exist yet
     if (courts.length === 0) {
-      for (let i = 1; i <= 4; i++) {
-        const c = await this.courtRepo.save(
-          this.courtRepo.create({
-            tournament_id: tournament.id,
-            court_number: `Court ${i}`,
-            surface_type: 'BWF Synthetic',
-            status: 'IDLE',
-          }),
-        );
-        await this.issueFreshToken(c.id);
-        courts.push(c);
-      }
+      courts = await runInTransaction(this.dataSource, async (manager) => {
+        const courtRepo = repoOf(manager, Court);
+        const created: Court[] = [];
+        for (let i = 1; i <= 4; i++) {
+          const c = await courtRepo.save(
+            courtRepo.create({
+              tournament_id: tournament.id,
+              court_number: `Court ${i}`,
+              surface_type: 'BWF Synthetic',
+              status: 'IDLE',
+            }),
+          );
+          await this.issueFreshTokenWith(manager, c.id);
+          created.push(c);
+        }
+        return created;
+      });
     }
 
     const fixtures = await this.fixtureRepo
@@ -112,9 +119,15 @@ export class TournamentCourtsService {
     };
   }
 
-  async addCourt(idOrSlug: string, courtNumber: string, surfaceType = 'BWF Synthetic') {
+  async addCourt(
+    idOrSlug: string,
+    courtNumber: string,
+    surfaceType = 'BWF Synthetic',
+  ) {
     const tournament = await this.resolveTournament(idOrSlug);
-    if (!tournament) throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
+    if (!tournament) {
+      throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
+    }
     const cleanName = courtNumber.trim();
     if (!cleanName) throw new BadRequestException('Court name is required.');
 
@@ -122,47 +135,55 @@ export class TournamentCourtsService {
       where: { tournament_id: tournament.id, court_number: cleanName },
     });
     if (existing) {
-      throw new BadRequestException(`"${cleanName}" already exists in this tournament.`);
+      throw new BadRequestException(
+        `"${cleanName}" already exists in this tournament.`,
+      );
     }
 
-    const court = await this.courtRepo.save(
-      this.courtRepo.create({
-        tournament_id: tournament.id,
-        court_number: cleanName,
-        surface_type: surfaceType.trim() || 'BWF Synthetic',
-        status: 'IDLE',
-      }),
-    );
-    const token = await this.issueFreshToken(court.id);
-    return {
-      id: court.id,
-      courtNumber: court.court_number,
-      surfaceType: court.surface_type,
-      status: 'READY',
-      matchCount: 0,
-      liveMatch: null,
-      shortCode: token.short_code,
-      tokenHash: token.token_hash,
-      expiresAt: token.expires_at.toISOString(),
-      revokedAt: null,
-    };
+    return runInTransaction(this.dataSource, async (manager) => {
+      const courtRepo = repoOf(manager, Court);
+      const court = await courtRepo.save(
+        courtRepo.create({
+          tournament_id: tournament.id,
+          court_number: cleanName,
+          surface_type: surfaceType.trim() || 'BWF Synthetic',
+          status: 'IDLE',
+        }),
+      );
+      const token = await this.issueFreshTokenWith(manager, court.id);
+      return {
+        id: court.id,
+        courtNumber: court.court_number,
+        surfaceType: court.surface_type,
+        status: 'READY' as const,
+        matchCount: 0,
+        liveMatch: null,
+        shortCode: token.short_code,
+        tokenHash: token.token_hash,
+        expiresAt: token.expires_at.toISOString(),
+        revokedAt: null,
+      };
+    });
   }
 
   async renewCourtToken(idOrSlug: string, courtId: string) {
     const court = await this.findCourtStrict(idOrSlug, courtId);
-    await this.tokenRepo.update(
-      { court_id: court.id, revoked_at: IsNull() },
-      { revoked_at: new Date() },
-    );
-    const token = await this.issueFreshToken(court.id);
-    return {
-      id: court.id,
-      shortCode: token.short_code,
-      tokenHash: token.token_hash,
-      expiresAt: token.expires_at.toISOString(),
-      revokedAt: null,
-      status: 'READY',
-    };
+    return runInTransaction(this.dataSource, async (manager) => {
+      const tokenRepo = repoOf(manager, CourtAccessToken);
+      await tokenRepo.update(
+        { court_id: court.id, revoked_at: IsNull() },
+        { revoked_at: new Date() },
+      );
+      const token = await this.issueFreshTokenWith(manager, court.id);
+      return {
+        id: court.id,
+        shortCode: token.short_code,
+        tokenHash: token.token_hash,
+        expiresAt: token.expires_at.toISOString(),
+        revokedAt: null,
+        status: 'READY' as const,
+      };
+    });
   }
 
   async revokeCourtToken(idOrSlug: string, courtId: string) {
@@ -248,11 +269,21 @@ export class TournamentCourtsService {
   }
 
   private async issueFreshToken(courtId: string) {
+    return this.issueFreshTokenWith(undefined, courtId);
+  }
+
+  private async issueFreshTokenWith(
+    manager: EntityManager | undefined,
+    courtId: string,
+  ) {
+    const tokenRepo = manager
+      ? repoOf(manager, CourtAccessToken)
+      : this.tokenRepo;
     const code = `CRT-${randomBytes(2).toString('hex').toUpperCase()}`;
     const hash = randomBytes(12).toString('hex');
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
-    return this.tokenRepo.save(
-      this.tokenRepo.create({
+    return tokenRepo.save(
+      tokenRepo.create({
         court_id: courtId,
         short_code: code,
         token_hash: hash,

@@ -1,7 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Not, Repository } from 'typeorm';
+import { DataSource, Not, Repository } from 'typeorm';
+import { repoOf, runInTransaction } from '../../common/database';
 import {
   Tournament,
   TournamentStatus,
@@ -33,6 +34,7 @@ export class TournamentsService {
     private readonly sportRepo: Repository<Sport>,
     @InjectRepository(User)
     private readonly userRepo: Repository<User>,
+    private readonly dataSource: DataSource,
   ) {}
 
   async list(mode: 'public' | 'archived' | 'admin' | 'host' = 'public') {
@@ -55,17 +57,17 @@ export class TournamentsService {
     return found;
   }
 
+  /**
+   * Creates a tournament. City / sport ensure + tournament insert run
+   * in one transaction so partial seed rows are never left behind.
+   */
   async create(dto: CreateTournamentDto, hostUserId?: string) {
-    const [slug, sport, city, fallbackUser] = await Promise.all([
-      buildUniqueSlug(this.tournamentRepo, dto.title),
-      ensureDefaultSport(this.sportRepo),
-      ensureCityByName(this.cityRepo, dto.city),
-      hostUserId
-        ? this.userRepo.findOne({ where: { id: hostUserId } })
-        : this.userRepo.findOne({ where: {} }),
-    ]);
+    const fallbackUser = hostUserId
+      ? await this.userRepo.findOne({ where: { id: hostUserId } })
+      : await this.userRepo.findOne({ where: {} });
 
     if (!fallbackUser) {
+      const slug = await buildUniqueSlug(this.tournamentRepo, dto.title);
       return {
         id: randomUUID(),
         slug,
@@ -84,31 +86,44 @@ export class TournamentsService {
       };
     }
 
-    const entity = this.tournamentRepo.create({
-      slug,
-      host_id: fallbackUser.id,
-      sport_id: sport.id,
-      city_id: city.id,
-      title: dto.title,
-      series: dto.tier ?? null,
-      description: dto.rulesSummary ?? null,
-      venue_name: dto.venueName,
-      address: dto.address,
-      area: dto.area ?? null,
-      latitude: dto.lat ?? 12.9716,
-      longitude: dto.lng ?? 77.5946,
-      google_place_id: dto.placeId ?? null,
-      starts_at: new Date(dto.startDate),
-      ends_at: new Date(dto.endDate),
-      registration_closes_at: new Date(dto.startDate),
-      rules_summary: dto.fixtureFormat
-        ? `${dto.rulesSummary ? `${dto.rulesSummary} ` : ''}[FORMAT:${dto.fixtureFormat}]`
-        : dto.rulesSummary ?? null,
-      prize_pool: dto.prizePool,
-      prize_breakdown: dto.prizeBreakdown ?? null,
-      status: TournamentStatus.DRAFT,
+    return runInTransaction(this.dataSource, async (manager) => {
+      const tournamentRepo = repoOf(manager, Tournament);
+      const cityRepo = repoOf(manager, City);
+      const sportRepo = repoOf(manager, Sport);
+
+      const [slug, sport, city] = await Promise.all([
+        buildUniqueSlug(tournamentRepo, dto.title),
+        ensureDefaultSport(sportRepo),
+        ensureCityByName(cityRepo, dto.city),
+      ]);
+
+      return tournamentRepo.save(
+        tournamentRepo.create({
+          slug,
+          host_id: fallbackUser.id,
+          sport_id: sport.id,
+          city_id: city.id,
+          title: dto.title,
+          series: dto.tier ?? null,
+          description: dto.rulesSummary ?? null,
+          venue_name: dto.venueName,
+          address: dto.address,
+          area: dto.area ?? null,
+          latitude: dto.lat ?? 12.9716,
+          longitude: dto.lng ?? 77.5946,
+          google_place_id: dto.placeId ?? null,
+          starts_at: new Date(dto.startDate),
+          ends_at: new Date(dto.endDate),
+          registration_closes_at: new Date(dto.startDate),
+          rules_summary: dto.fixtureFormat
+            ? `${dto.rulesSummary ? `${dto.rulesSummary} ` : ''}[FORMAT:${dto.fixtureFormat}]`
+            : (dto.rulesSummary ?? null),
+          prize_pool: dto.prizePool,
+          prize_breakdown: dto.prizeBreakdown ?? null,
+          status: TournamentStatus.DRAFT,
+        }),
+      );
     });
-    return this.tournamentRepo.save(entity);
   }
 
   async updateById(id: string, dto: UpdateTournamentDto) {

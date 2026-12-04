@@ -15,6 +15,7 @@ import { UpdateUserDto } from './dto/update-user.dto';
 import { UpdatePlayerProfileDto } from './dto/update-player-profile.dto';
 import { SubmitHostKycDto } from './dto/submit-host-kyc.dto';
 import { serializeUser } from './user.serializer';
+import type { SerializedUser } from './users.types';
 
 /** Drops keys whose value is undefined so omitted DTO fields never overwrite stored data. */
 function definedFields<T extends object>(dto: T): Partial<T> {
@@ -36,11 +37,11 @@ export class UsersService {
     private readonly cityRepository: Repository<City>,
   ) {}
 
-  async getMe(userId: string) {
+  async getMe(userId: string): Promise<SerializedUser> {
     return serializeUser(await this.loadUser(userId));
   }
 
-  async updateMe(userId: string, dto: UpdateUserDto) {
+  async updateMe(userId: string, dto: UpdateUserDto): Promise<SerializedUser> {
     await this.loadUser(userId);
 
     const patch = definedFields(dto) as Partial<User>;
@@ -51,21 +52,27 @@ export class UsersService {
       patch.name = patch.name.trim();
     }
 
-    // Column-level update avoids cascading saves through the loaded relations.
+    // Column-level update — single statement, no multi-write transaction needed.
     if (Object.keys(patch).length > 0) {
       await this.userRepository.update(userId, patch);
     }
     return this.getMe(userId);
   }
 
-  async updatePlayerProfile(userId: string, dto: UpdatePlayerProfileDto) {
+  async updatePlayerProfile(
+    userId: string,
+    dto: UpdatePlayerProfileDto,
+  ): Promise<SerializedUser> {
     const user = await this.loadUser(userId);
     if (!user.roles.includes('PLAYER')) {
-      throw new ForbiddenException('Player profile is not available for this account');
+      throw new ForbiddenException(
+        'Player profile is not available for this account',
+      );
     }
 
     const profile =
-      user.player_profile ?? this.playerProfileRepository.create({ user_id: userId });
+      user.player_profile ??
+      this.playerProfileRepository.create({ user_id: userId });
     Object.assign(profile, definedFields(dto));
     await this.playerProfileRepository.save(profile);
 
@@ -73,13 +80,18 @@ export class UsersService {
   }
 
   /**
-   * Submits or resubmits host KYC. Always moves kyc_status back to PENDING for admin review.
+   * Submits or resubmits host KYC. Always moves kyc_status back to PENDING.
    * Verified KYC is locked; changing those details needs an admin path.
    */
-  async submitHostKyc(userId: string, dto: SubmitHostKycDto) {
+  async submitHostKyc(
+    userId: string,
+    dto: SubmitHostKycDto,
+  ): Promise<SerializedUser> {
     const user = await this.loadUser(userId);
     if (!user.roles.includes('HOST')) {
-      throw new ForbiddenException('Switch to HOST mode before submitting host KYC');
+      throw new ForbiddenException(
+        'Switch to HOST mode before submitting host KYC',
+      );
     }
 
     await this.assertActiveCity(dto.city_id);
