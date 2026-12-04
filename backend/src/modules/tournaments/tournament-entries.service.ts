@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Not, Repository } from 'typeorm';
+import { DataSource, EntityManager, Not, Repository } from 'typeorm';
+import { repoOf, runInTransaction } from '../../common/database';
 import {
   Registration,
   RegistrationStatus,
@@ -15,21 +16,16 @@ import {
   CreateTournamentEntryDto,
   UpdateTournamentEntryDto,
 } from './dto/entries.dto';
+import type {
+  EntryDeleteResult,
+  EntryResetResult,
+  EntrySourceBadge,
+  EntryStatus,
+  MappedEntry,
+} from './entries.types';
 import { UUID_RE } from './tournaments.helpers';
 
-export interface MappedEntry {
-  id: string;
-  name: string;
-  phone: string;
-  category: string;
-  partnerName?: string;
-  skillLevel: string;
-  badges: string[];
-  status: 'CONFIRMED' | 'PENDING_PAYMENT' | 'WAITLIST';
-  fee: string;
-  method: string;
-  sourceBadge: 'PUBLIC' | 'HOST_MANUAL' | 'EXCEL_IMPORT' | 'AI_OCR';
-}
+export type { MappedEntry } from './entries.types';
 
 @Injectable()
 export class TournamentEntriesService {
@@ -42,6 +38,7 @@ export class TournamentEntriesService {
     private readonly registrationRepo: Repository<Registration>,
     @InjectRepository(User)
     private readonly userRepo: Repository<User>,
+    private readonly dataSource: DataSource,
   ) {}
 
   async listEntries(idOrSlug: string): Promise<MappedEntry[]> {
@@ -60,6 +57,9 @@ export class TournamentEntriesService {
     return rows.map((r) => this.mapRegistration(r));
   }
 
+  /**
+   * Adds one entry. Player + category + registration + slot bump are atomic.
+   */
   async addEntry(
     idOrSlug: string,
     dto: CreateTournamentEntryDto,
@@ -69,59 +69,77 @@ export class TournamentEntriesService {
       throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
     }
 
-    const player = await this.findOrCreatePlayer(dto.name, dto.phone);
-    const category = await this.findOrCreateCategory(
-      tournament.id,
-      dto.category,
-      dto.feeAmount,
-    );
+    return runInTransaction(this.dataSource, async (manager) => {
+      const player = await this.findOrCreatePlayerWith(
+        manager,
+        dto.name,
+        dto.phone,
+      );
+      const category = await this.findOrCreateCategoryWith(
+        manager,
+        tournament.id,
+        dto.category,
+        dto.feeAmount,
+      );
 
-    const existing = await this.registrationRepo.findOne({
-      where: {
-        category_id: category.id,
-        player_id: player.id,
-        status: Not(RegistrationStatus.CANCELLED),
-      },
-      relations: { player: true, category: true },
+      const registrationRepo = repoOf(manager, Registration);
+      const categoryRepo = repoOf(manager, TournamentCategory);
+
+      const existing = await registrationRepo.findOne({
+        where: {
+          category_id: category.id,
+          player_id: player.id,
+          status: Not(RegistrationStatus.CANCELLED),
+        },
+        relations: { player: true, category: true },
+      });
+      if (existing) {
+        return this.mapRegistration(existing, dto);
+      }
+
+      const feeNum = dto.feeAmount ?? Number(category.entry_fee ?? 1200);
+      const saved = await registrationRepo.save(
+        registrationRepo.create({
+          tournament_id: tournament.id,
+          category_id: category.id,
+          player_id: player.id,
+          partner_name: dto.partnerName?.trim() || null,
+          partner_phone: dto.partnerPhone?.trim() || null,
+          status: this.toDbStatus(dto.status),
+          is_host_added: dto.sourceBadge !== 'PUBLIC',
+          total_amount: feeNum,
+        }),
+      );
+
+      if (category.filled_slots < category.max_slots) {
+        category.filled_slots += 1;
+        await categoryRepo.save(category);
+      }
+
+      saved.player = player;
+      saved.category = category;
+      return this.mapRegistration(saved, dto);
     });
-    if (existing) {
-      return this.mapRegistration(existing, dto);
-    }
-
-    const feeNum = dto.feeAmount ?? Number(category.entry_fee ?? 1200);
-    const saved = await this.registrationRepo.save(
-      this.registrationRepo.create({
-        tournament_id: tournament.id,
-        category_id: category.id,
-        player_id: player.id,
-        partner_name: dto.partnerName?.trim() || null,
-        partner_phone: dto.partnerPhone?.trim() || null,
-        status: this.toDbStatus(dto.status),
-        is_host_added: dto.sourceBadge !== 'PUBLIC',
-        total_amount: feeNum,
-      }),
-    );
-
-    if (category.filled_slots < category.max_slots) {
-      category.filled_slots += 1;
-      await this.categoryRepo.save(category);
-    }
-
-    saved.player = player;
-    saved.category = category;
-    return this.mapRegistration(saved, dto);
   }
 
+  /** Bulk import — one transaction for the whole batch (all-or-nothing). */
   async addBulkEntries(
     idOrSlug: string,
     items: CreateTournamentEntryDto[],
   ): Promise<MappedEntry[]> {
-    const results: MappedEntry[] = [];
-    for (const item of items) {
-      if (!item.name?.trim()) continue;
-      results.push(await this.addEntry(idOrSlug, item));
+    const tournament = await this.resolveTournament(idOrSlug);
+    if (!tournament) {
+      throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
     }
-    return results;
+
+    return runInTransaction(this.dataSource, async (manager) => {
+      const results: MappedEntry[] = [];
+      for (const item of items) {
+        if (!item.name?.trim()) continue;
+        results.push(await this.addEntryInTx(manager, tournament, item));
+      }
+      return results;
+    });
   }
 
   async updateEntry(
@@ -149,80 +167,172 @@ export class TournamentEntriesService {
     return this.mapRegistration(saved);
   }
 
-  async removeEntry(idOrSlug: string, entryId: string) {
+  /** Cancel registration + decrement filled_slots atomically. */
+  async removeEntry(
+    idOrSlug: string,
+    entryId: string,
+  ): Promise<EntryDeleteResult> {
     const tournament = await this.resolveTournament(idOrSlug);
     if (!tournament) {
       throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
     }
-    const existing = await this.registrationRepo.findOne({
-      where: { id: entryId, tournament_id: tournament.id },
-      relations: { category: true },
+
+    return runInTransaction(this.dataSource, async (manager) => {
+      const registrationRepo = repoOf(manager, Registration);
+      const categoryRepo = repoOf(manager, TournamentCategory);
+
+      const existing = await registrationRepo.findOne({
+        where: { id: entryId, tournament_id: tournament.id },
+        relations: { category: true },
+      });
+      if (!existing) {
+        throw new NotFoundException(`Entry "${entryId}" not found`);
+      }
+
+      existing.status = RegistrationStatus.CANCELLED;
+      await registrationRepo.save(existing);
+
+      if (existing.category && existing.category.filled_slots > 0) {
+        existing.category.filled_slots -= 1;
+        await categoryRepo.save(existing.category);
+      }
+
+      return { id: existing.id, deleted: true as const };
     });
-    if (!existing) {
-      throw new NotFoundException(`Entry "${entryId}" not found`);
-    }
-
-    existing.status = RegistrationStatus.CANCELLED;
-    await this.registrationRepo.save(existing);
-
-    if (existing.category && existing.category.filled_slots > 0) {
-      existing.category.filled_slots -= 1;
-      await this.categoryRepo.save(existing.category);
-    }
-
-    return { id: existing.id, deleted: true };
   }
 
-  async resetEntries(idOrSlug: string) {
+  /** Cancel all open entries and zero slot counters atomically. */
+  async resetEntries(idOrSlug: string): Promise<EntryResetResult> {
     const tournament = await this.resolveTournament(idOrSlug);
     if (!tournament) return { reset: true, count: 0 };
 
-    await this.registrationRepo.update(
-      { tournament_id: tournament.id, status: Not(RegistrationStatus.CANCELLED) },
-      { status: RegistrationStatus.CANCELLED },
+    return runInTransaction(this.dataSource, async (manager) => {
+      const registrationRepo = repoOf(manager, Registration);
+      const categoryRepo = repoOf(manager, TournamentCategory);
+
+      await registrationRepo.update(
+        {
+          tournament_id: tournament.id,
+          status: Not(RegistrationStatus.CANCELLED),
+        },
+        { status: RegistrationStatus.CANCELLED },
+      );
+      await categoryRepo.update(
+        { tournament_id: tournament.id },
+        { filled_slots: 0 },
+      );
+      return { reset: true as const, tournamentId: tournament.id };
+    });
+  }
+
+  private async addEntryInTx(
+    manager: EntityManager,
+    tournament: Tournament,
+    dto: CreateTournamentEntryDto,
+  ): Promise<MappedEntry> {
+    const player = await this.findOrCreatePlayerWith(
+      manager,
+      dto.name,
+      dto.phone,
     );
-    await this.categoryRepo.update(
-      { tournament_id: tournament.id },
-      { filled_slots: 0 },
+    const category = await this.findOrCreateCategoryWith(
+      manager,
+      tournament.id,
+      dto.category,
+      dto.feeAmount,
     );
-    return { reset: true, tournamentId: tournament.id };
+
+    const registrationRepo = repoOf(manager, Registration);
+    const categoryRepo = repoOf(manager, TournamentCategory);
+
+    const existing = await registrationRepo.findOne({
+      where: {
+        category_id: category.id,
+        player_id: player.id,
+        status: Not(RegistrationStatus.CANCELLED),
+      },
+      relations: { player: true, category: true },
+    });
+    if (existing) {
+      return this.mapRegistration(existing, dto);
+    }
+
+    const feeNum = dto.feeAmount ?? Number(category.entry_fee ?? 1200);
+    const saved = await registrationRepo.save(
+      registrationRepo.create({
+        tournament_id: tournament.id,
+        category_id: category.id,
+        player_id: player.id,
+        partner_name: dto.partnerName?.trim() || null,
+        partner_phone: dto.partnerPhone?.trim() || null,
+        status: this.toDbStatus(dto.status),
+        is_host_added: dto.sourceBadge !== 'PUBLIC',
+        total_amount: feeNum,
+      }),
+    );
+
+    if (category.filled_slots < category.max_slots) {
+      category.filled_slots += 1;
+      await categoryRepo.save(category);
+    }
+
+    saved.player = player;
+    saved.category = category;
+    return this.mapRegistration(saved, dto);
   }
 
   private async resolveTournament(idOrSlug: string) {
     if (UUID_RE.test(idOrSlug)) {
       return this.tournamentRepo.findOne({ where: { id: idOrSlug } });
     }
-    const bySlug = await this.tournamentRepo.findOne({ where: { slug: idOrSlug } });
+    const bySlug = await this.tournamentRepo.findOne({
+      where: { slug: idOrSlug },
+    });
     if (bySlug) return bySlug;
-    // Fallback for default demo route /host/tournaments/tour-1/entries
     if (idOrSlug === 'tour-1') {
-      return this.tournamentRepo.findOne({ where: {}, order: { created_at: 'DESC' } });
+      return this.tournamentRepo.findOne({
+        where: {},
+        order: { created_at: 'DESC' },
+      });
     }
     return null;
   }
 
-  private async findOrCreatePlayer(name: string, rawPhone?: string) {
-    const cleanPhone = rawPhone?.trim() || `+91 98${Math.floor(10000000 + Math.random() * 89999999)}`;
-    const existing = await this.userRepo.findOne({ where: { phone: cleanPhone } });
+  private async findOrCreatePlayerWith(
+    manager: EntityManager,
+    name: string,
+    rawPhone?: string,
+  ): Promise<User> {
+    const userRepo = repoOf(manager, User);
+    const cleanPhone =
+      rawPhone?.trim() ||
+      `+91 98${Math.floor(10000000 + Math.random() * 89999999)}`;
+    const existing = await userRepo.findOne({ where: { phone: cleanPhone } });
     if (existing) return existing;
-    return this.userRepo.save(
-      this.userRepo.create({ name: name.trim(), phone: cleanPhone, roles: ['PLAYER'] }),
+    return userRepo.save(
+      userRepo.create({
+        name: name.trim(),
+        phone: cleanPhone,
+        roles: ['PLAYER'],
+      }),
     );
   }
 
-  private async findOrCreateCategory(
+  private async findOrCreateCategoryWith(
+    manager: EntityManager,
     tournamentId: string,
     rawName: string,
     feeAmount?: number,
-  ) {
+  ): Promise<TournamentCategory> {
+    const categoryRepo = repoOf(manager, TournamentCategory);
     const name = rawName.trim() || "Men's Doubles";
-    const found = await this.categoryRepo.findOne({
+    const found = await categoryRepo.findOne({
       where: { tournament_id: tournamentId, name },
     });
     if (found) return found;
     const isDoubles = name.toLowerCase().includes('doubles');
-    return this.categoryRepo.save(
-      this.categoryRepo.create({
+    return categoryRepo.save(
+      categoryRepo.create({
         tournament_id: tournamentId,
         name,
         category_type: isDoubles ? 'DOUBLES' : 'SINGLES',
@@ -234,7 +344,9 @@ export class TournamentEntriesService {
     );
   }
 
-  private toDbStatus(s?: 'CONFIRMED' | 'PENDING_PAYMENT' | 'WAITLIST') {
+  private toDbStatus(
+    s?: EntryStatus,
+  ): RegistrationStatus {
     if (s === 'PENDING_PAYMENT') return RegistrationStatus.PENDING;
     if (s === 'WAITLIST') return RegistrationStatus.WAITLISTED;
     return RegistrationStatus.CONFIRMED;
@@ -244,16 +356,16 @@ export class TournamentEntriesService {
     r: Registration,
     hint?: CreateTournamentEntryDto,
   ): MappedEntry {
-    const status =
+    const status: EntryStatus =
       r.status === RegistrationStatus.WAITLISTED
         ? 'WAITLIST'
         : r.status === RegistrationStatus.PENDING ||
-          r.status === RegistrationStatus.PARTIALLY_PAID ||
-          r.status === RegistrationStatus.AWAITING_PARTNER
-        ? 'PENDING_PAYMENT'
-        : 'CONFIRMED';
+            r.status === RegistrationStatus.PARTIALLY_PAID ||
+            r.status === RegistrationStatus.AWAITING_PARTNER
+          ? 'PENDING_PAYMENT'
+          : 'CONFIRMED';
 
-    const sourceBadge =
+    const sourceBadge: EntrySourceBadge =
       hint?.sourceBadge ?? (r.is_host_added ? 'HOST_MANUAL' : 'PUBLIC');
 
     return {
@@ -267,15 +379,13 @@ export class TournamentEntriesService {
         sourceBadge === 'EXCEL_IMPORT'
           ? ['Bulk Import']
           : sourceBadge === 'AI_OCR'
-          ? ['AI Scanned']
-          : r.is_host_added
-          ? ['Direct Host Pass']
-          : ['Verified Player'],
+            ? ['AI Scanned']
+            : r.is_host_added
+              ? ['Direct Host Pass']
+              : ['Verified Player'],
       status,
       fee: `₹${Number(r.total_amount ?? 1200).toLocaleString('en-IN')}`,
-      method:
-        hint?.method ??
-        (r.is_host_added ? 'Cash (Manual)' : 'Online UPI'),
+      method: hint?.method ?? (r.is_host_added ? 'Cash (Manual)' : 'Online UPI'),
       sourceBadge,
     };
   }
