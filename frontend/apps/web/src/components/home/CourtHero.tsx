@@ -5,6 +5,7 @@ import Link from "next/link";
 
 const MARQUEE_ITEMS = [
   "LIVE COURT SCORING",
+  "THE LOCKER ROOM — COMMUNITY YOU EARN",
   "ENTRY FEES HELD UNTIL YOUR EVENT ENDS",
   "CITY CIRCUIT RANKINGS",
   "ONE-TAP BRACKETS FOR HOSTS",
@@ -33,7 +34,7 @@ export function CourtHero() {
   return (
     <section
       aria-labelledby="hero-heading"
-      className="relative w-full lg:min-h-[580px] lg:h-[min(calc(100svh-64px),calc(56.25vw+52px))] flex flex-col justify-between bg-[#050B14] text-white overflow-hidden"
+      className="relative w-full lg:min-h-[680px] xl:min-h-[760px] lg:h-[min(calc(100svh-56px),calc(64vw+60px))] flex flex-col justify-between bg-[#050B14] text-white overflow-hidden"
     >
       {/* =================================================================== */}
       {/* MOBILE & TABLET (< lg): Fluid 4:5 Stage — Zero Cropping, Smooth Scale */}
@@ -107,11 +108,11 @@ export function CourtHero() {
           fetchPriority="high"
           style={{
             WebkitMaskImage:
-              "linear-gradient(to right, transparent 0%, black 28%, black 100%)",
+              "linear-gradient(to right, transparent 0%, black 22%, black 100%)",
             maskImage:
-              "linear-gradient(to right, transparent 0%, black 28%, black 100%)",
+              "linear-gradient(to right, transparent 0%, black 22%, black 100%)",
           }}
-          className="absolute inset-0 h-full w-full object-cover object-[78%_center] select-none pointer-events-none"
+          className="absolute inset-0 h-full w-full object-cover object-[72%_center] scale-[1.06] select-none pointer-events-none"
         />
 
         <div

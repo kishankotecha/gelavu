@@ -54,6 +54,7 @@ export function Navbar() {
   const navTabs = [
     { label: "How it Works", href: pathname === "/" ? "#how" : "/#how" },
     { label: "Tournaments", href: "/tournaments" },
+    { label: "Locker Room", href: "/locker-room" },
     { label: "Rankings", href: "/leaderboard" },
     { label: "For hosts", href: "/for-hosts" },
   ];
@@ -61,6 +62,7 @@ export function Navbar() {
   const isTabActive = useCallback(
     (href: string) => {
       if (href === "/tournaments") return pathname.startsWith("/tournaments");
+      if (href === "/locker-room") return pathname.startsWith("/locker-room");
       if (href === "/leaderboard") return pathname.startsWith("/leaderboard");
       if (href === "/for-hosts") return pathname.startsWith("/for-hosts") || pathname.startsWith("/host");
       return false;
@@ -70,8 +72,9 @@ export function Navbar() {
 
   const getRouteIndex = useCallback((path: string) => {
     if (path.startsWith("/tournaments")) return 1;
-    if (path.startsWith("/leaderboard")) return 2;
-    if (path.startsWith("/for-hosts") || path.startsWith("/host")) return 3;
+    if (path.startsWith("/locker-room")) return 2;
+    if (path.startsWith("/leaderboard")) return 3;
+    if (path.startsWith("/for-hosts") || path.startsWith("/host")) return 4;
     if (typeof window !== "undefined") {
       if (window.location.hash.includes("how")) return 0;
     }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ShieldCheck,
   Check,
@@ -15,6 +15,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
+import { RespectTapSheet } from "@/features/locker-room/RespectTapSheet";
 
 export type PlayoSkillTier = "Beginner" | "Amateur" | "Intermediate" | "Advanced" | "Professional";
 
@@ -142,7 +143,12 @@ export function PlayoPostMatchRatingModal({
   ];
 
   const [activePlayerIndex, setActivePlayerIndex] = useState(0);
+  const [respectOpen, setRespectOpen] = useState(false);
   const activePlayer = allPlayers[activePlayerIndex] || allPlayers[0];
+
+  useEffect(() => {
+    if (isOpen) setRespectOpen(false);
+  }, [isOpen, matchId]);
 
   // Map of player reviews by playerId
   const [reviews, setReviews] = useState<Record<string, PlayoPlayerReview>>(() => {
@@ -202,10 +208,20 @@ export function PlayoPostMatchRatingModal({
       `Submitted Playo peer reviews for ${reviewList.length} players! Ratings calibrated.`,
       "success"
     );
+    // Keep parent match selected until Respect closes (don't unmount yet)
+    setRespectOpen(true);
+  };
+
+  const handleRespectClose = () => {
+    setRespectOpen(false);
     onClose();
   };
 
+  const respectPlayers = allPlayers.map((p) => ({ id: p.id, name: p.name }));
+
   return (
+    <>
+    {isOpen && !respectOpen ? (
     <div data-match-id={matchId} className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200 text-[#1E293B]">
       <div className="relative w-full max-w-4xl max-h-[92vh] rounded-3xl border border-[#D5D9CE] bg-white shadow-2xl flex flex-col overflow-hidden">
         {/* Header */}
@@ -598,11 +614,21 @@ export function PlayoPostMatchRatingModal({
               className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-navy hover:bg-[#16392B] text-white text-xs font-black uppercase tracking-wider transition-all shadow-sm cursor-pointer"
             >
               <Check className="w-4 h-4" />
-              <span>Submit Playo Peer Reviews</span>
+              <span>Submit · then Respect</span>
             </button>
           </div>
         </div>
       </div>
     </div>
+    ) : null}
+
+    <RespectTapSheet
+      isOpen={respectOpen}
+      onClose={handleRespectClose}
+      matchId={matchId}
+      matchTitle={matchTitle}
+      players={respectPlayers}
+    />
+    </>
   );
 }
