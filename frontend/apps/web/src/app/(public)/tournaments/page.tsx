@@ -1,6 +1,5 @@
 import React from "react";
 import type { Metadata } from "next";
-import { getTournamentCards } from "@/data/tournaments";
 import { TournamentsCatalog } from "@/features/tournaments/TournamentsCatalog";
 import { siteConfig } from "@/config/site";
 
@@ -49,7 +48,7 @@ export const metadata: Metadata = {
 };
 
 export default async function TournamentsPage() {
-  const allCards = await getTournamentCards();
+  const allCards: Awaited<ReturnType<typeof import("@/data/tournaments").getTournamentCards>> = [];
 
   // Structured Data (JSON-LD) for ItemList of SportsEvents + FAQPage for Google Rich Snippets
   const jsonLd = {

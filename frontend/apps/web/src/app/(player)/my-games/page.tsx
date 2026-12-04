@@ -3,6 +3,7 @@ import Link from "next/link";
 import { MOCK_REGISTRATIONS } from "@/data/mock-data";
 import { formatMoney, formatDate } from "@/utils/formatters";
 import { Button } from "@/components/ui/button";
+import { LiveCourtAlertsBanner } from "@/components/player/LiveCourtAlertsBanner";
 import { Gamepad2, Sparkles, ArrowRight } from "lucide-react";
 
 export default async function MyGamesPage() {
@@ -26,6 +27,8 @@ export default async function MyGamesPage() {
           </Button>
         </Link>
       </div>
+
+      <LiveCourtAlertsBanner />
 
       <div className="space-y-4">
         {registrations.map((reg) => (

@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   Trophy,
@@ -14,16 +14,28 @@ import {
   ShieldCheck,
   Menu,
   X,
+  LogOut,
 } from "lucide-react";
 import { GelavuLogo } from "@/components/common/GelavuLogo";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/components/ui/toast";
 
 export function HostSidebar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const { user, logout } = useAuth();
+  const { showToast } = useToast();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const handleLogout = () => {
+    logout();
+    showToast("Logged out successfully", "info");
+    router.push("/login");
+  };
 
   const navItems = [
     { title: "Dashboard", href: "/host", icon: LayoutDashboard },
-    { title: "Tournaments", href: "/host/tournaments/new", icon: Trophy },
+    { title: "Tournaments", href: "/host/tournaments", icon: Trophy },
     { title: "Players", href: "/host/tournaments/tour-1/entries", icon: Users },
     { title: "Fixtures & draws", href: "/host/tournaments/tour-1/fixtures", icon: GitBranch },
     { title: "Courts & umpires", href: "/host/tournaments/tour-1/schedule", icon: Calendar },
@@ -41,7 +53,7 @@ export function HostSidebar() {
         if (item.title === "Dashboard") {
           isActive = pathname === "/host";
         } else if (item.title === "Tournaments") {
-          isActive = pathname.includes("/tournaments/new") || pathname === "/host/tournaments";
+          isActive = pathname === "/host/tournaments" || pathname === "/host/tournaments/new";
         } else if (item.title === "Players") {
           isActive = pathname.includes("/entries");
         } else if (item.title === "Fixtures & draws") {
@@ -61,20 +73,20 @@ export function HostSidebar() {
             onClick={onItemClick}
             className={`group flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all ${
               isActive
-                ? "bg-coral text-navy font-semibold shadow-sm shadow-coral/20"
-                : "text-slate-400 hover:bg-white/5 hover:text-slate-100"
+                ? "bg-[#10B981]/15 text-[#34D399] border border-[#10B981]/30 font-semibold"
+                : "text-slate-400 hover:bg-white/[0.05] hover:text-slate-100 border border-transparent"
             }`}
           >
             <div className="flex items-center gap-3">
               <Icon
                 className={`w-4 h-4 ${
-                  isActive ? "text-slate-950" : "text-slate-400 group-hover:text-slate-200"
+                  isActive ? "text-[#34D399]" : "text-slate-400 group-hover:text-slate-200"
                 }`}
               />
               <span>{item.title}</span>
             </div>
 
-            {isActive && <span className="w-1.5 h-1.5 rounded-full bg-slate-950" />}
+            {isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#34D399]" />}
           </Link>
         );
       })}
@@ -84,13 +96,15 @@ export function HostSidebar() {
   const renderFooter = () => (
     <div className="space-y-3 pt-6 border-t border-slate-800/80">
       {/* Verified Host Card */}
-      <div className="rounded-xl bg-slate-900/90 border border-slate-800 p-3.5 space-y-1">
+      <div className="rounded-xl bg-white/[0.04] border border-white/[0.08] p-3.5 space-y-1">
         <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
           Verified host
         </span>
-        <span className="text-xs font-bold text-white block">Apex Badminton Academy</span>
-        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-coral pt-0.5">
-          <ShieldCheck className="w-3.5 h-3.5 text-coral shrink-0" />
+        <span className="text-xs font-bold text-white block">
+          {user?.organizationName || user?.name || "Apex Badminton Academy"}
+        </span>
+        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#34D399] pt-0.5">
+          <ShieldCheck className="w-3.5 h-3.5 text-[#34D399] shrink-0" />
           <span>UPI escrow active</span>
         </div>
       </div>
@@ -103,6 +117,24 @@ export function HostSidebar() {
         <span>Switch to Player</span>
         <ArrowLeftRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-white transition-colors" />
       </Link>
+
+      {/* Switch Account / Log out */}
+      <div className="grid grid-cols-2 gap-2">
+        <Link
+          href="/login"
+          className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-800 bg-slate-900/40 hover:bg-slate-800 text-[11px] font-semibold text-slate-300 hover:text-white transition-all"
+        >
+          <span>Switch user</span>
+        </Link>
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-[11px] font-bold text-rose-300 hover:text-rose-200 transition-all cursor-pointer"
+        >
+          <LogOut className="w-3.5 h-3.5" />
+          <span>Log out</span>
+        </button>
+      </div>
     </div>
   );
 
@@ -179,7 +211,7 @@ export function HostSidebar() {
       {/* ============================================================ */}
       {/* 3. DESKTOP PERMANENT SIDEBAR (Visible on md and up)           */}
       {/* ============================================================ */}
-      <aside className="hidden md:flex flex-col justify-between w-60 lg:w-64 bg-navy text-white shrink-0 min-h-screen p-5 lg:p-6 border-r border-slate-800/80 select-none">
+      <aside className="hidden md:flex flex-col justify-between w-60 lg:w-64 bg-[#0F1722] text-white shrink-0 h-screen sticky top-0 overflow-y-auto p-5 lg:p-6 border-r border-white/[0.08] select-none">
         <div className="space-y-7">
           <div className="flex items-center justify-between px-1">
             <GelavuLogo variant="dark" badge="HOST" href="/host" />

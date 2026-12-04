@@ -1,0 +1,231 @@
+"use client";
+
+import React from "react";
+import { Calendar, Clock } from "lucide-react";
+import { CustomDropdown } from "@/components/ui/CustomDropdown";
+import { TIER_OPTIONS } from "./constants";
+
+interface StepDetailsProps {
+  title: string;
+  setTitle: (v: string) => void;
+  hostName: string;
+  setHostName: (v: string) => void;
+  tier: string;
+  setTier: (v: string) => void;
+  customTier: string;
+  setCustomTier: (v: string) => void;
+  extraTiers: string[];
+  setExtraTiers: React.Dispatch<React.SetStateAction<string[]>>;
+  isMultiDay: boolean;
+  setIsMultiDay: (v: boolean) => void;
+  startDate: string;
+  setStartDate: (v: string) => void;
+  endDate: string;
+  setEndDate: (v: string) => void;
+  registrationDeadline: string;
+  setRegistrationDeadline: (v: string) => void;
+  playerCheckIn: string;
+  setPlayerCheckIn: (v: string) => void;
+  firstMatch: string;
+  setFirstMatch: (v: string) => void;
+}
+
+export function StepDetails(props: StepDetailsProps) {
+  const {
+    title, setTitle, hostName, setHostName, tier, setTier, customTier, setCustomTier,
+    extraTiers, setExtraTiers, isMultiDay, setIsMultiDay, startDate, setStartDate,
+    endDate, setEndDate, registrationDeadline, setRegistrationDeadline,
+    playerCheckIn, setPlayerCheckIn, firstMatch, setFirstMatch,
+  } = props;
+
+  const commitCustomTier = () => {
+    const trimmed = customTier.trim();
+    if (!trimmed) return;
+    if (!extraTiers.includes(trimmed)) setExtraTiers((prev) => [...prev, trimmed]);
+    setTier(trimmed);
+    setCustomTier("");
+  };
+
+  return (
+    <div className="space-y-5 animate-[fade-up_0.25s_ease-out]">
+      <section className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs space-y-4">
+        <div className="flex items-center gap-3">
+          <div className="w-7 h-7 rounded-lg bg-slate-950 text-white font-bold text-xs flex items-center justify-center shrink-0">
+            1
+          </div>
+          <div>
+            <h2 className="text-sm font-bold text-slate-900 leading-tight">Tournament Information</h2>
+            <p className="text-[11px] text-slate-400">Title, organiser and circuit tier</p>
+          </div>
+        </div>
+
+        <div className="space-y-3.5 pt-1">
+          <div>
+            <label className="text-[10px] font-black uppercase tracking-wider text-slate-500 block mb-1">
+              TITLE *
+            </label>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g. Bengaluru City Badminton Grand Slam 2026"
+              required
+              className="w-full h-10 px-3.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:border-coral/30 focus:ring-1 focus:ring-coral/40 focus:outline-none transition-colors"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label className="text-[10px] font-black uppercase tracking-wider text-slate-500 block mb-1">
+                ORGANISER *
+              </label>
+              <input
+                type="text"
+                value={hostName}
+                onChange={(e) => setHostName(e.target.value)}
+                placeholder="Apex Badminton Academy"
+                required
+                className="w-full h-10 px-3.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:border-coral/30 focus:ring-1 focus:ring-coral/40 focus:outline-none transition-colors"
+              />
+            </div>
+
+            <div>
+              <label className="text-[10px] font-black uppercase tracking-wider text-slate-500 block mb-1">
+                COMPETITIVE TIER *
+              </label>
+              <CustomDropdown
+                value={tier}
+                onChange={(val) => setTier(val)}
+                options={[
+                  ...TIER_OPTIONS,
+                  ...extraTiers.map((t) => ({ value: t, label: t, badge: "Custom" })),
+                  { value: "Custom", label: "+ Add custom tier", badge: "New" },
+                ]}
+              />
+              {tier === "Custom" && (
+                <div className="mt-2.5 flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={customTier}
+                    onChange={(e) => setCustomTier(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        commitCustomTier();
+                      }
+                    }}
+                    placeholder="e.g. Advance+, Women's Open, B-Grade"
+                    className="flex-1 h-10 px-3.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:border-coral focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={!customTier.trim()}
+                    onClick={commitCustomTier}
+                    className="h-10 px-4 rounded-xl bg-navy hover:bg-slate-800 text-white text-xs font-bold disabled:opacity-40 cursor-pointer shrink-0"
+                  >
+                    Add
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-7 h-7 rounded-lg bg-slate-950 text-white font-bold text-xs flex items-center justify-center shrink-0">
+              2
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-slate-900 leading-tight">Dates &amp; schedule</h2>
+              <p className="text-[11px] text-slate-400">Event days, check-in and registration cut-off</p>
+            </div>
+          </div>
+
+          <div className="inline-flex items-center bg-slate-100 p-0.5 rounded-full border border-slate-200/80 shrink-0 self-start sm:self-auto">
+            {[
+              { label: "Single day", value: false },
+              { label: "Multi-day", value: true },
+            ].map((opt) => (
+              <button
+                key={opt.label}
+                type="button"
+                onClick={() => setIsMultiDay(opt.value)}
+                className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                  isMultiDay === opt.value
+                    ? "bg-slate-950 text-white shadow-xs"
+                    : "text-slate-500 hover:text-slate-800"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-3.5 pt-1">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <DateField
+              label="START DATE"
+              value={startDate === "2026-12-12" ? "12 Dec 2026" : startDate}
+              onChange={setStartDate}
+              icon={<Calendar className="w-3.5 h-3.5 text-slate-400" />}
+            />
+            <DateField
+              label="FINALS DATE"
+              value={endDate === "2026-12-13" ? "13 Dec 2026" : endDate}
+              onChange={setEndDate}
+              disabled={!isMultiDay}
+              icon={<Calendar className="w-3.5 h-3.5 text-slate-400" />}
+            />
+            <DateField
+              label="REGISTRATION CLOSES"
+              value={registrationDeadline}
+              onChange={setRegistrationDeadline}
+              icon={<Clock className="w-3.5 h-3.5 text-slate-400" />}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <DateField label="PLAYER CHECK-IN" value={playerCheckIn} onChange={setPlayerCheckIn} />
+            <DateField label="FIRST MATCH" value={firstMatch} onChange={setFirstMatch} />
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function DateField({
+  label,
+  value,
+  onChange,
+  disabled,
+  icon,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  disabled?: boolean;
+  icon?: React.ReactNode;
+}) {
+  return (
+    <div>
+      <label className="text-[10px] font-black uppercase tracking-wider text-slate-500 block mb-1">
+        {label}
+      </label>
+      <div className="relative">
+        <input
+          type="text"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          disabled={disabled}
+          className={`w-full h-10 px-3.5 ${icon ? "pr-8" : ""} rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 focus:border-coral/30 focus:outline-none disabled:bg-slate-50 disabled:text-slate-400`}
+        />
+        {icon && <span className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">{icon}</span>}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,285 @@
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { randomBytes } from 'crypto';
+import { IsNull, Repository } from 'typeorm';
+import { Court } from '../../database/entities/court.entity';
+import { CourtAccessToken } from '../../database/entities/court-access-token.entity';
+import { Fixture } from '../../database/entities/fixture.entity';
+import { Tournament } from '../../database/entities/tournament.entity';
+import { GeneratedMatch } from './tournament-fixtures.helpers';
+import { UUID_RE } from './tournaments.helpers';
+
+@Injectable()
+export class TournamentCourtsService {
+  constructor(
+    @InjectRepository(Tournament)
+    private readonly tournamentRepo: Repository<Tournament>,
+    @InjectRepository(Court)
+    private readonly courtRepo: Repository<Court>,
+    @InjectRepository(CourtAccessToken)
+    private readonly tokenRepo: Repository<CourtAccessToken>,
+    @InjectRepository(Fixture)
+    private readonly fixtureRepo: Repository<Fixture>,
+  ) {}
+
+  async listCourts(idOrSlug: string) {
+    const tournament = await this.resolveTournament(idOrSlug);
+    if (!tournament) return { tournamentTitle: 'Tournament', courts: [] };
+
+    let courts = await this.courtRepo.find({
+      where: { tournament_id: tournament.id, is_active: true },
+      order: { court_number: 'ASC' },
+    });
+
+    // Auto-provision Courts 1-4 on first visit if none exist yet
+    if (courts.length === 0) {
+      for (let i = 1; i <= 4; i++) {
+        const c = await this.courtRepo.save(
+          this.courtRepo.create({
+            tournament_id: tournament.id,
+            court_number: `Court ${i}`,
+            surface_type: 'BWF Synthetic',
+            status: 'IDLE',
+          }),
+        );
+        await this.issueFreshToken(c.id);
+        courts.push(c);
+      }
+    }
+
+    const fixtures = await this.fixtureRepo
+      .createQueryBuilder('f')
+      .innerJoin('f.category', 'c')
+      .where('c.tournament_id = :tid', { tid: tournament.id })
+      .getMany();
+
+    const allMatches: Array<GeneratedMatch & { categoryName?: string }> = [];
+    for (const f of fixtures) {
+      const list: GeneratedMatch[] = Array.isArray(f.bracket_data?.matches)
+        ? f.bracket_data.matches
+        : [];
+      for (const m of list) allMatches.push(m);
+    }
+
+    const enriched = await Promise.all(
+      courts.map(async (court) => {
+        let token = await this.tokenRepo.findOne({
+          where: { court_id: court.id },
+          order: { created_at: 'DESC' },
+        });
+        if (!token) token = await this.issueFreshToken(court.id);
+
+        const courtMatches = allMatches.filter(
+          (m) => m.court?.toLowerCase() === court.court_number.toLowerCase(),
+        );
+        const liveMatch = courtMatches.find((m) => m.status === 'LIVE');
+        const isRevoked = Boolean(token.revoked_at);
+        const isExpired = token.expires_at.getTime() < Date.now();
+
+        return {
+          id: court.id,
+          courtNumber: court.court_number,
+          surfaceType: court.surface_type,
+          status: isRevoked
+            ? 'REVOKED'
+            : isExpired
+            ? 'EXPIRED'
+            : liveMatch
+            ? 'MATCH_LIVE'
+            : token.last_active_at
+            ? 'SCORER_ACTIVE'
+            : 'READY',
+          matchCount: courtMatches.length,
+          liveMatch: liveMatch
+            ? { id: liveMatch.id, team1: liveMatch.team1, team2: liveMatch.team2, score: liveMatch.score }
+            : null,
+          shortCode: token.short_code,
+          tokenHash: token.token_hash,
+          expiresAt: token.expires_at.toISOString(),
+          revokedAt: token.revoked_at ? token.revoked_at.toISOString() : null,
+        };
+      }),
+    );
+
+    return {
+      tournamentId: tournament.id,
+      tournamentTitle: tournament.title,
+      courts: enriched,
+    };
+  }
+
+  async addCourt(idOrSlug: string, courtNumber: string, surfaceType = 'BWF Synthetic') {
+    const tournament = await this.resolveTournament(idOrSlug);
+    if (!tournament) throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
+    const cleanName = courtNumber.trim();
+    if (!cleanName) throw new BadRequestException('Court name is required.');
+
+    const existing = await this.courtRepo.findOne({
+      where: { tournament_id: tournament.id, court_number: cleanName },
+    });
+    if (existing) {
+      throw new BadRequestException(`"${cleanName}" already exists in this tournament.`);
+    }
+
+    const court = await this.courtRepo.save(
+      this.courtRepo.create({
+        tournament_id: tournament.id,
+        court_number: cleanName,
+        surface_type: surfaceType.trim() || 'BWF Synthetic',
+        status: 'IDLE',
+      }),
+    );
+    const token = await this.issueFreshToken(court.id);
+    return {
+      id: court.id,
+      courtNumber: court.court_number,
+      surfaceType: court.surface_type,
+      status: 'READY',
+      matchCount: 0,
+      liveMatch: null,
+      shortCode: token.short_code,
+      tokenHash: token.token_hash,
+      expiresAt: token.expires_at.toISOString(),
+      revokedAt: null,
+    };
+  }
+
+  async renewCourtToken(idOrSlug: string, courtId: string) {
+    const court = await this.findCourtStrict(idOrSlug, courtId);
+    await this.tokenRepo.update(
+      { court_id: court.id, revoked_at: IsNull() },
+      { revoked_at: new Date() },
+    );
+    const token = await this.issueFreshToken(court.id);
+    return {
+      id: court.id,
+      shortCode: token.short_code,
+      tokenHash: token.token_hash,
+      expiresAt: token.expires_at.toISOString(),
+      revokedAt: null,
+      status: 'READY',
+    };
+  }
+
+  async revokeCourtToken(idOrSlug: string, courtId: string) {
+    const court = await this.findCourtStrict(idOrSlug, courtId);
+    const now = new Date();
+    await this.tokenRepo.update(
+      { court_id: court.id, revoked_at: IsNull() },
+      { revoked_at: now },
+    );
+    return {
+      id: court.id,
+      revokedAt: now.toISOString(),
+      status: 'REVOKED',
+    };
+  }
+
+  async verifyCourtCode(codeOrToken: string) {
+    const needle = codeOrToken.trim();
+    if (!needle) return null;
+
+    const token = await this.tokenRepo
+      .createQueryBuilder('t')
+      .leftJoinAndSelect('t.court', 'c')
+      .where('t.token_hash = :needle OR UPPER(t.short_code) = UPPER(:needle)', { needle })
+      .orderBy('t.created_at', 'DESC')
+      .getOne();
+
+    if (!token || !token.court) return null;
+
+    if (token.revoked_at) {
+      return {
+        valid: false,
+        expired: true,
+        reason: `Access for ${token.court.court_number} was revoked by the Host.`,
+      };
+    }
+    if (token.expires_at.getTime() < Date.now()) {
+      return {
+        valid: false,
+        expired: true,
+        reason: `Court QR for ${token.court.court_number} has expired. Ask the Host to renew.`,
+      };
+    }
+
+    // Find next active/upcoming match on this court
+    const fixtures = await this.fixtureRepo
+      .createQueryBuilder('f')
+      .innerJoinAndSelect('f.category', 'cat')
+      .where('cat.tournament_id = :tid', { tid: token.court.tournament_id })
+      .getMany();
+
+    for (const f of fixtures) {
+      const list: GeneratedMatch[] = Array.isArray(f.bracket_data?.matches)
+        ? f.bracket_data.matches
+        : [];
+      const nextMatch =
+        list.find(
+          (m) =>
+            m.court?.toLowerCase() === token.court.court_number.toLowerCase() &&
+            m.status !== 'COMPLETED' &&
+            !m.qrExpired,
+        ) ||
+        list.find((m) => m.status !== 'COMPLETED' && !m.qrExpired);
+
+      if (nextMatch) {
+        token.last_active_at = new Date();
+        await this.tokenRepo.save(token);
+        return {
+          valid: true,
+          expired: false,
+          tournamentId: token.court.tournament_id,
+          category: f.category?.name,
+          match: nextMatch,
+        };
+      }
+    }
+
+    return {
+      valid: false,
+      expired: false,
+      reason: `No upcoming matches scheduled on ${token.court.court_number} yet.`,
+    };
+  }
+
+  private async issueFreshToken(courtId: string) {
+    const code = `CRT-${randomBytes(2).toString('hex').toUpperCase()}`;
+    const hash = randomBytes(12).toString('hex');
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    return this.tokenRepo.save(
+      this.tokenRepo.create({
+        court_id: courtId,
+        short_code: code,
+        token_hash: hash,
+        expires_at: expiresAt,
+      }),
+    );
+  }
+
+  private async findCourtStrict(idOrSlug: string, courtId: string) {
+    const tournament = await this.resolveTournament(idOrSlug);
+    if (!tournament) throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
+    const court = await this.courtRepo.findOne({
+      where: { id: courtId, tournament_id: tournament.id },
+    });
+    if (!court) throw new NotFoundException(`Court "${courtId}" not found`);
+    return court;
+  }
+
+  private async resolveTournament(idOrSlug: string) {
+    if (UUID_RE.test(idOrSlug)) {
+      return this.tournamentRepo.findOne({ where: { id: idOrSlug } });
+    }
+    const bySlug = await this.tournamentRepo.findOne({ where: { slug: idOrSlug } });
+    if (bySlug) return bySlug;
+    if (idOrSlug === 'tour-1') {
+      return this.tournamentRepo.findOne({ where: {}, order: { created_at: 'DESC' } });
+    }
+    return null;
+  }
+}

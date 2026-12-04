@@ -84,16 +84,16 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     <ToastContext.Provider value={{ toast: addToast, showToast }}>
       {children}
 
-      {/* Floating Hot-Toaster Container (Top-Right / Mobile Responsive Floating Pill) */}
+      {/* Floating Red-Hot Toaster Container (Top-Right Corner) */}
       <div
-        className="fixed top-4 sm:top-5 right-4 sm:right-5 left-4 sm:left-auto z-[9999] flex flex-col space-y-2.5 sm:max-w-sm pointer-events-none select-none"
+        className="fixed top-4 right-4 z-[9999] flex flex-col space-y-2.5 w-[calc(100vw-2rem)] sm:w-96 pointer-events-none select-none"
         aria-live="polite"
       >
         {toasts.map((t) => (
           <div
             key={t.id}
             role="status"
-            className="pointer-events-auto bg-navy/95 text-white border border-slate-700/80 shadow-[0_12px_40px_rgba(0,0,0,0.45)] backdrop-blur-md rounded-2xl p-3.5 flex items-start gap-3 transition-all duration-300 animate-in slide-in-from-top-3 fade-in zoom-in-95"
+            className="pointer-events-auto bg-gradient-to-r from-[#2D0C12] via-[#1C121D] to-navy text-white border border-[#FF3B30]/45 border-l-4 border-l-[#FF3B30] shadow-[0_14px_40px_rgba(255,59,48,0.28)] backdrop-blur-md rounded-2xl p-3.5 flex items-start gap-3 transition-all duration-300 animate-in slide-in-from-right-4 fade-in zoom-in-95"
           >
             {/* Visual Icon Badge */}
             <div className="shrink-0 mt-0.5">

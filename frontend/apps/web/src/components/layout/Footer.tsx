@@ -369,9 +369,9 @@ export function Footer() {
             </Link>
             <div className="space-y-1 sm:space-y-2 pt-0.5 text-xs sm:text-[15px]">
               <div><Link href="/tournaments" className="text-white/80 hover:text-white transition-colors block py-0.5 font-medium">Find tournaments</Link></div>
+              <div><Link href="/locker-room" className="text-white/80 hover:text-white transition-colors block py-0.5 font-medium">The Locker Room</Link></div>
               <div><Link href="/leaderboard" className="text-white/80 hover:text-white transition-colors block py-0.5 font-medium">Rankings</Link></div>
               <div><Link href="/profile" className="text-white/80 hover:text-white transition-colors block py-0.5 font-medium">Player profiles</Link></div>
-              <div><Link href="/tournaments" className="text-white/80 hover:text-white transition-colors block py-0.5 font-medium">Live brackets</Link></div>
             </div>
           </div>
 

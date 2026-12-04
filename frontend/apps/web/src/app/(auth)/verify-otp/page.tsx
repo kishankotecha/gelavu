@@ -12,7 +12,9 @@ function VerifyOtpContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const phone = searchParams.get("phone") || "9876543210";
-  const initialMode = searchParams.get("mode") === "HOST" ? "HOST" : "PLAY";
+  const rawMode = searchParams.get("mode");
+  const initialMode: "PLAY" | "HOST" | "ADMIN" | "UMPIRE" =
+    rawMode === "HOST" || rawMode === "ADMIN" || rawMode === "UMPIRE" ? rawMode : "PLAY";
 
   const { login } = useAuth();
   const { showToast } = useToast();
@@ -50,20 +52,47 @@ function VerifyOtpContent() {
     setIsVerifying(true);
     setTimeout(() => {
       setIsVerifying(false);
+      const roleMap = {
+        PLAY: "PLAYER",
+        HOST: "HOST",
+        ADMIN: "ADMIN",
+        UMPIRE: "UMPIRE",
+      } as const;
+      const rolesMap = {
+        PLAY: ["PLAYER"],
+        HOST: ["PLAYER", "HOST"],
+        ADMIN: ["ADMIN", "HOST", "PLAYER"],
+        UMPIRE: ["UMPIRE", "PLAYER"],
+      } as const;
+      const namePrefix =
+        initialMode === "ADMIN"
+          ? "Owner"
+          : initialMode === "HOST"
+            ? "Host"
+            : initialMode === "UMPIRE"
+              ? "Umpire"
+              : "Player";
+
       login(
         {
           id: "p-me",
-          name: `Player ${phone.slice(-4)}`,
+          name: `${namePrefix} ${phone.slice(-4)}`,
           phone,
-          role: initialMode === "HOST" ? "HOST" : "PLAYER",
-          roles: initialMode === "HOST" ? ["PLAYER", "HOST"] : ["PLAYER"],
-          active_mode: initialMode,
+          role: roleMap[initialMode],
+          roles: [...rolesMap[initialMode]],
+          active_mode: initialMode === "HOST" || initialMode === "ADMIN" ? "HOST" : "PLAY",
           city: "Bengaluru",
         },
         "mock_jwt_token_123"
       );
       showToast("Mobile number verified!", "success");
-      router.push(`/onboarding?mode=${initialMode}`);
+      if (initialMode === "ADMIN") {
+        router.push("/admin");
+      } else if (initialMode === "UMPIRE") {
+        router.push("/umpire");
+      } else {
+        router.push(`/onboarding?mode=${initialMode}`);
+      }
     }, 450);
   };
 

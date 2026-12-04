@@ -140,7 +140,7 @@ export function HostPageShell({
   return (
     <div
       className={cn(
-        "p-5 sm:p-8 lg:p-10 max-w-7xl mx-auto space-y-6 sm:space-y-8 text-[#1E293B] antialiased",
+        "w-full px-5 sm:px-8 lg:px-10 py-6 sm:py-8 space-y-6 sm:space-y-7 text-[#0F172A] antialiased",
         className
       )}
     >
@@ -157,7 +157,7 @@ export function AdminPageShell({
   className?: string;
 }) {
   return (
-    <div className={cn("max-w-6xl mx-auto space-y-6 sm:space-y-8 antialiased", className)}>
+    <div className={cn("w-full space-y-6 sm:space-y-8 antialiased", className)}>
       {children}
     </div>
   );
