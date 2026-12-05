@@ -1,3 +1,4 @@
+
 import {
   Entity,
   PrimaryGeneratedColumn,
@@ -9,6 +10,7 @@ import {
   JoinColumn,
   Index,
 } from 'typeorm';
+
 import { PlayerProfile } from './player-profile.entity';
 import { HostProfile } from './host-profile.entity';
 import { City } from './city.entity';
@@ -23,17 +25,24 @@ export class User {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
+  // Contact phone number (not used for authentication)
   @Index({ unique: true, where: 'phone IS NOT NULL' })
   @Column({ type: 'varchar', length: 20, nullable: true })
   phone: string | null;
 
-  @Index({ unique: true, where: 'email IS NOT NULL' })
-  @Column({ type: 'varchar', length: 255, nullable: true })
-  email: string | null;
+  // Email + Password authentication
+  @Index({ unique: true })
+  @Column({ type: 'varchar', length: 255 })
+  email: string;
 
+  // Future Google authentication
   @Index({ unique: true, where: 'google_id IS NOT NULL' })
   @Column({ type: 'varchar', length: 255, nullable: true })
   google_id: string | null;
+
+  // Store hashed passwords only (bcrypt or Argon2)
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  password_hash: string | null;
 
   @Column({ type: 'varchar', length: 100 })
   name: string;
@@ -45,11 +54,13 @@ export class User {
   @Column({ type: 'uuid', nullable: true })
   city_id: string | null;
 
-  @ManyToOne(() => City, { onDelete: 'SET NULL', nullable: true })
+  @ManyToOne(() => City, {
+    onDelete: 'SET NULL',
+    nullable: true,
+  })
   @JoinColumn({ name: 'city_id' })
   city: City | null;
 
-  // Safe PostgreSQL array default expression
   @Column({
     type: 'text',
     array: true,
@@ -64,10 +75,11 @@ export class User {
   })
   active_mode: ActiveMode;
 
-  @Column({ type: 'timestamptz', nullable: true })
-  phone_verified_at: Date | null;
-
-  @Column({ type: 'varchar', length: 10, default: 'en' })
+  @Column({
+    type: 'varchar',
+    length: 10,
+    default: 'en',
+  })
   preferred_language: string;
 
   @Column({ type: 'jsonb', nullable: true })
@@ -82,9 +94,13 @@ export class User {
   @UpdateDateColumn({ type: 'timestamptz' })
   updated_at: Date;
 
-  @OneToOne(() => PlayerProfile, (profile) => profile.user, { cascade: true })
+  @OneToOne(() => PlayerProfile, (profile) => profile.user, {
+    cascade: true,
+  })
   player_profile: PlayerProfile;
 
-  @OneToOne(() => HostProfile, (profile) => profile.user, { cascade: true })
+  @OneToOne(() => HostProfile, (profile) => profile.user, {
+    cascade: true,
+  })
   host_profile: HostProfile;
 }
