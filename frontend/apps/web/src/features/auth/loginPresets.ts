@@ -45,6 +45,7 @@ export const PUBLIC_QUICK_USERS: {
     user: {
       id: "u-player-1",
       name: "Arjun Nair",
+      email: "arjun.nair@gmail.com",
       phone: "9876543210",
       role: "PLAYER",
       roles: ["PLAYER"],
@@ -59,6 +60,7 @@ export const PUBLIC_QUICK_USERS: {
     user: {
       id: "u-host-1",
       name: "Apex Badminton Academy",
+      email: "apex.academy@gmail.com",
       organizationName: "Apex Badminton Academy",
       phone: "9845012345",
       role: "HOST",
@@ -80,6 +82,7 @@ export const ADMIN_OWNER_PRESET: {
   user: {
     id: "u-admin-1",
     name: "Kishan (Product Owner)",
+    email: "kishan@gelavu.in",
     phone: "9900011122",
     role: "ADMIN",
     roles: ["ADMIN", "HOST", "PLAYER"],
