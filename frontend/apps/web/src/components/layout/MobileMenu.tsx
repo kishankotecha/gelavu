@@ -306,17 +306,14 @@ export function MobileMenu({ open, onClose, items, user, isActive, onJoin, onLog
               >
                 Get Started
               </button>
-              <button
-                type="button"
+              <Link
+                href="/login"
                 tabIndex={open ? 0 : -1}
-                onClick={() => {
-                  onClose();
-                  onJoin("login");
-                }}
-                className="h-10 w-full rounded-full border border-navy/12 bg-white/85 hover:bg-white hover:border-navy/25 active:scale-[0.98] text-xs font-bold text-navy transition-all duration-200 cursor-pointer"
+                onClick={onClose}
+                className="flex items-center justify-center h-10 w-full rounded-full border border-navy/12 bg-white/85 hover:bg-white hover:border-navy/25 active:scale-[0.98] text-xs font-bold text-navy transition-all duration-200 cursor-pointer"
               >
                 Log In
-              </button>
+              </Link>
             </div>
           ) : (
             <div className="flex items-center justify-between p-3 rounded-2xl bg-white/85 border border-navy/10 shadow-xs">

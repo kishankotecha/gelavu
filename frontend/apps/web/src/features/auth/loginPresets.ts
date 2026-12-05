@@ -1,53 +1,47 @@
 import React from "react";
-import { Users, BarChart3, Crown, QrCode } from "lucide-react";
+import { Trophy, Building2 } from "lucide-react";
 import { User } from "@/types";
 
-export type LoginRole = "player" | "host" | "admin" | "umpire";
+export type PublicLoginRole = "player" | "host";
+export type LoginRole = PublicLoginRole | "admin" | "umpire";
 
-export const ROLE_CARDS: {
-  id: LoginRole;
+export interface PublicRoleCard {
+  id: PublicLoginRole;
   title: string;
   subtitle: string;
-  mode: "PLAY" | "HOST" | "ADMIN" | "UMPIRE";
+  mode: "PLAY" | "HOST";
   icon: React.ElementType;
-}[] = [
+  badge: string;
+}
+
+export const PUBLIC_ROLE_CARDS: PublicRoleCard[] = [
   {
     id: "player",
     title: "Player",
-    subtitle: "Find events and build my rank",
+    subtitle: "Join tournaments, track rankings & live scores",
     mode: "PLAY",
-    icon: Users,
+    icon: Trophy,
+    badge: "Compete",
   },
   {
     id: "host",
     title: "Host",
-    subtitle: "Create and manage tournaments",
+    subtitle: "Create events, manage draws, courts & payouts",
     mode: "HOST",
-    icon: BarChart3,
-  },
-  {
-    id: "admin",
-    title: "Admin / Owner",
-    subtitle: "Review, approve & go live",
-    mode: "ADMIN",
-    icon: Crown,
-  },
-  {
-    id: "umpire",
-    title: "Umpire",
-    subtitle: "Live court scoring console",
-    mode: "UMPIRE",
-    icon: QrCode,
+    icon: Building2,
+    badge: "Organize",
   },
 ];
 
-export const QUICK_USERS: {
+export const PUBLIC_QUICK_USERS: {
+  id: PublicLoginRole;
   label: string;
   user: User;
   redirect: string;
 }[] = [
   {
-    label: "Player",
+    id: "player",
+    label: "Demo Player",
     user: {
       id: "u-player-1",
       name: "Arjun Nair",
@@ -60,7 +54,8 @@ export const QUICK_USERS: {
     redirect: "/tournaments",
   },
   {
-    label: "Host",
+    id: "host",
+    label: "Demo Host",
     user: {
       id: "u-host-1",
       name: "Apex Badminton Academy",
@@ -74,31 +69,23 @@ export const QUICK_USERS: {
     },
     redirect: "/host",
   },
-  {
-    label: "Admin / Owner",
-    user: {
-      id: "u-admin-1",
-      name: "Gelavu Owner",
-      phone: "9900011122",
-      role: "ADMIN",
-      roles: ["ADMIN", "HOST", "PLAYER"],
-      active_mode: "HOST",
-      city: "Bengaluru",
-      isKycVerified: true,
-    },
-    redirect: "/admin",
-  },
-  {
-    label: "Umpire",
-    user: {
-      id: "u-umpire-1",
-      name: "Court Official",
-      phone: "9740098765",
-      role: "UMPIRE",
-      roles: ["UMPIRE", "PLAYER"],
-      active_mode: "PLAY",
-      city: "Bengaluru",
-    },
-    redirect: "/umpire",
-  },
 ];
+
+export const ADMIN_OWNER_PRESET: {
+  label: string;
+  user: User;
+  redirect: string;
+} = {
+  label: "Product Owner",
+  user: {
+    id: "u-admin-1",
+    name: "Kishan (Product Owner)",
+    phone: "9900011122",
+    role: "ADMIN",
+    roles: ["ADMIN", "HOST", "PLAYER"],
+    active_mode: "HOST",
+    city: "Bengaluru",
+    isKycVerified: true,
+  },
+  redirect: "/admin",
+};

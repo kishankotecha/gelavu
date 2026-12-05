@@ -270,16 +270,12 @@ export function Navbar() {
               />
             ) : (
               <div className="flex items-center gap-4 pl-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setJoinMode("login");
-                    setJoinOpen(true);
-                  }}
+                <Link
+                  href="/login"
                   className="text-sm font-semibold text-white hover:text-coral transition-all duration-200 cursor-pointer py-1"
                 >
                   Log in
-                </button>
+                </Link>
 
                 {/* Rectangular Sunroom Apricot GET STARTED Button */}
                 <button
