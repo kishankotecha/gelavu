@@ -7,37 +7,79 @@ import {
   ArrowLeft,
   ArrowRight,
   Crown,
+  Eye,
+  EyeOff,
+  LayoutDashboard,
   Lock,
   LogOut,
+  Mail,
   ShieldCheck,
-  LayoutDashboard,
 } from "lucide-react";
 import { GelavuLogo } from "@/components/common/GelavuLogo";
 import { useToast } from "@/components/ui/toast";
 import { useAuth } from "@/hooks/useAuth";
 import { ADMIN_OWNER_PRESET } from "@/features/auth/loginPresets";
+import {
+  SocialAuthButtons,
+  SocialProvider,
+} from "@/features/auth/SocialAuthButtons";
 
 export default function AdminLoginPage() {
   const router = useRouter();
   const { showToast } = useToast();
   const { user, login, logout } = useAuth();
-  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [socialLoading, setSocialLoading] = useState<SocialProvider | null>(null);
+
+  const completeAdminLogin = (ownerEmail: string, providerLabel?: string) => {
+    login(
+      {
+        ...ADMIN_OWNER_PRESET.user,
+        email: ownerEmail,
+      },
+      `demo_token_admin_${providerLabel || "email"}`
+    );
+    showToast(
+      providerLabel
+        ? `Signed in with ${providerLabel} as Product Owner`
+        : "Signed in as Product Owner",
+      "success"
+    );
+    router.push(ADMIN_OWNER_PRESET.redirect);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanPhone = phone.trim().replace(/\D/g, "");
-    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
-      showToast("Please enter a valid 10-digit Indian mobile number", "error");
+    const trimmedEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      showToast("Please enter a valid admin email address", "error");
+      return;
+    }
+    if (password.length < 6) {
+      showToast("Password must be at least 6 characters", "error");
       return;
     }
 
     setIsLoading(true);
-    showToast(`Sending Product Owner OTP to +91 ${cleanPhone}...`, "info");
-
     setTimeout(() => {
       setIsLoading(false);
-      router.push(`/verify-otp?phone=${encodeURIComponent(cleanPhone)}&mode=ADMIN`);
+      completeAdminLogin(trimmedEmail);
+    }, 400);
+  };
+
+  const handleSocialSignIn = (provider: SocialProvider) => {
+    setSocialLoading(provider);
+    const providerLabel = provider === "google" ? "Google" : "Apple";
+    showToast(`Verifying Product Owner ${providerLabel} account...`, "info");
+
+    setTimeout(() => {
+      setSocialLoading(null);
+      const ownerEmail =
+        provider === "google" ? "kishan@gelavu.in" : "kishan@icloud.com";
+      completeAdminLogin(ownerEmail, providerLabel);
     }, 450);
   };
 
@@ -59,7 +101,7 @@ export default function AdminLoginPage() {
         className="pointer-events-none absolute -bottom-40 -right-24 h-80 w-80 rounded-full bg-rose-500/10 blur-3xl"
       />
 
-      <div className="relative w-full max-w-[440px]">
+      <div className="relative w-full max-w-[460px]">
         {/* Main Admin Portal Card */}
         <div className="rounded-3xl border border-white/12 bg-[#14212D] p-7 sm:p-9 shadow-[0_28px_80px_rgba(0,0,0,0.6)]">
           {/* Header Row */}
@@ -123,29 +165,24 @@ export default function AdminLoginPage() {
             </p>
           </div>
 
-          {/* Mobile OTP Form */}
-          <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Email & Password Form */}
+          <form onSubmit={handleSubmit} className="space-y-3.5">
             <div>
               <label
-                htmlFor="admin-login-phone"
+                htmlFor="admin-login-email"
                 className="block text-xs font-bold text-white/80 mb-1.5"
               >
-                Authorized mobile number
+                Admin email address
               </label>
-              <div className="flex items-center rounded-2xl border border-white/15 bg-[#0C151E] px-4 py-3 focus-within:border-coral focus-within:ring-2 focus-within:ring-coral/25 transition-all">
-                <span className="text-sm font-bold text-white/55 mr-3 pr-3 border-r border-white/15 select-none">
-                  +91
-                </span>
+              <div className="flex items-center rounded-2xl border border-white/15 bg-[#0C151E] px-3.5 py-2.5 focus-within:border-coral focus-within:ring-2 focus-within:ring-coral/25 transition-all">
+                <Mail className="w-4 h-4 text-white/45 mr-2.5 shrink-0" />
                 <input
-                  id="admin-login-phone"
-                  type="tel"
-                  inputMode="numeric"
-                  maxLength={10}
-                  placeholder="99000 11122"
-                  value={phone}
-                  onChange={(e) =>
-                    setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
-                  }
+                  id="admin-login-email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="kishan@gelavu.in"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   className="w-full bg-transparent text-sm font-semibold text-white placeholder:text-white/30 outline-none"
                   required
                   autoFocus
@@ -153,35 +190,93 @@ export default function AdminLoginPage() {
               </div>
             </div>
 
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label
+                  htmlFor="admin-login-password"
+                  className="block text-xs font-bold text-white/80"
+                >
+                  Password
+                </label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    showToast(
+                      "Owner password reset will be enabled once email backend is connected.",
+                      "info"
+                    )
+                  }
+                  className="text-[11px] font-bold text-coral hover:underline cursor-pointer"
+                >
+                  Forgot password?
+                </button>
+              </div>
+              <div className="flex items-center rounded-2xl border border-white/15 bg-[#0C151E] px-3.5 py-2.5 focus-within:border-coral focus-within:ring-2 focus-within:ring-coral/25 transition-all">
+                <Lock className="w-4 h-4 text-white/45 mr-2.5 shrink-0" />
+                <input
+                  id="admin-login-password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  placeholder="Enter owner password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full bg-transparent text-sm font-semibold text-white placeholder:text-white/30 outline-none"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="ml-2 text-white/45 hover:text-white transition-colors cursor-pointer"
+                >
+                  {showPassword ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
+            </div>
+
             <button
               type="submit"
-              disabled={isLoading}
-              className="w-full rounded-full bg-coral hover:bg-[#f05648] active:scale-[0.99] disabled:opacity-60 text-white py-3.5 px-5 text-sm font-extrabold tracking-wide transition-all flex items-center justify-center gap-2 cursor-pointer shadow-[0_10px_24px_rgba(255,104,91,0.3)]"
+              disabled={isLoading || socialLoading !== null}
+              className="w-full rounded-full bg-coral hover:bg-[#f05648] active:scale-[0.99] disabled:opacity-60 text-white py-3.5 px-5 text-sm font-extrabold tracking-wide transition-all flex items-center justify-center gap-2 cursor-pointer shadow-[0_10px_24px_rgba(255,104,91,0.3)] mt-1"
             >
-              <span>{isLoading ? "Sending OTP..." : "Continue with OTP"}</span>
+              <span>{isLoading ? "Signing in..." : "Sign in to Admin Console"}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
 
-          {/* Direct Product Owner Demo Sign-In */}
-          <div className="mt-6 pt-5 border-t border-white/10">
-            <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-white/45 mb-2.5 text-center">
-              Quick owner access (demo)
+          {/* Divider */}
+          <div className="relative my-5 flex items-center">
+            <div className="flex-grow border-t border-white/10" />
+            <span className="mx-3 shrink-0 text-[10px] font-bold uppercase tracking-wider text-white/40">
+              or continue with
+            </span>
+            <div className="flex-grow border-t border-white/10" />
+          </div>
+
+          {/* Google & Apple Direct Sign-In */}
+          <SocialAuthButtons
+            variant="dark"
+            loadingProvider={socialLoading}
+            onSelect={handleSocialSignIn}
+          />
+
+          {/* Compact Owner Demo Access */}
+          <div className="mt-5 pt-4 border-t border-white/10 flex items-center justify-between gap-2 text-[11px]">
+            <span className="font-medium text-white/45 flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-coral shrink-0" />
+              <span>Authorized Owner only</span>
             </span>
             <button
               type="button"
               onClick={handleOwnerDemoSignIn}
-              className="w-full rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 hover:border-coral/40 px-4 py-2.5 text-xs font-bold text-white transition-all flex items-center justify-center gap-2 cursor-pointer"
+              className="rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 hover:border-coral/40 px-2.5 py-1 text-[11px] font-bold text-white transition-all cursor-pointer"
             >
-              <Crown className="w-3.5 h-3.5 text-coral" />
-              <span>Sign in as Product Owner</span>
+              Demo Owner
             </button>
-          </div>
-
-          {/* Security Footer */}
-          <div className="mt-5 flex items-center justify-center gap-1.5 text-[11px] font-medium text-white/45">
-            <ShieldCheck className="w-4 h-4 text-coral shrink-0" />
-            <span>Restricted to authorized Product Owner accounts</span>
           </div>
         </div>
 

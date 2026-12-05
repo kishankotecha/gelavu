@@ -2,9 +2,26 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { X, Trophy, Building2, Check, ArrowRight, ShieldCheck, LogIn, UserPlus } from "lucide-react";
+import {
+  X,
+  Trophy,
+  Building2,
+  Check,
+  ArrowRight,
+  LogIn,
+  UserPlus,
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+} from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { GelavuLogo } from "@/components/common/GelavuLogo";
+import { useAuth } from "@/hooks/useAuth";
+import {
+  SocialAuthButtons,
+  SocialProvider,
+} from "@/features/auth/SocialAuthButtons";
 
 export interface JoinModalProps {
   isOpen: boolean;
@@ -21,12 +38,16 @@ export function JoinModal({
 }: JoinModalProps) {
   const router = useRouter();
   const { showToast } = useToast();
+  const { login } = useAuth();
   const [modalMode, setModalMode] = useState<"join" | "login">(initialMode);
   const [prevInitialMode, setPrevInitialMode] = useState(initialMode);
   const [role, setRole] = useState<"player" | "host">(defaultRole);
   const [prevDefaultRole, setPrevDefaultRole] = useState(defaultRole);
-  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [socialLoading, setSocialLoading] = useState<SocialProvider | null>(null);
 
   if (prevInitialMode !== initialMode) {
     setPrevInitialMode(initialMode);
@@ -55,25 +76,81 @@ export function JoinModal({
   if (!isOpen) return null;
 
   const isLogin = modalMode === "login";
+  const roleLabel = role === "host" ? "Host" : "Player";
+
+  const completeAuth = (userEmail: string, providerLabel?: string) => {
+    const isHost = role === "host";
+    const displayName = (userEmail.split("@")[0] || roleLabel)
+      .replace(/[._-]+/g, " ")
+      .replace(/\b\w/g, (c) => c.toUpperCase());
+
+    login(
+      {
+        id: isHost ? "u-host-email" : "u-player-email",
+        name: displayName,
+        email: userEmail,
+        phone: "",
+        role: isHost ? "HOST" : "PLAYER",
+        roles: isHost ? ["PLAYER", "HOST"] : ["PLAYER"],
+        active_mode: isHost ? "HOST" : "PLAY",
+        city: "Bengaluru",
+        organizationName: isHost ? `${displayName} Club` : undefined,
+      },
+      `demo_token_${role}_${providerLabel || "email"}`
+    );
+
+    onClose();
+    showToast(
+      providerLabel
+        ? `Signed in with ${providerLabel} as ${roleLabel}`
+        : isLogin
+          ? `Welcome back, ${displayName}`
+          : `Account created as ${roleLabel}`,
+      "success"
+    );
+
+    if (!isLogin) {
+      router.push(`/onboarding?mode=${isHost ? "HOST" : "PLAY"}`);
+    } else {
+      router.push(isHost ? "/host" : "/tournaments");
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanPhone = phone.trim().replace(/\D/g, "");
-    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
-      showToast("Please enter a valid 10-digit Indian mobile number", "error");
+    const trimmedEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      showToast("Please enter a valid email address", "error");
+      return;
+    }
+    if (password.length < 6) {
+      showToast("Password must be at least 6 characters", "error");
       return;
     }
 
     setIsLoading(true);
-    showToast(`Sending 6-digit OTP to +91 ${cleanPhone}...`, "info");
-
     setTimeout(() => {
       setIsLoading(false);
-      onClose();
-      const modeParam = role === "host" ? "HOST" : "PLAY";
-      router.push(
-        `/verify-otp?phone=${encodeURIComponent(cleanPhone)}&mode=${modeParam}`
-      );
+      completeAuth(trimmedEmail);
+    }, 400);
+  };
+
+  const handleSocialSignIn = (provider: SocialProvider) => {
+    setSocialLoading(provider);
+    const providerLabel = provider === "google" ? "Google" : "Apple";
+    showToast(`Continuing with ${providerLabel} as ${roleLabel}...`, "info");
+
+    setTimeout(() => {
+      setSocialLoading(null);
+      const demoEmail =
+        provider === "google"
+          ? role === "host"
+            ? "host.academy@gmail.com"
+            : "player.gelavu@gmail.com"
+          : role === "host"
+            ? "host.academy@icloud.com"
+            : "player.gelavu@icloud.com";
+      completeAuth(demoEmail, providerLabel);
     }, 450);
   };
 
@@ -142,26 +219,26 @@ export function JoinModal({
             {isLogin ? "Welcome back" : "Your game starts here"}
           </span>
           <h2 className="text-2xl font-black text-navy tracking-tight mt-1">
-            {isLogin ? "Sign in to your account" : "Join the competition"}
+            {isLogin ? "Sign in to your account" : "Create your account"}
           </h2>
           <p className="text-xs text-navy/60 mt-1 leading-relaxed">
-            Choose whether you&apos;re continuing as a Player or a Host.
+            Pick Player or Host, then continue with email, Google, or Apple.
           </p>
         </div>
 
         {/* Two Public Role Cards: Player & Host */}
-        <div className="grid grid-cols-2 gap-3 my-5">
+        <div className="grid grid-cols-2 gap-3 my-4">
           <button
             type="button"
             onClick={() => setRole("player")}
-            className={`p-4 rounded-2xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between ${
+            className={`p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between ${
               role === "player"
                 ? "border-navy bg-navy text-white shadow-md"
                 : "border-navy/10 bg-[#F8F5EF] hover:border-navy/25 hover:bg-[#F4EDE0] text-navy"
             }`}
           >
-            <div className="flex items-center justify-between mb-3">
-              <Trophy className={`w-5 h-5 ${role === "player" ? "text-coral" : "text-navy/60"}`} />
+            <div className="flex items-center justify-between mb-2">
+              <Trophy className={`w-4 h-4 ${role === "player" ? "text-coral" : "text-navy/60"}`} />
               <span
                 className={`flex h-4 w-4 items-center justify-center rounded-full border ${
                   role === "player"
@@ -187,14 +264,14 @@ export function JoinModal({
           <button
             type="button"
             onClick={() => setRole("host")}
-            className={`p-4 rounded-2xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between ${
+            className={`p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between ${
               role === "host"
                 ? "border-navy bg-navy text-white shadow-md"
                 : "border-navy/10 bg-[#F8F5EF] hover:border-navy/25 hover:bg-[#F4EDE0] text-navy"
             }`}
           >
-            <div className="flex items-center justify-between mb-3">
-              <Building2 className={`w-5 h-5 ${role === "host" ? "text-coral" : "text-navy/60"}`} />
+            <div className="flex items-center justify-between mb-2">
+              <Building2 className={`w-4 h-4 ${role === "host" ? "text-coral" : "text-navy/60"}`} />
               <span
                 className={`flex h-4 w-4 items-center justify-center rounded-full border ${
                   role === "host"
@@ -218,25 +295,20 @@ export function JoinModal({
           </button>
         </div>
 
-        {/* Phone Input Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Email & Password Form */}
+        <form onSubmit={handleSubmit} className="space-y-3">
           <div>
-            <label className="block text-xs font-bold text-navy mb-1.5">
-              Mobile number
+            <label className="block text-xs font-bold text-navy mb-1">
+              Email address
             </label>
-            <div className="relative flex items-center rounded-2xl border border-navy/15 bg-[#F8F5EF]/70 px-3.5 py-2.5 focus-within:border-navy focus-within:bg-white focus-within:ring-2 focus-within:ring-coral/20 transition-all">
-              <span className="text-xs font-bold text-navy/60 mr-2.5 pr-2.5 border-r border-navy/15">
-                +91
-              </span>
+            <div className="flex items-center rounded-2xl border border-navy/15 bg-[#F8F5EF]/70 px-3.5 py-2.5 focus-within:border-navy focus-within:bg-white focus-within:ring-2 focus-within:ring-coral/20 transition-all">
+              <Mail className="w-4 h-4 text-navy/45 mr-2.5 shrink-0" />
               <input
-                type="tel"
-                inputMode="numeric"
-                maxLength={10}
-                placeholder="98765 43210"
-                value={phone}
-                onChange={(e) =>
-                  setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
-                }
+                type="email"
+                autoComplete="email"
+                placeholder="you@gmail.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 className="w-full bg-transparent text-sm font-semibold text-navy placeholder:text-navy/35 outline-none"
                 required
                 autoFocus
@@ -244,22 +316,72 @@ export function JoinModal({
             </div>
           </div>
 
+          <div>
+            <label className="block text-xs font-bold text-navy mb-1">
+              Password
+            </label>
+            <div className="flex items-center rounded-2xl border border-navy/15 bg-[#F8F5EF]/70 px-3.5 py-2.5 focus-within:border-navy focus-within:bg-white focus-within:ring-2 focus-within:ring-coral/20 transition-all">
+              <Lock className="w-4 h-4 text-navy/45 mr-2.5 shrink-0" />
+              <input
+                type={showPassword ? "text" : "password"}
+                autoComplete={isLogin ? "current-password" : "new-password"}
+                placeholder={isLogin ? "Enter your password" : "Create a password (min 6 chars)"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full bg-transparent text-sm font-semibold text-navy placeholder:text-navy/35 outline-none"
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="ml-2 text-navy/45 hover:text-navy transition-colors cursor-pointer"
+              >
+                {showPassword ? (
+                  <EyeOff className="w-4 h-4" />
+                ) : (
+                  <Eye className="w-4 h-4" />
+                )}
+              </button>
+            </div>
+          </div>
+
           <button
             type="submit"
-            disabled={isLoading}
-            className="w-full rounded-full bg-coral hover:bg-[#f05648] active:scale-[0.99] text-white py-3 px-5 text-sm font-extrabold transition-all flex items-center justify-center gap-2 cursor-pointer shadow-[0_10px_24px_rgba(255,104,91,0.3)]"
+            disabled={isLoading || socialLoading !== null}
+            className="w-full rounded-full bg-coral hover:bg-[#f05648] active:scale-[0.99] disabled:opacity-60 text-white py-3 px-5 text-sm font-extrabold transition-all flex items-center justify-center gap-2 cursor-pointer shadow-[0_10px_24px_rgba(255,104,91,0.3)]"
           >
             <span>
               {isLoading
-                ? "Sending OTP..."
-                : `Continue as ${role === "host" ? "Host" : "Player"}`}
+                ? isLogin
+                  ? "Signing in..."
+                  : "Creating account..."
+                : isLogin
+                  ? `Sign in as ${roleLabel}`
+                  : `Continue as ${roleLabel}`}
             </span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
 
+        {/* Divider */}
+        <div className="relative my-4 flex items-center">
+          <div className="flex-grow border-t border-navy/10" />
+          <span className="mx-3 shrink-0 text-[10px] font-bold uppercase tracking-wider text-navy/40">
+            or continue with
+          </span>
+          <div className="flex-grow border-t border-navy/10" />
+        </div>
+
+        {/* Google & Apple */}
+        <SocialAuthButtons
+          variant="light"
+          loadingProvider={socialLoading}
+          onSelect={handleSocialSignIn}
+        />
+
         {/* Bottom Switcher */}
-        <div className="text-center pt-3">
+        <div className="text-center pt-4">
           {isLogin ? (
             <button
               type="button"
@@ -277,12 +399,6 @@ export function JoinModal({
               Already have an account? <strong className="text-navy underline">Log in here</strong>
             </button>
           )}
-        </div>
-
-        {/* Security badge */}
-        <div className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-navy/50 mt-4">
-          <ShieldCheck className="w-4 h-4 text-coral" />
-          <span>Your number stays private and secure</span>
         </div>
       </div>
     </div>

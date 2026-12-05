@@ -3,7 +3,17 @@
 import React, { useState, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, Check, ShieldCheck, LogOut, LayoutDashboard } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  Eye,
+  EyeOff,
+  LayoutDashboard,
+  Lock,
+  LogOut,
+  Mail,
+  ShieldCheck,
+} from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { GelavuLogo } from "@/components/common/GelavuLogo";
 import { useAuth } from "@/hooks/useAuth";
@@ -12,6 +22,10 @@ import {
   PUBLIC_QUICK_USERS,
   PUBLIC_ROLE_CARDS,
 } from "@/features/auth/loginPresets";
+import {
+  SocialAuthButtons,
+  SocialProvider,
+} from "@/features/auth/SocialAuthButtons";
 
 function LoginContent() {
   const router = useRouter();
@@ -22,28 +36,81 @@ function LoginContent() {
   const { showToast } = useToast();
   const { user, login, logout } = useAuth();
   const [role, setRole] = useState<PublicLoginRole>(initialRole);
-  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [socialLoading, setSocialLoading] = useState<SocialProvider | null>(null);
 
   const selectedCard =
     PUBLIC_ROLE_CARDS.find((r) => r.id === role) || PUBLIC_ROLE_CARDS[0];
 
+  const completeLogin = (userEmail: string, providerLabel?: string) => {
+    const isHost = role === "host";
+    const displayName = userEmail.split("@")[0] || (isHost ? "Host" : "Player");
+    const formattedName = displayName
+      .replace(/[._-]+/g, " ")
+      .replace(/\b\w/g, (c) => c.toUpperCase());
+
+    login(
+      {
+        id: isHost ? "u-host-email" : "u-player-email",
+        name: formattedName,
+        email: userEmail,
+        phone: "",
+        role: isHost ? "HOST" : "PLAYER",
+        roles: isHost ? ["PLAYER", "HOST"] : ["PLAYER"],
+        active_mode: isHost ? "HOST" : "PLAY",
+        city: "Bengaluru",
+        organizationName: isHost ? `${formattedName} Club` : undefined,
+      },
+      `demo_token_${role}_${providerLabel || "email"}`
+    );
+
+    showToast(
+      providerLabel
+        ? `Signed in with ${providerLabel} as ${selectedCard.title}`
+        : `Welcome back, ${formattedName}`,
+      "success"
+    );
+    router.push(isHost ? "/host" : "/tournaments");
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanPhone = phone.trim().replace(/\D/g, "");
-    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
-      showToast("Please enter a valid 10-digit Indian mobile number", "error");
+    const trimmedEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      showToast("Please enter a valid email address", "error");
+      return;
+    }
+    if (password.length < 6) {
+      showToast("Password must be at least 6 characters", "error");
       return;
     }
 
     setIsLoading(true);
-    showToast(`Sending 6-digit OTP to +91 ${cleanPhone}...`, "info");
-
     setTimeout(() => {
       setIsLoading(false);
-      router.push(
-        `/verify-otp?phone=${encodeURIComponent(cleanPhone)}&mode=${selectedCard.mode}`
-      );
+      completeLogin(trimmedEmail);
+    }, 400);
+  };
+
+  const handleSocialSignIn = (provider: SocialProvider) => {
+    setSocialLoading(provider);
+    const providerLabel = provider === "google" ? "Google" : "Apple";
+    showToast(`Continuing with ${providerLabel} as ${selectedCard.title}...`, "info");
+
+    setTimeout(() => {
+      setSocialLoading(null);
+      const demoEmail =
+        provider === "google"
+          ? role === "host"
+            ? "host.academy@gmail.com"
+            : "player.gelavu@gmail.com"
+          : role === "host"
+            ? "host.academy@icloud.com"
+            : "player.gelavu@icloud.com";
+      completeLogin(demoEmail, providerLabel);
     }, 450);
   };
 
@@ -75,7 +142,7 @@ function LoginContent() {
       />
 
       {/* Clean High-Contrast Card */}
-      <div className="relative w-full max-w-[460px] rounded-3xl bg-white text-navy p-7 sm:p-9 shadow-[0_24px_70px_rgba(0,0,0,0.4)] border border-white/20">
+      <div className="relative w-full max-w-[480px] rounded-3xl bg-white text-navy p-7 sm:p-9 shadow-[0_24px_70px_rgba(0,0,0,0.4)] border border-white/20">
         {/* Brand */}
         <div className="flex items-center justify-between mb-6">
           <GelavuLogo variant="light" size="md" href="/" />
@@ -128,12 +195,16 @@ function LoginContent() {
             Choose how you want to sign in
           </h1>
           <p className="mt-1.5 text-sm text-navy/60 leading-relaxed">
-            Select your account type and verify with your mobile number.
+            Pick Player or Host, then sign in with email, Google, or Apple.
           </p>
         </div>
 
         {/* Two Public Role Options: Player & Host */}
-        <div className="grid grid-cols-2 gap-3 my-6" role="radiogroup" aria-label="Account type">
+        <div
+          className="grid grid-cols-2 gap-3 my-6"
+          role="radiogroup"
+          aria-label="Account type"
+        >
           {PUBLIC_ROLE_CARDS.map((card) => {
             const Icon = card.icon;
             const active = role === card.id;
@@ -144,13 +215,13 @@ function LoginContent() {
                 role="radio"
                 aria-checked={active}
                 onClick={() => setRole(card.id)}
-                className={`relative p-4 rounded-2xl border-2 text-left transition-all duration-150 cursor-pointer flex flex-col justify-between min-h-[124px] ${
+                className={`relative p-4 rounded-2xl border-2 text-left transition-all duration-150 cursor-pointer flex flex-col justify-between min-h-[118px] ${
                   active
                     ? "border-navy bg-navy text-white shadow-lg"
                     : "border-navy/10 bg-[#F8F5EF] hover:border-navy/25 hover:bg-[#F4EDE0] text-navy"
                 }`}
               >
-                <div className="flex items-center justify-between w-full mb-3">
+                <div className="flex items-center justify-between w-full mb-2.5">
                   <div
                     className={`flex h-9 w-9 items-center justify-center rounded-xl transition-colors ${
                       active
@@ -188,29 +259,24 @@ function LoginContent() {
           })}
         </div>
 
-        {/* Mobile Number Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Email & Password Form */}
+        <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
             <label
-              htmlFor="public-login-phone"
+              htmlFor="public-login-email"
               className="block text-xs font-bold text-navy mb-1.5"
             >
-              Mobile number
+              Email address
             </label>
-            <div className="flex items-center rounded-2xl border border-navy/15 bg-[#F8F5EF]/70 px-4 py-3 focus-within:border-navy focus-within:bg-white focus-within:ring-2 focus-within:ring-coral/20 transition-all">
-              <span className="text-sm font-bold text-navy/60 mr-3 pr-3 border-r border-navy/15 select-none">
-                +91
-              </span>
+            <div className="flex items-center rounded-2xl border border-navy/15 bg-[#F8F5EF]/70 px-3.5 py-2.5 focus-within:border-navy focus-within:bg-white focus-within:ring-2 focus-within:ring-coral/20 transition-all">
+              <Mail className="w-4 h-4 text-navy/45 mr-2.5 shrink-0" />
               <input
-                id="public-login-phone"
-                type="tel"
-                inputMode="numeric"
-                maxLength={10}
-                placeholder="98765 43210"
-                value={phone}
-                onChange={(e) =>
-                  setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
-                }
+                id="public-login-email"
+                type="email"
+                autoComplete="email"
+                placeholder="you@gmail.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 className="w-full bg-transparent text-sm font-semibold text-navy placeholder:text-navy/35 outline-none"
                 required
                 autoFocus
@@ -218,41 +284,100 @@ function LoginContent() {
             </div>
           </div>
 
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label
+                htmlFor="public-login-password"
+                className="block text-xs font-bold text-navy"
+              >
+                Password
+              </label>
+              <button
+                type="button"
+                onClick={() =>
+                  showToast(
+                    "Password reset will be enabled once email backend is connected.",
+                    "info"
+                  )
+                }
+                className="text-[11px] font-bold text-coral hover:underline cursor-pointer"
+              >
+                Forgot password?
+              </button>
+            </div>
+            <div className="flex items-center rounded-2xl border border-navy/15 bg-[#F8F5EF]/70 px-3.5 py-2.5 focus-within:border-navy focus-within:bg-white focus-within:ring-2 focus-within:ring-coral/20 transition-all">
+              <Lock className="w-4 h-4 text-navy/45 mr-2.5 shrink-0" />
+              <input
+                id="public-login-password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                placeholder="Enter your password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full bg-transparent text-sm font-semibold text-navy placeholder:text-navy/35 outline-none"
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="ml-2 text-navy/45 hover:text-navy transition-colors cursor-pointer"
+              >
+                {showPassword ? (
+                  <EyeOff className="w-4 h-4" />
+                ) : (
+                  <Eye className="w-4 h-4" />
+                )}
+              </button>
+            </div>
+          </div>
+
           <button
             type="submit"
-            disabled={isLoading}
-            className="w-full rounded-full bg-coral hover:bg-[#f05648] active:scale-[0.99] disabled:opacity-60 text-white py-3.5 px-5 text-sm font-extrabold tracking-wide transition-all flex items-center justify-center gap-2 cursor-pointer shadow-[0_10px_24px_rgba(255,104,91,0.3)]"
+            disabled={isLoading || socialLoading !== null}
+            className="w-full rounded-full bg-coral hover:bg-[#f05648] active:scale-[0.99] disabled:opacity-60 text-white py-3.5 px-5 text-sm font-extrabold tracking-wide transition-all flex items-center justify-center gap-2 cursor-pointer shadow-[0_10px_24px_rgba(255,104,91,0.3)] mt-1"
           >
             <span>
-              {isLoading ? "Sending OTP..." : `Continue as ${selectedCard.title}`}
+              {isLoading ? "Signing in..." : `Sign in as ${selectedCard.title}`}
             </span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
 
-        {/* Quick Demo Access (Player & Host only) */}
-        <div className="mt-6 pt-5 border-t border-navy/10">
-          <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-navy/45 mb-2.5 text-center">
-            Quick demo access
+        {/* Divider */}
+        <div className="relative my-5 flex items-center">
+          <div className="flex-grow border-t border-navy/10" />
+          <span className="mx-3 shrink-0 text-[11px] font-bold uppercase tracking-wider text-navy/40">
+            or continue with
           </span>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="flex-grow border-t border-navy/10" />
+        </div>
+
+        {/* Google & Apple Direct Sign-In */}
+        <SocialAuthButtons
+          variant="light"
+          loadingProvider={socialLoading}
+          onSelect={handleSocialSignIn}
+        />
+
+        {/* Compact Quick Demo Footer */}
+        <div className="mt-5 pt-4 border-t border-navy/10 flex items-center justify-between gap-2 text-[11px]">
+          <span className="font-semibold text-navy/45 flex items-center gap-1.5">
+            <ShieldCheck className="w-3.5 h-3.5 text-coral shrink-0" />
+            <span>Quick demo:</span>
+          </span>
+          <div className="flex items-center gap-2">
             {PUBLIC_QUICK_USERS.map((preset) => (
               <button
                 key={preset.id}
                 type="button"
                 onClick={() => handleQuickSignIn(preset)}
-                className="rounded-xl border border-navy/12 bg-[#F8F5EF] hover:bg-navy hover:text-white hover:border-navy px-3 py-2.5 text-xs font-bold text-navy transition-all cursor-pointer"
+                className="rounded-lg border border-navy/12 bg-[#F8F5EF] hover:bg-navy hover:text-white hover:border-navy px-2.5 py-1 text-[11px] font-bold text-navy transition-all cursor-pointer"
               >
                 {preset.label}
               </button>
             ))}
           </div>
-        </div>
-
-        {/* Security Note */}
-        <div className="mt-5 flex items-center justify-center gap-1.5 text-[11px] font-medium text-navy/50">
-          <ShieldCheck className="w-4 h-4 text-coral shrink-0" />
-          <span>Secured with 6-digit SMS OTP · Your number stays private</span>
         </div>
       </div>
     </div>
