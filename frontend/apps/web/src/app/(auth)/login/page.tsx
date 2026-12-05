@@ -58,7 +58,9 @@ function LoginContent() {
       ? "/admin"
       : user?.role === "HOST"
         ? "/host"
-        : "/tournaments";
+        : user?.role === "UMPIRE"
+          ? "/umpire"
+          : "/tournaments";
 
   return (
     <div className="relative flex min-h-[calc(100vh-4.5rem)] items-center justify-center bg-navy px-4 py-10 sm:py-14 overflow-hidden font-sans">
