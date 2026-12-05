@@ -30,7 +30,7 @@ export function HostSidebar() {
   const handleLogout = () => {
     logout();
     showToast("Logged out successfully", "info");
-    router.push("/login");
+    router.push("/login?role=host");
   };
 
   const navItems = [
@@ -121,7 +121,7 @@ export function HostSidebar() {
       {/* Switch Account / Log out */}
       <div className="grid grid-cols-2 gap-2">
         <Link
-          href="/login"
+          href="/login?role=host"
           className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-800 bg-slate-900/40 hover:bg-slate-800 text-[11px] font-semibold text-slate-300 hover:text-white transition-all"
         >
           <span>Switch user</span>

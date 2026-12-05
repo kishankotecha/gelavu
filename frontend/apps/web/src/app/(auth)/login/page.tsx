@@ -27,20 +27,34 @@ import {
   SocialProvider,
 } from "@/features/auth/SocialAuthButtons";
 
+function getSafeNextPath(rawNext: string | null): string | null {
+  if (!rawNext) return null;
+  if (!rawNext.startsWith("/") || rawNext.startsWith("//")) return null;
+  return rawNext;
+}
+
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const initialRole: PublicLoginRole =
+  const roleParam: PublicLoginRole =
     searchParams.get("role") === "host" ? "host" : "player";
+  const safeNext = getSafeNextPath(searchParams.get("next"));
+  const isHostGate = Boolean(safeNext && safeNext.startsWith("/host"));
 
   const { showToast } = useToast();
   const { user, login, logout } = useAuth();
-  const [role, setRole] = useState<PublicLoginRole>(initialRole);
+  const [role, setRole] = useState<PublicLoginRole>(roleParam);
+  const [prevRoleParam, setPrevRoleParam] = useState<PublicLoginRole>(roleParam);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [socialLoading, setSocialLoading] = useState<SocialProvider | null>(null);
+
+  if (prevRoleParam !== roleParam) {
+    setPrevRoleParam(roleParam);
+    setRole(roleParam);
+  }
 
   const selectedCard =
     PUBLIC_ROLE_CARDS.find((r) => r.id === role) || PUBLIC_ROLE_CARDS[0];
@@ -73,7 +87,16 @@ function LoginContent() {
         : `Welcome back, ${formattedName}`,
       "success"
     );
-    router.push(isHost ? "/host" : "/tournaments");
+    const destination = isHost
+      ? safeNext && safeNext.startsWith("/host")
+        ? safeNext
+        : "/host"
+      : safeNext &&
+          !safeNext.startsWith("/host") &&
+          !safeNext.startsWith("/admin")
+        ? safeNext
+        : "/tournaments";
+    router.push(destination);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -117,7 +140,11 @@ function LoginContent() {
   const handleQuickSignIn = (preset: (typeof PUBLIC_QUICK_USERS)[number]) => {
     login(preset.user, `demo_token_${preset.user.role.toLowerCase()}`);
     showToast(`Signed in as ${preset.user.name}`, "success");
-    router.push(preset.redirect);
+    const destination =
+      preset.id === "host" && safeNext && safeNext.startsWith("/host")
+        ? safeNext
+        : preset.redirect;
+    router.push(destination);
   };
 
   const dashboardHref =
@@ -182,6 +209,19 @@ function LoginContent() {
               >
                 <LogOut className="w-3 h-3" />
               </button>
+            </div>
+          </div>
+        )}
+
+        {/* Host Access Gate Notice */}
+        {isHostGate && (
+          <div className="mb-5 flex items-start gap-2.5 rounded-2xl border border-coral/25 bg-coral/10 px-4 py-3 text-xs text-navy">
+            <Lock className="w-4 h-4 text-coral shrink-0 mt-0.5" />
+            <div>
+              <p className="font-extrabold text-navy">Host sign-in required</p>
+              <p className="text-navy/70 mt-0.5 leading-snug">
+                Sign in with a Host account to access the Host Studio.
+              </p>
             </div>
           </div>
         )}
