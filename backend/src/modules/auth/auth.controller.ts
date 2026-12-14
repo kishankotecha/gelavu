@@ -1,3 +1,4 @@
+
 import {
   Controller,
   Post,
@@ -8,38 +9,47 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import type { Request } from 'express';
+
 import { AuthService } from './auth.service';
-import { SendOtpDto } from './dto/send-otp.dto';
-import { VerifyOtpDto } from './dto/verify-otp.dto';
+import { RegisterDto } from './dto/register.dto';
+import { LoginDto } from './dto/login.dto';
 import { SwitchModeDto } from './dto/switch-mode.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { CurrentUser } from './decorators/current-user.decorator';
-import { User } from '../../database/entities/user.entity';
 
 @ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  @Post('send-otp')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Send 6-digit OTP to mobile number' })
-  @ApiResponse({ status: 200, description: 'OTP dispatched successfully' })
-  async sendOtp(@Body() dto: SendOtpDto) {
-    return this.authService.sendOtp(dto);
-  }
-
-  @Post('verify-otp')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Verify OTP and return JWT access token' })
-  @ApiResponse({ status: 200, description: 'Verified; returns token and user profile' })
-  async verifyOtp(@Body() dto: VerifyOtpDto, @Req() req: Request) {
+  @Post('register')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Register using email and password' })
+  @ApiResponse({ status: 201, description: 'User registered successfully' })
+  async register(@Body() dto: RegisterDto, @Req() req: Request) {
     const ip = req.ip || req.socket.remoteAddress;
     const userAgent = req.headers['user-agent'];
-    return this.authService.verifyOtp(dto, ip, userAgent);
+
+    return this.authService.register(dto, ip, userAgent);
+  }
+
+  @Post('login')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Login using email and password' })
+  @ApiResponse({ status: 200, description: 'Login successful; returns JWT tokens' })
+  async login(@Body() dto: LoginDto, @Req() req: Request) {
+    const ip = req.ip || req.socket.remoteAddress;
+    const userAgent = req.headers['user-agent'];
+
+    return this.authService.login(dto, ip, userAgent);
   }
 
   @Post('refresh')
@@ -48,6 +58,7 @@ export class AuthController {
   async refreshToken(@Body() dto: RefreshTokenDto, @Req() req: Request) {
     const ip = req.ip || req.socket.remoteAddress;
     const userAgent = req.headers['user-agent'];
+
     return this.authService.refreshToken(dto, ip, userAgent);
   }
 

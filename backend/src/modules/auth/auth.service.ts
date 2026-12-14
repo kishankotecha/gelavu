@@ -1,184 +1,125 @@
+
 import {
   Injectable,
   BadRequestException,
   UnauthorizedException,
-  Logger,
 } from '@nestjs/common';
+
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, EntityManager, MoreThan, Repository } from 'typeorm';
+import {
+  DataSource,
+  EntityManager,
+  MoreThan,
+  Repository,
+} from 'typeorm';
+
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
 import { createHash, randomUUID } from 'crypto';
+
 import { repoOf, runInTransaction } from '../../common/database';
 import { serializeUser } from '../users/user.serializer';
+
 import { User, ActiveMode } from '../../database/entities/user.entity';
+
 import {
   PlayerProfile,
   PlayingLevel,
   DominantHand,
 } from '../../database/entities/player-profile.entity';
-import { HostProfile, KycStatus } from '../../database/entities/host-profile.entity';
-import { AuthOtp } from '../../database/entities/auth-otp.entity';
+
+import {
+  HostProfile,
+  KycStatus,
+} from '../../database/entities/host-profile.entity';
+
 import { AuthSession } from '../../database/entities/auth-session.entity';
-import { SendOtpDto } from './dto/send-otp.dto';
-import { VerifyOtpDto } from './dto/verify-otp.dto';
+
+import { RegisterDto } from './dto/register.dto';
+import { LoginDto } from './dto/login.dto';
 import { SwitchModeDto } from './dto/switch-mode.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
+
 import type {
   AuthTokenPair,
   AuthUserView,
   LogoutResult,
-  SendOtpResult,
   SwitchModeResult,
-  VerifyOtpResult,
 } from './auth.types';
 
 @Injectable()
 export class AuthService {
-  private readonly logger = new Logger(AuthService.name);
-
   constructor(
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
-    @InjectRepository(AuthOtp)
-    private readonly otpRepository: Repository<AuthOtp>,
+
     @InjectRepository(AuthSession)
     private readonly sessionRepository: Repository<AuthSession>,
+
     private readonly dataSource: DataSource,
+
     private readonly jwtService: JwtService,
+
     private readonly configService: ConfigService,
   ) {}
 
-  /** Generates and stores a 6-digit OTP (single write — no transaction needed). */
-  async sendOtp(dto: SendOtpDto): Promise<SendOtpResult> {
-    const phone = dto.phone.trim().replace(/\D/g, '');
+  // ==========================================
+  // REGISTER
+  // ==========================================
 
-    const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000);
-    const recentAttempts = await this.otpRepository.count({
-      where: {
-        phone,
-        created_at: MoreThan(fifteenMinutesAgo),
-      },
-    });
-
-    if (recentAttempts >= 5) {
-      throw new BadRequestException(
-        'Too many OTP requests. Please wait 15 minutes before trying again.',
-      );
-    }
-
-    const isDev = this.configService.get<string>('NODE_ENV') !== 'production';
-    const otp = isDev
-      ? '123456'
-      : Math.floor(100000 + Math.random() * 900000).toString();
-    const otpHash = await bcrypt.hash(otp, 10);
-    const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
-
-    const otpRecord = this.otpRepository.create({
-      phone,
-      otp_hash: otpHash,
-      expires_at: expiresAt,
-      purpose: 'LOGIN',
-    });
-    await this.otpRepository.save(otpRecord);
-
-    this.logger.log(`🔑 OTP for +91 ${phone}: [${otp}] (expires in 5 mins)`);
-
-    return {
-      success: true,
-      message: `OTP sent successfully to +91 ${phone}`,
-      phone,
-      expiresIn: 300,
-      devOtp: isDev ? otp : undefined,
-    };
-  }
-
-  /**
-   * Verifies OTP and issues tokens.
-   * Marks OTP used + creates User/PlayerProfile/Session atomically.
-   */
-  async verifyOtp(
-    dto: VerifyOtpDto,
+  async register(
+    dto: RegisterDto,
     clientIp?: string,
     userAgent?: string,
-  ): Promise<VerifyOtpResult> {
-    const phone = dto.phone.trim().replace(/\D/g, '');
-    const isDev = this.configService.get<string>('NODE_ENV') !== 'production';
+  ) {
+    const email = dto.email.trim().toLowerCase();
 
-    const validOtp = await this.otpRepository.findOne({
-      where: {
-        phone,
-        is_used: false,
-        expires_at: MoreThan(new Date()),
-      },
-      order: { created_at: 'DESC' },
+    const existingUser = await this.userRepository.findOne({
+      where: { email },
     });
 
-    if (validOtp && validOtp.attempt_count >= 5) {
+    if (existingUser) {
       throw new BadRequestException(
-        'Too many invalid OTP attempts. Please request a new verification code.',
+        'Email is already registered',
       );
     }
 
-    let isValid = false;
-    if (isDev && dto.otp === '123456') {
-      isValid = true;
-    } else if (validOtp) {
-      isValid = await bcrypt.compare(dto.otp, validOtp.otp_hash);
-    }
-
-    if (!isValid) {
-      if (validOtp) {
-        validOtp.attempt_count += 1;
-        await this.otpRepository.save(validOtp);
-      }
-      throw new BadRequestException('Invalid or expired verification code');
-    }
+    const passwordHash = await bcrypt.hash(dto.password, 12);
 
     return runInTransaction(this.dataSource, async (manager) => {
-      const otpRepo = repoOf(manager, AuthOtp);
       const userRepo = repoOf(manager, User);
       const playerRepo = repoOf(manager, PlayerProfile);
 
-      if (validOtp) {
-        validOtp.is_used = true;
-        await otpRepo.save(validOtp);
-      }
+      // Create user
+      const user = await userRepo.save(
+        userRepo.create({
+          email,
+          password_hash: passwordHash,
+          name: dto.name.trim(),
+          roles: ['PLAYER'],
+          active_mode: ActiveMode.PLAY,
+          is_active: true,
+        }),
+      );
 
-      let user = await userRepo.findOne({
-        where: { phone },
-        relations: { player_profile: true, host_profile: true },
-      });
+      // Create default player profile
+      const playerProfile = await playerRepo.save(
+        playerRepo.create({
+          user_id: user.id,
+          playing_level: PlayingLevel.BEGINNER,
+          dominant_hand: DominantHand.RIGHT,
+          rating: 1200,
+          reliability_score: 100.0,
+        }),
+      );
 
-      let isNewUser = false;
+      user.player_profile = playerProfile;
 
-      if (!user) {
-        isNewUser = true;
-        user = await userRepo.save(
-          userRepo.create({
-            phone,
-            name: `Player ${phone.slice(-4)}`,
-            roles: ['PLAYER'],
-            active_mode: ActiveMode.PLAY,
-            phone_verified_at: new Date(),
-            is_active: true,
-          }),
-        );
-
-        const playerProfile = await playerRepo.save(
-          playerRepo.create({
-            user_id: user.id,
-            playing_level: PlayingLevel.BEGINNER,
-            dominant_hand: DominantHand.RIGHT,
-            rating: 1200,
-            reliability_score: 100.0,
-          }),
-        );
-        user.player_profile = playerProfile;
-      }
-
+      // Generate JWT tokens
       const tokens = await this.generateTokens(user);
+
+      // Create refresh token session
       await this.createSessionWith(
         manager,
         user.id,
@@ -188,48 +129,132 @@ export class AuthService {
       );
 
       return {
+        success: true,
+        message: 'Registration successful',
         accessToken: tokens.accessToken,
         refreshToken: tokens.refreshToken,
         user: this.toAuthUser(user),
-        isNewUser,
       };
     });
   }
 
-  /** Switches PLAY ↔ HOST; creates host profile stub when needed (atomic). */
-  async switchMode(userId: string, dto: SwitchModeDto): Promise<SwitchModeResult> {
+  // ==========================================
+  // LOGIN
+  // ==========================================
+
+  async login(
+    dto: LoginDto,
+    clientIp?: string,
+    userAgent?: string,
+  ) {
+    const email = dto.email.trim().toLowerCase();
+
+    const user = await this.userRepository.findOne({
+      where: { email },
+      relations: {
+        player_profile: true,
+        host_profile: true,
+      },
+    });
+
+    if (!user || !user.password_hash) {
+      throw new UnauthorizedException(
+        'Invalid email or password',
+      );
+    }
+
+    if (!user.is_active) {
+      throw new UnauthorizedException(
+        'Your account is inactive',
+      );
+    }
+
+    // Verify password
+    const isPasswordValid = await bcrypt.compare(
+      dto.password,
+      user.password_hash,
+    );
+
+    if (!isPasswordValid) {
+      throw new UnauthorizedException(
+        'Invalid email or password',
+      );
+    }
+
+    return runInTransaction(this.dataSource, async (manager) => {
+      // Generate JWT tokens
+      const tokens = await this.generateTokens(user);
+
+      // Create session
+      await this.createSessionWith(
+        manager,
+        user.id,
+        tokens.refreshToken,
+        clientIp,
+        userAgent,
+      );
+
+      return {
+        success: true,
+        message: 'Login successful',
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+        user: this.toAuthUser(user),
+      };
+    });
+  }
+
+  // ==========================================
+  // SWITCH USER MODE (PLAY / HOST)
+  // ==========================================
+
+  async switchMode(
+    userId: string,
+    dto: SwitchModeDto,
+  ): Promise<SwitchModeResult> {
     return runInTransaction(this.dataSource, async (manager) => {
       const userRepo = repoOf(manager, User);
       const hostRepo = repoOf(manager, HostProfile);
 
       const user = await userRepo.findOne({
         where: { id: userId },
-        relations: { player_profile: true, host_profile: true },
+        relations: {
+          player_profile: true,
+          host_profile: true,
+        },
       });
 
       if (!user) {
         throw new UnauthorizedException('User not found');
       }
 
+      if (!user.is_active) {
+        throw new UnauthorizedException('User account is inactive');
+      }
+
       if (dto.mode === ActiveMode.HOST) {
         if (!user.roles.includes('HOST')) {
           user.roles = [...user.roles, 'HOST'];
         }
+
+        // Create host profile if it doesn't exist
         if (!user.host_profile) {
           const hostProfile = await hostRepo.save(
             hostRepo.create({
               user_id: user.id,
               organization_name: `${user.name}'s Tournaments`,
-              contact_phone: user.phone || '',
+              contact_phone: '',
               kyc_status: KycStatus.PENDING,
               is_verified: false,
             }),
           );
+
           user.host_profile = hostProfile;
         }
       }
 
       user.active_mode = dto.mode;
+
       await userRepo.save(user);
 
       const tokens = await this.generateTokens(user);
@@ -242,7 +267,10 @@ export class AuthService {
     });
   }
 
-  /** Rotates refresh token: revoke old session + insert new session atomically. */
+  // ==========================================
+  // REFRESH TOKEN
+  // ==========================================
+
   async refreshToken(
     dto: RefreshTokenDto,
     clientIp?: string,
@@ -262,13 +290,19 @@ export class AuthService {
 
         const user = await userRepo.findOne({
           where: { id: payload.sub },
-          relations: { player_profile: true, host_profile: true },
+          relations: {
+            player_profile: true,
+            host_profile: true,
+          },
         });
 
         if (!user || !user.is_active) {
-          throw new UnauthorizedException('User not found or inactive');
+          throw new UnauthorizedException(
+            'User not found or inactive',
+          );
         }
 
+        // Verify refresh token session
         const matchedSession = await sessionRepo.findOne({
           where: {
             user_id: user.id,
@@ -279,13 +313,20 @@ export class AuthService {
         });
 
         if (!matchedSession) {
-          throw new UnauthorizedException('Session has been revoked or expired');
+          throw new UnauthorizedException(
+            'Session has been revoked or expired',
+          );
         }
 
+        // Revoke old session
         matchedSession.is_revoked = true;
+
         await sessionRepo.save(matchedSession);
 
+        // Generate new tokens
         const tokens = await this.generateTokens(user);
+
+        // Create new session
         await this.createSessionWith(
           manager,
           user.id,
@@ -300,32 +341,66 @@ export class AuthService {
         };
       });
     } catch (error) {
-      if (error instanceof UnauthorizedException) throw error;
-      throw new UnauthorizedException('Invalid or expired refresh token');
+      if (error instanceof UnauthorizedException) {
+        throw error;
+      }
+
+      throw new UnauthorizedException(
+        'Invalid or expired refresh token',
+      );
     }
   }
+
+  // ==========================================
+  // GET CURRENT USER
+  // ==========================================
 
   async getMe(userId: string): Promise<AuthUserView> {
     const user = await this.userRepository.findOne({
       where: { id: userId },
-      relations: { player_profile: true, host_profile: true },
+      relations: {
+        player_profile: true,
+        host_profile: true,
+      },
     });
-    if (!user) throw new UnauthorizedException('User not found');
+
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+
     return this.toAuthUser(user);
   }
 
+  // ==========================================
+  // LOGOUT
+  // ==========================================
+
   async logout(userId: string): Promise<LogoutResult> {
     await this.sessionRepository.update(
-      { user_id: userId },
-      { is_revoked: true },
+      {
+        user_id: userId,
+      },
+      {
+        is_revoked: true,
+      },
     );
-    return { success: true, message: 'Successfully logged out' };
+
+    return {
+      success: true,
+      message: 'Successfully logged out',
+    };
   }
 
-  private async generateTokens(user: User): Promise<AuthTokenPair> {
+  // ==========================================
+  // GENERATE JWT TOKENS
+  // ==========================================
+
+  private async generateTokens(
+    user: User,
+  ): Promise<AuthTokenPair> {
     const payload = {
       sub: user.id,
-      phone: user.phone,
+      email: user.email,
       roles: user.roles,
       active_mode: user.active_mode,
     };
@@ -335,11 +410,17 @@ export class AuthService {
         'JWT_SECRET',
         'gelavu_super_secret_jwt_key_2026_sports',
       ),
-      expiresIn: this.configService.get<string>('JWT_EXPIRATION', '7d') as any,
+      expiresIn: this.configService.get<string>(
+        'JWT_EXPIRATION',
+        '7d',
+      ) as any,
     });
 
     const refreshToken = this.jwtService.sign(
-      { ...payload, jti: randomUUID() },
+      {
+        ...payload,
+        jti: randomUUID(),
+      },
       {
         secret: this.configService.get<string>(
           'JWT_REFRESH_SECRET',
@@ -352,12 +433,25 @@ export class AuthService {
       },
     );
 
-    return { accessToken, refreshToken };
+    return {
+      accessToken,
+      refreshToken,
+    };
   }
 
+  // ==========================================
+  // HASH REFRESH TOKEN
+  // ==========================================
+
   private hashToken(token: string): string {
-    return createHash('sha256').update(token).digest('hex');
+    return createHash('sha256')
+      .update(token)
+      .digest('hex');
   }
+
+  // ==========================================
+  // CREATE AUTH SESSION
+  // ==========================================
 
   private async createSessionWith(
     manager: EntityManager,
@@ -367,16 +461,23 @@ export class AuthService {
     device?: string,
   ): Promise<void> {
     const sessionRepo = repoOf(manager, AuthSession);
+
     await sessionRepo.save(
       sessionRepo.create({
         user_id: userId,
         refresh_token_hash: this.hashToken(refreshToken),
         ip_address: ip || null,
         device_info: device ? device.slice(0, 250) : null,
-        expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        expires_at: new Date(
+          Date.now() + 30 * 24 * 60 * 60 * 1000,
+        ),
       }),
     );
   }
+
+  // ==========================================
+  // SERIALIZE USER RESPONSE
+  // ==========================================
 
   private toAuthUser(user: User): AuthUserView {
     return serializeUser(user) as AuthUserView;
