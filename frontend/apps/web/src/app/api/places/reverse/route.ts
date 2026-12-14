@@ -50,6 +50,7 @@ export async function GET(req: NextRequest) {
             name: a.streetName || a.municipalitySubdivision || "",
             address: a.freeformAddress,
             area: a.municipalitySubdivision || a.municipality || "",
+            city: a.municipality || "",
           });
         }
       }
@@ -97,9 +98,10 @@ export async function GET(req: NextRequest) {
       addr.city ||
       addr.town ||
       "";
+    const city = addr.city || addr.town || addr.city_district || "";
     const address = displayParts.slice(0, 4).join(", ");
 
-    return NextResponse.json({ name, address, area });
+    return NextResponse.json({ name, address, area, city });
   } catch {
     return NextResponse.json({ name: "", address: "", area: "" });
   }

@@ -32,7 +32,7 @@ export default function AdminDisputesPage() {
 
   return (
     <AdminPageShell>
-      <Link href="/admin" className="inline-flex items-center gap-1.5 text-sm text-white/60 hover:text-white/90 mb-2">
+      <Link href="/boss" className="inline-flex items-center gap-1.5 text-sm text-white/60 hover:text-white/90 mb-2">
         <ArrowLeft className="w-3.5 h-3.5" /> Back to overview
       </Link>
 
@@ -67,7 +67,7 @@ export default function AdminDisputesPage() {
               </div>
               <h3 className="text-base font-bold text-white">{d.tournament}</h3>
               <p className="text-xs text-coral mt-1 font-medium">&quot;{d.reason}&quot;</p>
-              <p className="text-xs text-white/60 mt-0.5">Filed by: {d.filer} • Match ID: {d.matchId}</p>
+              <p className="text-xs text-white/60 mt-0.5">Filed by: {d.filer} â€¢ Match ID: {d.matchId}</p>
             </div>
 
             {d.status === "OPEN" && (

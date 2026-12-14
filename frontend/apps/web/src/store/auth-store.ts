@@ -1,8 +1,34 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { User } from "@/types";
+import { User, UserRole } from "@/types";
 import { getStoredUser, setStoredUser, clearStoredUser } from "@/lib/auth";
+import { authApi } from "@/lib/api";
+
+export function mapBackendUser(raw: Record<string, unknown>): User {
+  const roles = Array.isArray(raw.roles) ? (raw.roles as UserRole[]) : (["PLAYER"] as UserRole[]);
+  const activeMode = raw.activeMode === "HOST" || raw.active_mode === "HOST" ? "HOST" : "PLAY";
+  const primaryRole: UserRole = roles.includes("ADMIN")
+    ? "ADMIN"
+    : activeMode === "HOST" && roles.includes("HOST")
+    ? "HOST"
+    : roles.includes("UMPIRE")
+    ? "UMPIRE"
+    : "PLAYER";
+
+  const rawAvatar = raw.avatarUrl ?? raw.avatar_url;
+
+  return {
+    id: String(raw.id ?? ""),
+    name: String(raw.name ?? "Gelavu User"),
+    phone: String(raw.phone ?? ""),
+    email: raw.email ? String(raw.email) : undefined,
+    avatarUrl: rawAvatar ? String(rawAvatar) : undefined,
+    role: primaryRole,
+    roles,
+    active_mode: activeMode,
+  };
+}
 
 type AuthListener = (user: User | null) => void;
 const listeners = new Set<AuthListener>();
@@ -48,6 +74,7 @@ export function useAuthStore() {
   }, []);
 
   const logout = useCallback(() => {
+    void authApi.logout();
     clearStoredUser();
     localStorage.removeItem("gelavu_auth_token");
     localStorage.removeItem("gelavu_refresh_token");

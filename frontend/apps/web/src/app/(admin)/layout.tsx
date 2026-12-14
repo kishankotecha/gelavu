@@ -18,11 +18,11 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/components/ui/toast";
 
 const ADMIN_NAV = [
-  { title: "Review Queue", href: "/admin", icon: ShieldCheck },
-  { title: "Tournaments", href: "/admin/tournaments", icon: Trophy },
-  { title: "Host Verification", href: "/admin/hosts", icon: Users },
-  { title: "Escrow & Payouts", href: "/admin/payments", icon: CreditCard },
-  { title: "Disputes & Appeals", href: "/admin/disputes", icon: AlertTriangle },
+  { title: "Review Queue", href: "/boss", icon: ShieldCheck },
+  { title: "Tournaments", href: "/boss/tournaments", icon: Trophy },
+  { title: "Host Verification", href: "/boss/hosts", icon: Users },
+  { title: "Escrow & Payouts", href: "/boss/payments", icon: CreditCard },
+  { title: "Disputes & Appeals", href: "/boss/disputes", icon: AlertTriangle },
 ];
 
 export default function AdminLayout({
@@ -38,14 +38,14 @@ export default function AdminLayout({
 
   useEffect(() => {
     if (!isAuthorized) {
-      router.replace("/admin/login");
+      router.replace("/boss/login");
     }
   }, [isAuthorized, router]);
 
   const handleLogout = () => {
     logout();
-    showToast("Logged out of Admin console", "info");
-    router.push("/admin/login");
+    showToast("Logged out of Boss Console", "info");
+    router.push("/boss/login");
   };
 
   if (!isAuthorized) {
@@ -62,7 +62,7 @@ export default function AdminLayout({
       <aside className="w-64 border-r border-white/10 bg-navy p-5 shrink-0 hidden md:flex flex-col justify-between h-screen sticky top-0 overflow-y-auto">
         <div className="space-y-8">
           {/* Logo with ADMIN Badge */}
-          <GelavuLogo variant="dark" badge="ADMIN" href="/admin" />
+          <GelavuLogo variant="dark" badge="BOSS" href="/boss" />
 
           {/* Navigation Items */}
           <nav className="space-y-1.5">
@@ -115,7 +115,7 @@ export default function AdminLayout({
 
           <div className="grid grid-cols-2 gap-2">
             <Link
-              href="/admin/login"
+              href="/boss/login"
               className="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-[11px] font-semibold text-white/80 hover:text-white transition-all"
             >
               <ArrowLeftRight className="w-3 h-3" />
@@ -137,9 +137,9 @@ export default function AdminLayout({
       <div className="flex-1 md:h-screen md:overflow-y-auto overflow-x-auto min-w-0">
         {/* Mobile Header */}
         <header className="md:hidden flex items-center justify-between p-4 border-b border-white/10 bg-navy">
-          <GelavuLogo variant="dark" badge="ADMIN" href="/admin" size="sm" />
+          <GelavuLogo variant="dark" badge="BOSS" href="/boss" size="sm" />
           <div className="flex items-center gap-3">
-            <Link href="/admin/login" className="text-xs font-semibold text-white/70 hover:text-white">
+            <Link href="/boss/login" className="text-xs font-semibold text-white/70 hover:text-white">
               Switch
             </Link>
             <button

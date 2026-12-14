@@ -22,6 +22,7 @@ import {
   ensureDefaultSport,
   listQueryForMode,
 } from './tournaments.helpers';
+import { NotificationsService } from '../notifications/notifications.service';
 
 @Injectable()
 export class TournamentsService {
@@ -35,6 +36,7 @@ export class TournamentsService {
     @InjectRepository(User)
     private readonly userRepo: Repository<User>,
     private readonly dataSource: DataSource,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async list(mode: 'public' | 'archived' | 'admin' | 'host' = 'public') {
@@ -97,7 +99,7 @@ export class TournamentsService {
         ensureCityByName(cityRepo, dto.city),
       ]);
 
-      return tournamentRepo.save(
+      const saved = await tournamentRepo.save(
         tournamentRepo.create({
           slug,
           host_id: fallbackUser.id,
@@ -123,6 +125,14 @@ export class TournamentsService {
           status: TournamentStatus.DRAFT,
         }),
       );
+      this.notifications.notifyRole('ADMIN', {
+        type: 'TOURNAMENT_SUBMITTED',
+        title: 'New tournament submitted',
+        message: `${saved.title} is awaiting Boss approval.`,
+        href: `/boss/tournaments/${saved.id}`,
+        tournamentId: saved.id,
+      });
+      return saved;
     });
   }
 
@@ -148,18 +158,41 @@ export class TournamentsService {
 
   async approveById(id: string) {
     const existing = await this.findStrictById(id);
-    return this.setSuspensionState(existing, TournamentStatus.REGISTRATION_OPEN, false, null, {
+    const res = await this.setSuspensionState(existing, TournamentStatus.REGISTRATION_OPEN, false, null, {
       approved: true,
     });
+    this.notifications.notifyUser(existing.host_id, {
+      type: 'TOURNAMENT_APPROVED',
+      title: 'Tournament approved & live!',
+      message: `${existing.title} is now live for player registrations.`,
+      href: `/host/tournaments/${existing.id}`,
+      tournamentId: existing.id,
+    });
+    this.notifications.notifyRole('PLAYER', {
+      type: 'TOURNAMENT_APPROVED',
+      title: 'New tournament open!',
+      message: `${existing.title} just opened for registration.`,
+      href: `/tournaments/${existing.slug}`,
+      tournamentId: existing.id,
+    });
+    return res;
   }
 
   async rejectById(id: string, reason?: string) {
     const existing = await this.findStrictById(id);
     const finalReason = reason?.trim() || 'REJECTED_BY_ADMIN';
-    return this.setSuspensionState(existing, TournamentStatus.CANCELLED, true, finalReason, {
+    const res = await this.setSuspensionState(existing, TournamentStatus.CANCELLED, true, finalReason, {
       rejected: true,
       reason: finalReason,
     });
+    this.notifications.notifyUser(existing.host_id, {
+      type: 'TOURNAMENT_REJECTED',
+      title: 'Tournament needs changes',
+      message: `${existing.title}: ${finalReason}`,
+      href: `/host/tournaments/${existing.id}`,
+      tournamentId: existing.id,
+    });
+    return res;
   }
 
   private async findStrictById(id: string) {

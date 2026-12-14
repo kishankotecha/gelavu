@@ -36,7 +36,7 @@ export function ApprovalQueueCard({
               ? "Pending Review"
               : row.status === "CANCELLED"
               ? "Rejected / Archived"
-              : "Approved · Live"}
+              : "Approved Â· Live"}
           </span>
         </div>
 
@@ -46,21 +46,21 @@ export function ApprovalQueueCard({
           <span className="inline-flex items-center gap-1">
             <Calendar className="w-3.5 h-3.5 text-coral" />
             {row.startDate || "TBD"}
-            {row.endDate && row.endDate !== row.startDate ? ` → ${row.endDate}` : ""}
+            {row.endDate && row.endDate !== row.startDate ? ` â†’ ${row.endDate}` : ""}
           </span>
           <span className="inline-flex items-center gap-1">
             <MapPin className="w-3.5 h-3.5 text-white/45" />
             {row.venueName}, {row.city}
           </span>
           <span className="font-mono font-bold text-white">
-            Prize Pool: ₹{row.prizePool.toLocaleString("en-IN")}
+            Prize Pool: â‚¹{row.prizePool.toLocaleString("en-IN")}
           </span>
         </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 shrink-0">
         <Link
-          href={`/admin/tournaments/${encodeURIComponent(row.id)}`}
+          href={`/boss/tournaments/${encodeURIComponent(row.id)}`}
           className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 px-3.5 py-2 text-xs font-bold text-white"
         >
           <Eye className="w-3.5 h-3.5" />

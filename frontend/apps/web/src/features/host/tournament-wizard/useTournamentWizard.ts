@@ -143,7 +143,7 @@ export function useTournamentWizard() {
     setIsSubmitting(false);
     if (!res?.approved) return showToast("Could not approve tournament.", "error");
     showToast(`"${title.trim()}" approved & live now!`, "success");
-    setTimeout(() => router.push("/admin/tournaments"), 400);
+    setTimeout(() => router.push("/boss/tournaments"), 400);
   };
 
   const handleAdminReject = async () => {
@@ -153,7 +153,7 @@ export function useTournamentWizard() {
     setIsSubmitting(false);
     if (!res?.rejected) return showToast("Could not reject tournament.", "error");
     showToast(`"${title.trim()}" rejected.`, "info");
-    setTimeout(() => router.push("/admin/tournaments"), 400);
+    setTimeout(() => router.push("/boss/tournaments"), 400);
   };
 
   const handleSubmit = async (e?: React.FormEvent) => {
@@ -187,7 +187,7 @@ export function useTournamentWizard() {
       setIsSubmitting(true);
       await backendApi.updateTournament(targetId, patchPayload);
       showToast(`Tournament "${title.trim()}" updated!`, "success");
-      setTimeout(() => router.push(isAdminReview ? "/admin/tournaments" : "/host/tournaments"), 400);
+      setTimeout(() => router.push(isAdminReview ? "/boss/tournaments" : "/host/tournaments"), 400);
       return;
     }
 

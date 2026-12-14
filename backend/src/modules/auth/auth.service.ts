@@ -38,6 +38,7 @@ import { AuthSession } from '../../database/entities/auth-session.entity';
 
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import { GoogleAuthDto } from './dto/google-auth.dto';
 import { SwitchModeDto } from './dto/switch-mode.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 
@@ -74,15 +75,73 @@ export class AuthService {
     userAgent?: string,
   ) {
     const email = dto.email.trim().toLowerCase();
+    const wantsHost = dto.mode === 'HOST';
 
     const existingUser = await this.userRepository.findOne({
       where: { email },
+      relations: { player_profile: true, host_profile: true },
     });
 
     if (existingUser) {
-      throw new BadRequestException(
-        'Email is already registered',
-      );
+      if (!existingUser.is_active) {
+        throw new UnauthorizedException('Your account is inactive');
+      }
+      if (existingUser.password_hash) {
+        const ok = await bcrypt.compare(dto.password, existingUser.password_hash);
+        if (!ok) {
+          throw new BadRequestException(
+            'Email is already registered. Sign in with your existing password or Google.',
+          );
+        }
+      } else {
+        existingUser.password_hash = await bcrypt.hash(dto.password, 12);
+      }
+
+      return runInTransaction(this.dataSource, async (manager) => {
+        const userRepo = repoOf(manager, User);
+        const hostRepo = repoOf(manager, HostProfile);
+
+        if (!existingUser.roles.includes('PLAYER')) {
+          existingUser.roles = [...existingUser.roles, 'PLAYER'];
+        }
+        if (wantsHost) {
+          if (!existingUser.roles.includes('HOST')) {
+            existingUser.roles = [...existingUser.roles, 'HOST'];
+          }
+          existingUser.active_mode = ActiveMode.HOST;
+        }
+        await userRepo.save(existingUser);
+
+        if (wantsHost && !existingUser.host_profile) {
+          existingUser.host_profile = await hostRepo.save(
+            hostRepo.create({
+              user_id: existingUser.id,
+              organization_name: existingUser.name,
+              contact_phone: existingUser.phone || '',
+              kyc_status: KycStatus.PENDING,
+            }),
+          );
+        }
+
+        const tokens = await this.generateTokens(existingUser);
+        await this.createSessionWith(
+          manager,
+          existingUser.id,
+          tokens.refreshToken,
+          clientIp,
+          userAgent,
+        );
+
+        return {
+          success: true,
+          message: wantsHost
+            ? 'Host access enabled on your Gelavu account'
+            : 'Signed in to your Gelavu account',
+          accessToken: tokens.accessToken,
+          refreshToken: tokens.refreshToken,
+          user: this.toAuthUser(existingUser),
+        };
+      });
     }
 
     const passwordHash = await bcrypt.hash(dto.password, 12);
@@ -90,15 +149,16 @@ export class AuthService {
     return runInTransaction(this.dataSource, async (manager) => {
       const userRepo = repoOf(manager, User);
       const playerRepo = repoOf(manager, PlayerProfile);
+      const hostRepo = repoOf(manager, HostProfile);
 
-      // Create user
+      // Create user (always includes PLAYER; includes HOST when registering as Host)
       const user = await userRepo.save(
         userRepo.create({
           email,
           password_hash: passwordHash,
           name: dto.name.trim(),
-          roles: ['PLAYER'],
-          active_mode: ActiveMode.PLAY,
+          roles: wantsHost ? ['PLAYER', 'HOST'] : ['PLAYER'],
+          active_mode: wantsHost ? ActiveMode.HOST : ActiveMode.PLAY,
           is_active: true,
         }),
       );
@@ -115,6 +175,17 @@ export class AuthService {
       );
 
       user.player_profile = playerProfile;
+
+      if (wantsHost) {
+        user.host_profile = await hostRepo.save(
+          hostRepo.create({
+            user_id: user.id,
+            organization_name: user.name,
+            contact_phone: '',
+            kyc_status: KycStatus.PENDING,
+          }),
+        );
+      }
 
       // Generate JWT tokens
       const tokens = await this.generateTokens(user);
@@ -197,6 +268,136 @@ export class AuthService {
       return {
         success: true,
         message: 'Login successful',
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+        user: this.toAuthUser(user),
+      };
+    });
+  }
+
+  // ==========================================
+  // GOOGLE SIGN-IN / REGISTER
+  // ==========================================
+
+  async googleLogin(
+    dto: GoogleAuthDto,
+    clientIp?: string,
+    userAgent?: string,
+  ) {
+    let email = dto.email?.trim().toLowerCase();
+    let name = dto.name?.trim();
+    let googleId = dto.googleId?.trim();
+    let avatarUrl = dto.avatarUrl?.trim();
+
+    if (dto.credential) {
+      const res = await fetch(
+        `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(dto.credential)}`,
+      );
+      if (!res.ok) {
+        throw new UnauthorizedException('Invalid Google token');
+      }
+      const info = (await res.json()) as {
+        sub?: string;
+        email?: string;
+        name?: string;
+        picture?: string;
+      };
+      email = info.email?.toLowerCase();
+      name = info.name || email?.split('@')[0];
+      googleId = info.sub;
+      avatarUrl = info.picture;
+    } else if (dto.accessToken) {
+      const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${dto.accessToken}` },
+      });
+      if (!res.ok) {
+        throw new UnauthorizedException('Invalid Google access token');
+      }
+      const info = (await res.json()) as {
+        sub?: string;
+        email?: string;
+        name?: string;
+        picture?: string;
+      };
+      email = info.email?.toLowerCase();
+      name = info.name || email?.split('@')[0];
+      googleId = info.sub;
+      avatarUrl = info.picture;
+    }
+
+    if (!email) {
+      throw new BadRequestException('Google account email is required');
+    }
+
+    return runInTransaction(this.dataSource, async (manager) => {
+      const userRepo = repoOf(manager, User);
+      const playerRepo = repoOf(manager, PlayerProfile);
+      const hostRepo = repoOf(manager, HostProfile);
+
+      let user = await userRepo.findOne({
+        where: googleId ? [{ google_id: googleId }, { email }] : [{ email }],
+        relations: { player_profile: true, host_profile: true },
+      });
+
+      const wantsHost = dto.mode === 'HOST';
+
+      if (!user) {
+        user = await userRepo.save(
+          userRepo.create({
+            email,
+            google_id: googleId || `google_${randomUUID().slice(0, 12)}`,
+            name: name || email.split('@')[0],
+            avatar_url: avatarUrl || null,
+            roles: wantsHost ? ['PLAYER', 'HOST'] : ['PLAYER'],
+            active_mode: wantsHost ? ActiveMode.HOST : ActiveMode.PLAY,
+            is_active: true,
+          }),
+        );
+        user.player_profile = await playerRepo.save(
+          playerRepo.create({
+            user_id: user.id,
+            playing_level: PlayingLevel.BEGINNER,
+            dominant_hand: DominantHand.RIGHT,
+            rating: 1200,
+            reliability_score: 100.0,
+          }),
+        );
+      } else {
+        if (!user.is_active) {
+          throw new UnauthorizedException('Your account is inactive');
+        }
+        if (googleId && !user.google_id) user.google_id = googleId;
+        if (avatarUrl && !user.avatar_url) user.avatar_url = avatarUrl;
+        if (wantsHost && !user.roles.includes('HOST')) {
+          user.roles = [...user.roles, 'HOST'];
+        }
+        if (wantsHost) user.active_mode = ActiveMode.HOST;
+        await userRepo.save(user);
+      }
+
+      if (wantsHost && !user.host_profile) {
+        user.host_profile = await hostRepo.save(
+          hostRepo.create({
+            user_id: user.id,
+            organization_name: user.name,
+            contact_phone: user.phone || '',
+            kyc_status: KycStatus.PENDING,
+          }),
+        );
+      }
+
+      const tokens = await this.generateTokens(user);
+      await this.createSessionWith(
+        manager,
+        user.id,
+        tokens.refreshToken,
+        clientIp,
+        userAgent,
+      );
+
+      return {
+        success: true,
+        message: 'Google sign-in successful',
         accessToken: tokens.accessToken,
         refreshToken: tokens.refreshToken,
         user: this.toAuthUser(user),

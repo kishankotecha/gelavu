@@ -78,13 +78,13 @@ export function UserMenu({
           <div className="space-y-0.5">
             {role === "ADMIN" && (
               <Link
-                href="/admin"
+                href="/boss"
                 onClick={() => setOpen(false)}
                 role="menuitem"
                 className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-bold text-coral hover:bg-coral/10 transition-colors cursor-pointer"
               >
                 <ShieldCheck className="h-4 w-4" />
-                <span>Admin Console</span>
+                <span>Boss Console</span>
               </Link>
             )}
             {(role === "HOST" || role === "ADMIN") && (

@@ -16,6 +16,7 @@ import {
   TournamentCategory,
 } from '../../database/entities/tournament-category.entity';
 import { User } from '../../database/entities/user.entity';
+import { NotificationsService } from '../notifications/notifications.service';
 import {
   AcceptMatchQrDto,
   GenerateFixturesDto,
@@ -57,6 +58,7 @@ export class TournamentFixturesService {
     private readonly userRepo: Repository<User>,
     private readonly courtsService: TournamentCourtsService,
     private readonly dataSource: DataSource,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async getFixtures(idOrSlug: string, categoryName = "Men's Doubles (BYOP)") {
@@ -217,6 +219,16 @@ export class TournamentFixturesService {
 
       return fixture.is_locked;
     });
+
+    const drawPayload = {
+      type: 'DRAWS_PUBLISHED' as const,
+      title: `Draws published · ${dto.category}`,
+      message: `${bracketData.matches.length} matches scheduled for ${tournament.title}. Check your court & match slot!`,
+      href: `/tournaments/${tournament.slug}/bracket`,
+      tournamentId: tournament.id,
+    };
+    this.notifications.notifyTournament(tournament.id, drawPayload);
+    this.notifications.notifyRole('PLAYER', drawPayload);
 
     return { ...bracketData, isLocked };
   }
@@ -459,6 +471,29 @@ export class TournamentFixturesService {
     const advanced = advanceQualifiersAndWinners(pools, updated);
     fixture.bracket_data = { ...fixture.bracket_data, matches: advanced };
     await this.fixtureRepo.save(fixture);
+
+    const changed = advanced.find((m) => m.id === matchId);
+    if (changed) {
+      const scoreText = changed.score || `${changed.t1Score ?? 0}-${changed.t2Score ?? 0}`;
+      const payload = {
+        type: (changed.status === 'LIVE' ? 'MATCH_LIVE' : 'SCORE_UPDATED') as
+          | 'MATCH_LIVE'
+          | 'SCORE_UPDATED',
+        title:
+          changed.status === 'COMPLETED'
+            ? `Match completed · ${changed.court || 'Court'}`
+            : `Live score · ${changed.team1} vs ${changed.team2}`,
+        message: `${changed.team1} vs ${changed.team2} (${scoreText})`,
+        href: `/tournaments/${tournament.slug}/bracket`,
+        tournamentId: tournament.id,
+      };
+      this.notifications.notifyTournament(tournament.id, payload);
+      this.notifications.notifyUser(tournament.host_id, {
+        ...payload,
+        href: `/host/tournaments/${tournament.id}/fixtures`,
+      });
+    }
+
     return { matches: advanced };
   }
 

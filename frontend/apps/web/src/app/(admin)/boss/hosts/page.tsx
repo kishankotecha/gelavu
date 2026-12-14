@@ -17,7 +17,7 @@ export default function AdminHostsPage() {
 
   return (
     <AdminPageShell>
-      <Link href="/admin" className="inline-flex items-center gap-1.5 text-sm text-white/60 hover:text-white/90 mb-2">
+      <Link href="/boss" className="inline-flex items-center gap-1.5 text-sm text-white/60 hover:text-white/90 mb-2">
         <ArrowLeft className="w-3.5 h-3.5" /> Back to overview
       </Link>
 
@@ -46,7 +46,7 @@ export default function AdminHostsPage() {
             <div key={h.id} className="grid grid-cols-12 gap-4 px-6 py-4 items-center">
               <div className="col-span-4">
                 <p className="font-bold text-white text-sm">{h.name}</p>
-                <p className="text-xs text-white/60">{h.city} • {h.tournaments} Events</p>
+                <p className="text-xs text-white/60">{h.city} â€¢ {h.tournaments} Events</p>
               </div>
               <div className="col-span-3 text-xs text-white/80">{h.contact}</div>
               <div className="col-span-2 text-center">

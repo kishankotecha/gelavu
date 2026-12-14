@@ -4,7 +4,7 @@ import Link from "next/link";
 export interface GelavuLogoProps {
   variant?: "light" | "dark";
   size?: "sm" | "md" | "lg" | "xl";
-  badge?: "HOST" | "ADMIN" | "UMPIRE";
+  badge?: "HOST" | "ADMIN" | "BOSS" | "UMPIRE";
   href?: string;
   className?: string;
   logoClassName?: string;
@@ -20,6 +20,7 @@ const SIZES = {
 const BADGE_STYLES: Record<string, string> = {
   HOST: "bg-[#14212D] text-white/80 border-white/10",
   ADMIN: "bg-rose-950/60 text-rose-300 border-rose-800/80",
+  BOSS: "bg-rose-950/60 text-rose-300 border-rose-800/80",
   UMPIRE: "bg-emerald-950/60 text-lime border-emerald-800/80",
 };
 

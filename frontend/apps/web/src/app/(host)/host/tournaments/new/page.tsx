@@ -23,7 +23,7 @@ function TournamentWizardContent() {
         <div className="w-full px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
             <Link
-              href={w.isAdminReview ? "/admin/tournaments" : "/host/tournaments"}
+              href={w.isAdminReview ? "/boss/tournaments" : "/host/tournaments"}
               className="w-8 h-8 rounded-full border border-navy/15 bg-white hover:bg-cream flex items-center justify-center text-navy transition-colors shadow-2xs shrink-0 cursor-pointer"
               title="Back"
             >
@@ -144,7 +144,7 @@ function TournamentWizardContent() {
                     onClick={() => w.setStep((s) => (s === 3 ? 2 : 1))}
                     className="px-5 py-2.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 shadow-2xs cursor-pointer"
                   >
-                    ← Back to {w.step === 2 ? "Details" : "Venue"}
+                    â† Back to {w.step === 2 ? "Details" : "Venue"}
                   </button>
                 )}
                 <div className="flex items-center gap-2.5">
@@ -154,7 +154,7 @@ function TournamentWizardContent() {
                       onClick={() => w.setStep((s) => (s === 1 ? 2 : 3))}
                       className="px-5 py-2.5 rounded-full bg-navy hover:bg-slate-800 text-white text-xs font-bold shadow-sm cursor-pointer"
                     >
-                      Next: {w.step === 1 ? "Venue & Courts" : "Cash Prize & Divisions"} →
+                      Next: {w.step === 1 ? "Venue & Courts" : "Cash Prize & Divisions"} â†’
                     </button>
                   )}
                   {(w.isEditMode || w.isAdminReview || w.step === 3) && (

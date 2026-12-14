@@ -23,14 +23,14 @@ export function InspectHeader({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <Link
-            href="/admin/tournaments"
+            href="/boss/tournaments"
             className="w-8 h-8 rounded-full border border-white/15 bg-white/5 hover:bg-white/10 flex items-center justify-center text-white shrink-0"
             title="Back"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold text-white/50">Admin Panel · Owner Inspection</p>
+            <p className="text-[11px] font-semibold text-white/50">Admin Panel Â· Owner Inspection</p>
             <h1 className="text-sm sm:text-lg font-black text-white truncate">{title}</h1>
           </div>
         </div>
@@ -97,7 +97,7 @@ export function InspectSummaryCard({
               ? "Pending Approval"
               : data.status === "CANCELLED"
               ? "Rejected"
-              : "Approved · Live"}
+              : "Approved Â· Live"}
           </span>
         </div>
 
@@ -119,7 +119,7 @@ export function InspectSummaryCard({
             <Calendar className="w-3.5 h-3.5 text-coral shrink-0" />
             {data.startDate}
             {data.endDate && data.endDate !== data.startDate
-              ? ` → ${data.endDate}`
+              ? ` â†’ ${data.endDate}`
               : ""}
           </p>
         </div>
@@ -130,26 +130,26 @@ export function InspectSummaryCard({
               Total Cash Prize
             </span>
             <span className="text-lg font-black font-mono text-white">
-              ₹{data.prizePool.toLocaleString("en-IN")}
+              â‚¹{data.prizePool.toLocaleString("en-IN")}
             </span>
           </div>
           <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-white/10 text-[10px]">
             <div>
               <span className="text-white/50 block">1st</span>
               <span className="font-mono font-bold text-white">
-                ₹{champion.toLocaleString("en-IN")}
+                â‚¹{champion.toLocaleString("en-IN")}
               </span>
             </div>
             <div>
               <span className="text-white/50 block">2nd</span>
               <span className="font-mono font-bold text-white">
-                ₹{runnerUp.toLocaleString("en-IN")}
+                â‚¹{runnerUp.toLocaleString("en-IN")}
               </span>
             </div>
             <div>
               <span className="text-white/50 block">3rd/4th</span>
               <span className="font-mono font-bold text-white">
-                ₹{semiFinalists.toLocaleString("en-IN")}
+                â‚¹{semiFinalists.toLocaleString("en-IN")}
               </span>
             </div>
           </div>

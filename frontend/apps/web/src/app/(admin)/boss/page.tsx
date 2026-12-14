@@ -74,7 +74,7 @@ export default function AdminDashboardPage() {
         </div>
 
         <Link
-          href="/admin/tournaments"
+          href="/boss/tournaments"
           className="inline-flex items-center gap-2 rounded-full bg-coral hover:brightness-105 text-navy px-5 py-2.5 text-xs font-black shadow-md shrink-0"
         >
           <Trophy className="w-4 h-4" />
@@ -90,7 +90,7 @@ export default function AdminDashboardPage() {
           trend={pendingTournaments.length > 0 ? "Needs Action" : "All Clear"}
         />
         <StatTile label="Live Tournaments" value={String(liveCount)} icon={Trophy} />
-        <StatTile label="Escrow Held" value="₹4.8L" icon={IndianRupee} />
+        <StatTile label="Escrow Held" value="â‚¹4.8L" icon={IndianRupee} />
         <StatTile label="Active Disputes" value="0" icon={AlertTriangle} />
       </div>
 
@@ -116,7 +116,7 @@ export default function AdminDashboardPage() {
                     </span>
                     <h3 className="text-sm font-bold text-white mt-1.5">{item.title}</h3>
                     <p className="text-xs text-white/60 mt-0.5">
-                      {item.venue_name || "Venue"} · Prize Pool: ₹
+                      {item.venue_name || "Venue"} Â· Prize Pool: â‚¹
                       {Number(item.prize_pool ?? 0).toLocaleString("en-IN")}
                     </p>
                   </div>
@@ -131,7 +131,7 @@ export default function AdminDashboardPage() {
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       Approve &amp; Go Live
                     </Button>
-                    <Link href={`/admin/tournaments/${encodeURIComponent(item.id)}`}>
+                    <Link href={`/boss/tournaments/${encodeURIComponent(item.id)}`}>
                       <Button variant="secondary" size="sm" className="gap-1.5">
                         <Eye className="w-3.5 h-3.5" />
                         Inspect

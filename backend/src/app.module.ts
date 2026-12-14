@@ -6,6 +6,7 @@ import { AppService } from './app.service';
 import { typeOrmAsyncConfig } from './config/database.config';
 import { AuthModule } from './modules/auth/auth.module';
 import { MatchesModule } from './modules/matches/matches.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { ReferenceModule } from './modules/reference/reference.module';
 import { TournamentsModule } from './modules/tournaments/tournaments.module';
 import { UsersModule } from './modules/users/users.module';
@@ -18,6 +19,7 @@ import { UsersModule } from './modules/users/users.module';
     }),
     TypeOrmModule.forRootAsync(typeOrmAsyncConfig),
     AuthModule,
+    NotificationsModule,
     ReferenceModule,
     UsersModule,
     TournamentsModule,

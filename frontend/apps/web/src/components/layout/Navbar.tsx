@@ -9,6 +9,7 @@ import { GelavuLogo } from "@/components/common/GelavuLogo";
 import { JoinModal } from "@/components/common/JoinModal";
 import { MobileMenu } from "@/components/layout/MobileMenu";
 import { QuickActionMenu } from "@/components/layout/QuickActionMenu";
+import { NotificationBell } from "@/components/layout/NotificationBell";
 import { SearchPalette } from "@/components/layout/SearchPalette";
 import { UserMenu } from "@/components/layout/UserMenu";
 import { NAV_ITEMS } from "@/config/navigation";
@@ -16,7 +17,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useCity } from "@/hooks/useCity";
 
 /* Dedicated consoles hide this navbar */
-const HIDDEN = [/^\/host(\/|$)/, /^\/admin(\/|$)/, /^\/umpire(\/|$)/, /^\/tournaments\/[^/]+$/];
+const HIDDEN = [/^\/host(\/|$)/, /^\/boss(\/|$)/, /^\/umpire(\/|$)/, /^\/tournaments\/[^/]+$/];
 
 export function Navbar() {
   const pathname = usePathname();
@@ -257,7 +258,8 @@ export function Navbar() {
               <Search className="h-4 w-4" />
             </button>
 
-            {/* Red Circle Quick Action (+) Button */}
+            {/* Live Bell & Red Circle Quick Action (+) Button */}
+            <NotificationBell />
             <QuickActionMenu />
 
             {/* Auth State Controls */}
@@ -270,12 +272,16 @@ export function Navbar() {
               />
             ) : (
               <div className="flex items-center gap-4 pl-1">
-                <Link
-                  href="/login"
+                <button
+                  type="button"
+                  onClick={() => {
+                    setJoinMode("login");
+                    setJoinOpen(true);
+                  }}
                   className="text-sm font-semibold text-white hover:text-coral transition-all duration-200 cursor-pointer py-1"
                 >
                   Log in
-                </Link>
+                </button>
 
                 {/* Rectangular Sunroom Apricot GET STARTED Button */}
                 <button
@@ -299,8 +305,9 @@ export function Navbar() {
               <GelavuLogo variant="dark" size="md" href="/" />
             </div>
 
-            {/* Mobile Right: Action Button (+) + Hamburger Menu Button */}
-            <div className="flex items-center gap-2.5 sm:gap-3">
+            {/* Mobile Right: Bell + Action Button (+) + Hamburger Menu Button */}
+            <div className="flex items-center gap-2 sm:gap-3">
+              <NotificationBell />
               <QuickActionMenu />
               <button
                 type="button"

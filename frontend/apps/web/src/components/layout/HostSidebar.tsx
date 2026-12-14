@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -19,6 +19,7 @@ import {
 import { GelavuLogo } from "@/components/common/GelavuLogo";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/components/ui/toast";
+import { backendApi } from "@/lib/api";
 
 export function HostSidebar() {
   const pathname = usePathname();
@@ -26,6 +27,30 @@ export function HostSidebar() {
   const { user, logout } = useAuth();
   const { showToast } = useToast();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [hostTournaments, setHostTournaments] = useState<Array<{ id: string; title: string }>>([]);
+
+  useEffect(() => {
+    let active = true;
+    backendApi.listHostTournaments().then((rows) => {
+      if (!active || !Array.isArray(rows)) return;
+      setHostTournaments(
+        rows
+          .filter((r) => r && r.id)
+          .map((r) => ({ id: String(r.id), title: String(r.title || "Tournament") }))
+      );
+    });
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
+
+  const routeTournamentId = useMemo(() => {
+    const match = pathname.match(/^\/host\/tournaments\/([^/]+)/);
+    const id = match?.[1];
+    return id && id !== "new" ? id : "";
+  }, [pathname]);
+
+  const activeTournamentId = routeTournamentId || hostTournaments[0]?.id || "";
 
   const handleLogout = () => {
     logout();
@@ -36,9 +61,21 @@ export function HostSidebar() {
   const navItems = [
     { title: "Dashboard", href: "/host", icon: LayoutDashboard },
     { title: "Tournaments", href: "/host/tournaments", icon: Trophy },
-    { title: "Players", href: "/host/tournaments/tour-1/entries", icon: Users },
-    { title: "Fixtures & draws", href: "/host/tournaments/tour-1/fixtures", icon: GitBranch },
-    { title: "Courts & umpires", href: "/host/tournaments/tour-1/schedule", icon: Calendar },
+    {
+      title: "Players",
+      href: activeTournamentId ? `/host/tournaments/${activeTournamentId}/entries` : "/host/tournaments",
+      icon: Users,
+    },
+    {
+      title: "Fixtures & draws",
+      href: activeTournamentId ? `/host/tournaments/${activeTournamentId}/fixtures` : "/host/tournaments",
+      icon: GitBranch,
+    },
+    {
+      title: "Courts & umpires",
+      href: activeTournamentId ? `/host/tournaments/${activeTournamentId}/schedule` : "/host/tournaments",
+      icon: Calendar,
+    },
     { title: "Payouts & escrow", href: "/host/payouts", icon: CreditCard },
   ];
 

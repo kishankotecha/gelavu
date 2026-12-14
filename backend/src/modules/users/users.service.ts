@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Not, Repository } from 'typeorm';
 import { User } from '../../database/entities/user.entity';
 import { PlayerProfile } from '../../database/entities/player-profile.entity';
 import { HostProfile, KycStatus } from '../../database/entities/host-profile.entity';
@@ -50,6 +50,16 @@ export class UsersService {
     }
     if (typeof patch.name === 'string') {
       patch.name = patch.name.trim();
+    }
+    if (typeof patch.email === 'string') {
+      const normalized = patch.email.trim().toLowerCase();
+      const existing = await this.userRepository.findOne({
+        where: { email: normalized, id: Not(userId) },
+      });
+      if (existing) {
+        throw new ConflictException('This email is already in use by another account');
+      }
+      patch.email = normalized;
     }
 
     // Column-level update — single statement, no multi-write transaction needed.

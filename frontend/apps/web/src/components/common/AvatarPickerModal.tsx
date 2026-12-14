@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { toast } from "@/components/ui/toast";
 import { STICKER_AVATARS, getRandomSticker } from "@/data/stickers";
+import { AvatarImageCropper } from "./AvatarImageCropper";
 
 interface AvatarPickerModalProps {
   isOpen: boolean;
@@ -42,6 +43,7 @@ export function AvatarPickerModal({
   // File upload states
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [pendingCropSrc, setPendingCropSrc] = useState<string | null>(null);
 
   // Roll animation
   const [isRolling, setIsRolling] = useState(false);
@@ -156,22 +158,10 @@ export function AvatarPickerModal({
     }
     const reader = new FileReader();
     reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement("canvas");
-        const size = Math.min(img.width, img.height);
-        canvas.width = 400;
-        canvas.height = 400;
-        const ctx = canvas.getContext("2d");
-        if (ctx) {
-          const sx = (img.width - size) / 2;
-          const sy = (img.height - size) / 2;
-          ctx.drawImage(img, sx, sy, size, size, 0, 0, canvas.width, canvas.height);
-          const compressed = canvas.toDataURL("image/jpeg", 0.88);
-          setSelectedAvatar(compressed);
-        }
-      };
-      img.src = e.target?.result as string;
+      const result = e.target?.result;
+      if (typeof result === "string") {
+        setPendingCropSrc(result);
+      }
     };
     reader.readAsDataURL(file);
   };
@@ -378,37 +368,50 @@ export function AvatarPickerModal({
                 }}
               />
 
-              {/* Drag & Drop Zone */}
-              <div
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setIsDragging(true);
-                }}
-                onDragLeave={() => setIsDragging(false)}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  setIsDragging(false);
-                  const file = e.dataTransfer.files?.[0];
-                  if (file) handleFileProcess(file);
-                }}
-                onClick={() => fileInputRef.current?.click()}
-                className={`flex flex-col items-center justify-center p-8 rounded-3xl border-2 border-dashed transition-all cursor-pointer text-center ${
-                  isDragging
-                    ? "border-[#FF685B] bg-coral/10 scale-[1.01]"
-                    : "border-[#14212D] bg-[#14212D]/60 hover:border-gray-500 hover:bg-[#161D2E]"
-                }`}
-              >
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/5 border border-white/10 text-coral shadow-inner mb-3">
-                  <Upload className="w-7 h-7" />
+              {pendingCropSrc ? (
+                <AvatarImageCropper
+                  src={pendingCropSrc}
+                  onApply={(cropped) => {
+                    setSelectedAvatar(cropped);
+                    setPendingCropSrc(null);
+                  }}
+                  onCancel={() => {
+                    setPendingCropSrc(null);
+                    if (fileInputRef.current) fileInputRef.current.value = "";
+                  }}
+                />
+              ) : (
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setIsDragging(true);
+                  }}
+                  onDragLeave={() => setIsDragging(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setIsDragging(false);
+                    const file = e.dataTransfer.files?.[0];
+                    if (file) handleFileProcess(file);
+                  }}
+                  onClick={() => fileInputRef.current?.click()}
+                  className={`flex flex-col items-center justify-center p-8 rounded-3xl border-2 border-dashed transition-all cursor-pointer text-center ${
+                    isDragging
+                      ? "border-[#FF685B] bg-coral/10 scale-[1.01]"
+                      : "border-[#14212D] bg-[#14212D]/60 hover:border-gray-500 hover:bg-[#161D2E]"
+                  }`}
+                >
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/5 border border-white/10 text-coral shadow-inner mb-3">
+                    <Upload className="w-7 h-7" />
+                  </div>
+                  <h3 className="text-base font-bold text-white">Upload from this device</h3>
+                  <p className="text-xs text-white/70 mt-1 max-w-xs">
+                    Drag and drop a photo here, or click to browse files (JPEG, PNG, WebP up to 10MB)
+                  </p>
+                  <span className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 text-xs font-bold text-white hover:bg-white/20 transition-colors">
+                    Browse Device Storage
+                  </span>
                 </div>
-                <h3 className="text-base font-bold text-white">Upload from this device</h3>
-                <p className="text-xs text-white/70 mt-1 max-w-xs">
-                  Drag and drop a photo here, or click to browse files (JPEG, PNG, WebP up to 10MB)
-                </p>
-                <span className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 text-xs font-bold text-white hover:bg-white/20 transition-colors">
-                  Browse Device Storage
-                </span>
-              </div>
+              )}
 
               {/* Uploaded Preview */}
               {selectedAvatar.startsWith("data:image") && (

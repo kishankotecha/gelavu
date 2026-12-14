@@ -7,6 +7,7 @@ import {
   NotifyPlayersDto,
   StartMatchDto,
 } from './dto/match-actions.dto';
+import { NotificationsService } from '../notifications/notifications.service';
 
 export interface CourtReadyAlertRecord {
   id: string;
@@ -44,6 +45,7 @@ export class MatchesService {
   constructor(
     @InjectRepository(Match)
     private readonly matchRepo: Repository<Match>,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async startMatch(matchId: string, dto: StartMatchDto) {
@@ -222,6 +224,16 @@ export class MatchesService {
     if (idx >= 0) this.alerts.splice(idx, 1);
     this.alerts.unshift(alert);
     if (this.alerts.length > 50) this.alerts.pop();
+
+    const payload = {
+      type: 'COURT_CALL' as const,
+      title: `Court Call · ${alert.court}`,
+      message: alert.message,
+      href: `/tournaments/${encodeURIComponent(dto.tournamentId)}/bracket`,
+      tournamentId: dto.tournamentId,
+    };
+    this.notifications.notifyTournament(dto.tournamentId, payload);
+    this.notifications.notifyRole('PLAYER', payload);
 
     return alert;
   }

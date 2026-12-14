@@ -14,14 +14,14 @@ import {
   Lock,
   Eye,
   EyeOff,
+  User as UserIcon,
 } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { GelavuLogo } from "@/components/common/GelavuLogo";
 import { useAuth } from "@/hooks/useAuth";
-import {
-  SocialAuthButtons,
-  SocialProvider,
-} from "@/features/auth/SocialAuthButtons";
+import { authApi, type AuthApiResponse } from "@/lib/api";
+import { mapBackendUser } from "@/store/auth-store";
+import { GoogleSignInButton } from "@/features/auth/GoogleSignInButton";
 
 export interface JoinModalProps {
   isOpen: boolean;
@@ -43,11 +43,13 @@ export function JoinModal({
   const [prevInitialMode, setPrevInitialMode] = useState(initialMode);
   const [role, setRole] = useState<"player" | "host">(defaultRole);
   const [prevDefaultRole, setPrevDefaultRole] = useState(defaultRole);
+  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [socialLoading, setSocialLoading] = useState<SocialProvider | null>(null);
 
   if (prevInitialMode !== initialMode) {
     setPrevInitialMode(initialMode);
@@ -78,80 +80,82 @@ export function JoinModal({
   const isLogin = modalMode === "login";
   const roleLabel = role === "host" ? "Host" : "Player";
 
-  const completeAuth = (userEmail: string, providerLabel?: string) => {
+  const finalizeBackendAuth = async (res: AuthApiResponse, label?: string) => {
+    let activeToken = res.accessToken;
+    let rawUser = res.user;
     const isHost = role === "host";
-    const displayName = (userEmail.split("@")[0] || roleLabel)
-      .replace(/[._-]+/g, " ")
-      .replace(/\b\w/g, (c) => c.toUpperCase());
+    const roles = Array.isArray(rawUser.roles)
+      ? rawUser.roles.map((r) => String(r).toUpperCase())
+      : [];
 
-    login(
-      {
-        id: isHost ? "u-host-email" : "u-player-email",
-        name: displayName,
-        email: userEmail,
-        phone: "",
-        role: isHost ? "HOST" : "PLAYER",
-        roles: isHost ? ["PLAYER", "HOST"] : ["PLAYER"],
-        active_mode: isHost ? "HOST" : "PLAY",
-        city: "Bengaluru",
-        organizationName: isHost ? `${displayName} Club` : undefined,
-      },
-      `demo_token_${role}_${providerLabel || "email"}`
-    );
+    if (isHost && !roles.includes("ADMIN") && rawUser.active_mode !== "HOST") {
+      const switched = await authApi.switchMode("HOST", activeToken);
+      if (switched.ok && switched.data) {
+        rawUser = switched.data.user;
+      }
+    }
 
+    const mappedUser = mapBackendUser(rawUser);
+    login(mappedUser, activeToken);
     onClose();
+
     showToast(
-      providerLabel
-        ? `Signed in with ${providerLabel} as ${roleLabel}`
+      label
+        ? `Signed in with ${label} as ${mappedUser.name}`
         : isLogin
-          ? `Welcome back, ${displayName}`
-          : `Account created as ${roleLabel}`,
+          ? `Welcome back, ${mappedUser.name}`
+          : `Account created! Welcome, ${mappedUser.name}`,
       "success"
     );
 
-    if (!isLogin) {
-      router.push(`/onboarding?mode=${isHost ? "HOST" : "PLAY"}`);
+    if ((mappedUser.roles ?? []).includes("ADMIN")) {
+      router.push("/boss");
+    } else if (isHost || mappedUser.active_mode === "HOST") {
+      router.push("/host");
     } else {
-      router.push(isHost ? "/host" : "/tournaments");
+      router.push("/tournaments");
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmedEmail = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       showToast("Please enter a valid email address", "error");
       return;
     }
-    if (password.length < 6) {
-      showToast("Password must be at least 6 characters", "error");
+    if (!isLogin && fullName.trim().length < 2) {
+      showToast("Please enter your full name", "error");
+      return;
+    }
+    if (isLogin ? password.length < 1 : password.length < 8) {
+      showToast(
+        isLogin ? "Please enter your password" : "Password must be at least 8 characters",
+        "error"
+      );
+      return;
+    }
+    if (!isLogin && password !== confirmPassword) {
+      showToast("Passwords do not match", "error");
       return;
     }
 
     setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
-      completeAuth(trimmedEmail);
-    }, 400);
-  };
+    const response = isLogin
+      ? await authApi.login({ email: trimmedEmail, password })
+      : await authApi.register({
+          email: trimmedEmail,
+          name: fullName.trim(),
+          password,
+          mode: role === "host" ? "HOST" : "PLAY",
+        });
+    setIsLoading(false);
 
-  const handleSocialSignIn = (provider: SocialProvider) => {
-    setSocialLoading(provider);
-    const providerLabel = provider === "google" ? "Google" : "Apple";
-    showToast(`Continuing with ${providerLabel} as ${roleLabel}...`, "info");
-
-    setTimeout(() => {
-      setSocialLoading(null);
-      const demoEmail =
-        provider === "google"
-          ? role === "host"
-            ? "host.academy@gmail.com"
-            : "player.gelavu@gmail.com"
-          : role === "host"
-            ? "host.academy@icloud.com"
-            : "player.gelavu@icloud.com";
-      completeAuth(demoEmail, providerLabel);
-    }, 450);
+    if (!response.ok || !response.data) {
+      showToast(response.error || "Authentication failed", "error");
+      return;
+    }
+    await finalizeBackendAuth(response.data);
   };
 
   return (
@@ -222,7 +226,7 @@ export function JoinModal({
             {isLogin ? "Sign in to your account" : "Create your account"}
           </h2>
           <p className="text-xs text-navy/60 mt-1 leading-relaxed">
-            Pick Player or Host, then continue with email, Google, or Apple.
+            Pick Player or Host, then continue with Google or email.
           </p>
         </div>
 
@@ -295,8 +299,43 @@ export function JoinModal({
           </button>
         </div>
 
+        {/* Google Sign-In */}
+        <GoogleSignInButton
+          mode={role === "host" ? "HOST" : "PLAY"}
+          disabled={isLoading}
+          onSuccess={(res) => void finalizeBackendAuth(res, "Google")}
+        />
+
+        {/* Divider */}
+        <div className="relative my-4 flex items-center">
+          <div className="flex-grow border-t border-navy/10" />
+          <span className="mx-3 shrink-0 text-[10px] font-bold uppercase tracking-wider text-navy/40">
+            or with email
+          </span>
+          <div className="flex-grow border-t border-navy/10" />
+        </div>
+
         {/* Email & Password Form */}
         <form onSubmit={handleSubmit} className="space-y-3">
+          {!isLogin && (
+            <div>
+              <label className="block text-xs font-bold text-navy mb-1">
+                Full name
+              </label>
+              <div className="flex items-center rounded-2xl border border-navy/15 bg-[#F8F5EF]/70 px-3.5 py-2.5 focus-within:border-navy focus-within:bg-white focus-within:ring-2 focus-within:ring-coral/20 transition-all">
+                <UserIcon className="w-4 h-4 text-navy/45 mr-2.5 shrink-0" />
+                <input
+                  type="text"
+                  autoComplete="name"
+                  placeholder="Arjun Rao"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  className="w-full bg-transparent text-sm font-semibold text-navy placeholder:text-navy/35 outline-none"
+                  required
+                />
+              </div>
+            </div>
+          )}
           <div>
             <label className="block text-xs font-bold text-navy mb-1">
               Email address
@@ -325,7 +364,7 @@ export function JoinModal({
               <input
                 type={showPassword ? "text" : "password"}
                 autoComplete={isLogin ? "current-password" : "new-password"}
-                placeholder={isLogin ? "Enter your password" : "Create a password (min 6 chars)"}
+                placeholder={isLogin ? "Enter your password" : "Min 8 characters"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full bg-transparent text-sm font-semibold text-navy placeholder:text-navy/35 outline-none"
@@ -346,9 +385,52 @@ export function JoinModal({
             </div>
           </div>
 
+          {!isLogin && (
+            <div>
+              <label className="block text-xs font-bold text-navy mb-1">
+                Confirm password
+              </label>
+              <div
+                className={`flex items-center rounded-2xl border bg-[#F8F5EF]/70 px-3.5 py-2.5 focus-within:bg-white focus-within:ring-2 transition-all ${
+                  confirmPassword && confirmPassword !== password
+                    ? "border-rose-400 focus-within:border-rose-500 focus-within:ring-rose-200"
+                    : "border-navy/15 focus-within:border-navy focus-within:ring-coral/20"
+                }`}
+              >
+                <Lock className="w-4 h-4 text-navy/45 mr-2.5 shrink-0" />
+                <input
+                  type={showConfirmPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  placeholder="Re-enter your password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="w-full bg-transparent text-sm font-semibold text-navy placeholder:text-navy/35 outline-none"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((v) => !v)}
+                  aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                  className="ml-2 text-navy/45 hover:text-navy transition-colors cursor-pointer"
+                >
+                  {showConfirmPassword ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
+              {confirmPassword && confirmPassword !== password && (
+                <p className="mt-1 text-[11px] font-semibold text-rose-500">
+                  Passwords do not match
+                </p>
+              )}
+            </div>
+          )}
+
           <button
             type="submit"
-            disabled={isLoading || socialLoading !== null}
+            disabled={isLoading}
             className="w-full rounded-full bg-coral hover:bg-[#f05648] active:scale-[0.99] disabled:opacity-60 text-white py-3 px-5 text-sm font-extrabold transition-all flex items-center justify-center gap-2 cursor-pointer shadow-[0_10px_24px_rgba(255,104,91,0.3)]"
           >
             <span>
@@ -363,22 +445,6 @@ export function JoinModal({
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
-
-        {/* Divider */}
-        <div className="relative my-4 flex items-center">
-          <div className="flex-grow border-t border-navy/10" />
-          <span className="mx-3 shrink-0 text-[10px] font-bold uppercase tracking-wider text-navy/40">
-            or continue with
-          </span>
-          <div className="flex-grow border-t border-navy/10" />
-        </div>
-
-        {/* Google & Apple */}
-        <SocialAuthButtons
-          variant="light"
-          loadingProvider={socialLoading}
-          onSelect={handleSocialSignIn}
-        />
 
         {/* Bottom Switcher */}
         <div className="text-center pt-4">

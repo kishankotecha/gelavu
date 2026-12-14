@@ -18,7 +18,7 @@ function VerifyOtpContent() {
 
   const isAdmin = initialMode === "ADMIN";
   const backHref = isAdmin
-    ? "/admin/login"
+    ? "/boss/login"
     : initialMode === "HOST"
       ? "/login?role=host"
       : "/login";
@@ -94,7 +94,7 @@ function VerifyOtpContent() {
       );
       showToast("Mobile number verified!", "success");
       if (initialMode === "ADMIN") {
-        router.push("/admin");
+        router.push("/boss");
       } else if (initialMode === "UMPIRE") {
         router.push("/umpire");
       } else {
@@ -128,7 +128,7 @@ function VerifyOtpContent() {
               <Lock className="h-5 w-5" />
             </div>
             <span className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-coral block">
-              Product Owner · Verification
+              Product Owner Â· Verification
             </span>
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight mt-1">
               Enter 6-digit code
@@ -151,7 +151,7 @@ function VerifyOtpContent() {
                 type="text"
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                placeholder="• • • • • •"
+                placeholder="â€¢ â€¢ â€¢ â€¢ â€¢ â€¢"
                 value={otp}
                 onChange={handleOtpChange}
                 maxLength={6}
@@ -220,7 +220,7 @@ function VerifyOtpContent() {
             <ShieldCheck className="h-6 w-6 text-coral" />
           </div>
           <span className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-coral block">
-            Step 1 of 2 · Verification
+            Step 1 of 2 Â· Verification
           </span>
           <h1 className="text-2xl sm:text-3xl font-black text-navy tracking-tight mt-1">
             Enter 6-digit code
@@ -245,7 +245,7 @@ function VerifyOtpContent() {
               type="text"
               inputMode="numeric"
               autoComplete="one-time-code"
-              placeholder="• • • • • •"
+              placeholder="â€¢ â€¢ â€¢ â€¢ â€¢ â€¢"
               value={otp}
               onChange={handleOtpChange}
               maxLength={6}

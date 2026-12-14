@@ -20,6 +20,7 @@ import type { Request } from 'express';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import { GoogleAuthDto } from './dto/google-auth.dto';
 import { SwitchModeDto } from './dto/switch-mode.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
@@ -50,6 +51,17 @@ export class AuthController {
     const userAgent = req.headers['user-agent'];
 
     return this.authService.login(dto, ip, userAgent);
+  }
+
+  @Post('google')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Sign in or register with Google account' })
+  @ApiResponse({ status: 200, description: 'Google sign-in successful; returns JWT tokens' })
+  async googleLogin(@Body() dto: GoogleAuthDto, @Req() req: Request) {
+    const ip = req.ip || req.socket.remoteAddress;
+    const userAgent = req.headers['user-agent'];
+
+    return this.authService.googleLogin(dto, ip, userAgent);
   }
 
   @Post('refresh')

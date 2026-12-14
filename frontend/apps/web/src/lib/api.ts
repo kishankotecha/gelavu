@@ -1,15 +1,22 @@
 import { env } from "@/lib/env";
 import type { CourtReadyAlert } from "@/lib/matchTimingStore";
 
+function getAuthToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem("gelavu_auth_token");
+}
+
 async function apiRequest<T>(path: string, init?: RequestInit): Promise<T | null> {
   try {
+    const token = getAuthToken();
     const res = await fetch(`${env.API_URL}${path}`, {
       ...init,
       headers: {
         "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(init?.headers ?? {}),
       },
-      signal: AbortSignal.timeout(4000),
+      signal: AbortSignal.timeout(6000),
     });
     if (!res.ok) return null;
     return (await res.json()) as T;
@@ -18,6 +25,124 @@ async function apiRequest<T>(path: string, init?: RequestInit): Promise<T | null
     return null;
   }
 }
+
+export interface AuthApiResponse {
+  success: boolean;
+  message?: string;
+  accessToken: string;
+  refreshToken: string;
+  user: Record<string, unknown>;
+}
+
+async function authRequest<T>(
+  path: string,
+  init?: RequestInit
+): Promise<{ ok: boolean; data: T | null; error?: string }> {
+  try {
+    const token = getAuthToken();
+    const res = await fetch(`${env.API_URL}${path}`, {
+      ...init,
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(init?.headers ?? {}),
+      },
+      signal: AbortSignal.timeout(8000),
+    });
+    const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!res.ok) {
+      const msg = Array.isArray(json?.message)
+        ? json.message.join(", ")
+        : typeof json?.message === "string"
+        ? json.message
+        : `Request failed (${res.status})`;
+      return { ok: false, data: null, error: msg };
+    }
+    return { ok: true, data: json as T };
+  } catch {
+    return { ok: false, data: null, error: "Could not reach server. Please check backend connection." };
+  }
+}
+
+export const authApi = {
+  register: (payload: {
+    email: string;
+    name: string;
+    password: string;
+    mode?: "PLAY" | "HOST";
+  }) =>
+    authRequest<AuthApiResponse>("/auth/register", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  login: (payload: { email: string; password: string }) =>
+    authRequest<AuthApiResponse>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  googleLogin: (payload: {
+    credential?: string;
+    accessToken?: string;
+    email?: string;
+    name?: string;
+    googleId?: string;
+    avatarUrl?: string;
+    mode?: "PLAY" | "HOST";
+  }) =>
+    authRequest<AuthApiResponse>("/auth/google", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  switchMode: (mode: "PLAY" | "HOST", tokenOverride?: string) =>
+    authRequest<{ success: boolean; activeMode: "PLAY" | "HOST"; user: Record<string, unknown> }>(
+      "/auth/switch-mode",
+      {
+        method: "POST",
+        headers: tokenOverride ? { Authorization: `Bearer ${tokenOverride}` } : undefined,
+        body: JSON.stringify({ mode }),
+      }
+    ),
+
+  getMe: () => authRequest<{ user: Record<string, unknown> }>("/auth/me"),
+
+  logout: () => authRequest<{ success: boolean }>("/auth/logout", { method: "POST" }),
+};
+
+export const profileApi = {
+  getMe: () => apiRequest<Record<string, unknown>>("/users/me"),
+
+  updateMe: (payload: {
+    name?: string;
+    email?: string;
+    avatar_url?: string | null;
+    city_id?: string | null;
+    preferred_language?: string;
+    privacy_settings?: Record<string, unknown> | null;
+  }) =>
+    apiRequest<Record<string, unknown>>("/users/me", {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+
+  updatePlayerProfile: (payload: {
+    playing_level?: "BEGINNER" | "AMATEUR" | "INTERMEDIATE" | "ADVANCED" | "PRO";
+    play_style?: string | null;
+    dominant_hand?: "RIGHT" | "LEFT";
+    area?: string | null;
+    preferred_categories?: string[] | null;
+    bio?: string | null;
+  }) =>
+    apiRequest<Record<string, unknown>>("/users/me/player-profile", {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+
+  listCities: () =>
+    apiRequest<Array<{ id: string; name: string; slug: string; state: string }>>("/cities"),
+};
 
 export const backendApi = {
   listTournaments: () =>

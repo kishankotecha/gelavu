@@ -1,7 +1,9 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsEmail,
+  IsIn,
   IsNotEmpty,
+  IsOptional,
   IsString,
   MinLength,
   MaxLength,
@@ -37,4 +39,9 @@ export class RegisterDto {
   @MinLength(8)
   @MaxLength(72)
   password: string;
+
+  @ApiPropertyOptional({ enum: ['PLAY', 'HOST'] })
+  @IsOptional()
+  @IsIn(['PLAY', 'HOST'])
+  mode?: 'PLAY' | 'HOST';
 }

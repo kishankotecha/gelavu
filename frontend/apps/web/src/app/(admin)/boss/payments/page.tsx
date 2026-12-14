@@ -17,7 +17,7 @@ export default function AdminPaymentsPage() {
 
   return (
     <AdminPageShell>
-      <Link href="/admin" className="inline-flex items-center gap-1.5 text-sm text-white/60 hover:text-white/90 mb-2">
+      <Link href="/boss" className="inline-flex items-center gap-1.5 text-sm text-white/60 hover:text-white/90 mb-2">
         <ArrowLeft className="w-3.5 h-3.5" /> Back to overview
       </Link>
 

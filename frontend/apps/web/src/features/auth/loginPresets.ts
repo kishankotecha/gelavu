@@ -90,5 +90,5 @@ export const ADMIN_OWNER_PRESET: {
     city: "Bengaluru",
     isKycVerified: true,
   },
-  redirect: "/admin",
+  redirect: "/boss",
 };

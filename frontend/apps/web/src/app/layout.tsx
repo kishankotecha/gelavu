@@ -5,6 +5,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { Navbar } from "@/components/layout/Navbar";
 import { ToastProvider } from "@/components/ui/toast";
+import { RealtimeNotificationsProvider } from "@/components/common/RealtimeNotificationsProvider";
 import { siteConfig } from "@/config/site";
 
 const spaceGrotesk = Space_Grotesk({
@@ -135,6 +136,7 @@ export default function RootLayout({
       </head>
       <body suppressHydrationWarning className="font-sans antialiased min-h-screen bg-navy text-white">
         <ToastProvider>
+          <RealtimeNotificationsProvider />
           <div className="flex min-h-screen flex-col bg-navy">
             <Suspense fallback={<div className="h-16 w-full" />}>
               <Navbar />

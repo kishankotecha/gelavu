@@ -15,7 +15,7 @@ export const config = {
   matcher: [
     "/host/:path*",
     "/umpire/:path*",
-    "/admin/:path*",
+    "/boss/:path*",
     "/my-games/:path*",
     "/profile/:path*",
     "/tournaments/:slug*/register/:path*",

@@ -1,10 +1,11 @@
 import {
+  IsEmail,
   IsObject,
   IsOptional,
   IsString,
-  IsUrl,
   IsUUID,
   Length,
+  Matches,
   MaxLength,
 } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
@@ -16,10 +17,19 @@ export class UpdateUserDto {
   @Length(2, 100)
   name?: string;
 
+  @ApiPropertyOptional({ example: 'player@gelavu.in' })
+  @IsOptional()
+  @IsEmail()
+  @MaxLength(255)
+  email?: string;
+
   @ApiPropertyOptional({ example: 'https://cdn.gelavu.in/avatars/abc.png', nullable: true })
   @IsOptional()
-  @IsUrl({ require_protocol: true })
-  @MaxLength(2048)
+  @IsString()
+  @Matches(/^(https?:\/\/|\/|data:image\/|sticker:|avatar:)/i, {
+    message: 'avatar_url must be an http(s) URL, relative path, data image, or sticker key',
+  })
+  @MaxLength(1500000)
   avatar_url?: string | null;
 
   @ApiPropertyOptional({
