@@ -27,6 +27,8 @@ import { useToast } from "@/components/ui/toast";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import { saveTournamentEntries } from "@/lib/tournamentStore";
 import { backendApi } from "@/lib/api";
+import { getRealtimeSocket } from "@/lib/realtime";
+import { EntriesFilterPopover } from "@/features/host/EntriesFilterPopover";
 import { PlayoSkillBadge } from "@/components/common/PlayoSkillBadge";
 import {
   DashboardEyebrow,
@@ -81,9 +83,17 @@ export function PlayerEntriesManager({
       void syncRemote();
     };
     window.addEventListener("gelavu_entries_updated", handleStorageSync);
+    const socket = getRealtimeSocket("HOST");
+    const onNotif = (n: { type?: string; tournamentId?: string }) => {
+      if (n.type === "PARTNER_DUO_LOCKED" && (!n.tournamentId || n.tournamentId === tournamentId)) {
+        void syncRemote();
+      }
+    };
+    socket.on("notification", onNotif);
     return () => {
       cancelled = true;
       window.removeEventListener("gelavu_entries_updated", handleStorageSync);
+      socket.off("notification", onNotif);
     };
   }, [tournamentId]);
 
@@ -98,6 +108,10 @@ export function PlayerEntriesManager({
   // Search & Filtering State
   const [searchTerm, setSearchTerm] = useState("");
   const [activeCategoryTab, setActiveCategoryTab] = useState<"ALL" | "DOUBLES" | "SINGLES">("ALL");
+  const [showFilters, setShowFilters] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<"ALL" | "CONFIRMED" | "PENDING" | "WAITLISTED">("ALL");
+  const [skillFilter, setSkillFilter] = useState<"ALL" | PlayoSkillLevel>("ALL");
+  const [sourceFilter, setSourceFilter] = useState<"ALL" | "PUBLIC" | "HOST">("ALL");
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 6;
 
@@ -159,8 +173,22 @@ export function PlayerEntriesManager({
         ? e.category.toLowerCase().includes("doubles")
         : e.category.toLowerCase().includes("singles");
 
-    return matchesSearch && matchesCategory;
+    const matchesStatus = statusFilter === "ALL" ? true : e.status === statusFilter;
+    const matchesSkill = skillFilter === "ALL" ? true : e.skillLevel === skillFilter;
+    const matchesSource =
+      sourceFilter === "ALL"
+        ? true
+        : sourceFilter === "PUBLIC"
+        ? e.sourceBadge === "PUBLIC"
+        : e.sourceBadge !== "PUBLIC";
+
+    return matchesSearch && matchesCategory && matchesStatus && matchesSkill && matchesSource;
   });
+
+  const activeFilterCount =
+    (statusFilter !== "ALL" ? 1 : 0) +
+    (skillFilter !== "ALL" ? 1 : 0) +
+    (sourceFilter !== "ALL" ? 1 : 0);
 
   const totalPages = Math.ceil(filteredEntries.length / itemsPerPage) || 1;
   const paginatedEntries = filteredEntries.slice(
@@ -756,16 +784,92 @@ export function PlayerEntriesManager({
                 Singles
               </button>
 
-              <button
-                type="button"
-                onClick={() => showToast("Filters active.", "info")}
-                className="px-3 py-1.5 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-medium flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5 text-slate-400" />
-                <span>Filter</span>
-              </button>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setShowFilters((v) => !v)}
+                  className={`px-3.5 py-1.5 rounded-full border text-xs font-bold flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer whitespace-nowrap ${
+                    showFilters || activeFilterCount > 0
+                      ? "bg-slate-950 text-white border-slate-950"
+                      : "bg-white hover:bg-slate-50 border-slate-200 text-slate-700"
+                  }`}
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <span>Filter</span>
+                  {activeFilterCount > 0 && (
+                    <span className="ml-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-coral px-1 text-[10px] font-black text-white">
+                      {activeFilterCount}
+                    </span>
+                  )}
+                </button>
+
+                <EntriesFilterPopover
+                  open={showFilters}
+                  onClose={() => setShowFilters(false)}
+                  statusFilter={statusFilter}
+                  onChangeStatus={(v) => {
+                    setStatusFilter(v);
+                    setCurrentPage(1);
+                  }}
+                  skillFilter={skillFilter}
+                  onChangeSkill={(v) => {
+                    setSkillFilter(v);
+                    setCurrentPage(1);
+                  }}
+                  sourceFilter={sourceFilter}
+                  onChangeSource={(v) => {
+                    setSourceFilter(v);
+                    setCurrentPage(1);
+                  }}
+                  onClearAll={() => {
+                    setStatusFilter("ALL");
+                    setSkillFilter("ALL");
+                    setSourceFilter("ALL");
+                    setCurrentPage(1);
+                  }}
+                  resultCount={filteredEntries.length}
+                />
+              </div>
             </div>
           </div>
+
+          {activeFilterCount > 0 && (
+            <div className="px-4 py-2.5 bg-[#FAF8F4] border-b border-slate-100 flex flex-wrap items-center gap-2">
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                Active:
+              </span>
+              {statusFilter !== "ALL" && (
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter("ALL")}
+                  className="inline-flex items-center gap-1 rounded-full bg-white border border-slate-200 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 hover:border-coral cursor-pointer"
+                >
+                  <span>Status: {statusFilter}</span>
+                  <span className="text-coral">×</span>
+                </button>
+              )}
+              {skillFilter !== "ALL" && (
+                <button
+                  type="button"
+                  onClick={() => setSkillFilter("ALL")}
+                  className="inline-flex items-center gap-1 rounded-full bg-white border border-slate-200 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 hover:border-coral cursor-pointer"
+                >
+                  <span>Skill: {skillFilter}</span>
+                  <span className="text-coral">×</span>
+                </button>
+              )}
+              {sourceFilter !== "ALL" && (
+                <button
+                  type="button"
+                  onClick={() => setSourceFilter("ALL")}
+                  className="inline-flex items-center gap-1 rounded-full bg-white border border-slate-200 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 hover:border-coral cursor-pointer"
+                >
+                  <span>Source: {sourceFilter}</span>
+                  <span className="text-coral">×</span>
+                </button>
+              )}
+            </div>
+          )}
 
           {/* Table Header & Rows (Horizontal Scroll on Mobile) */}
           <div className="overflow-x-auto min-w-full">

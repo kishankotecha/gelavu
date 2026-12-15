@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { CheckCircle2, Edit3, QrCode, Trophy } from "lucide-react";
+import { CheckCircle2, Crown, Edit3, Mic, QrCode, Sparkles, Trophy } from "lucide-react";
 import type { FixtureMatchItem } from "./PoolsAndBracketView";
 
 const SLOT_BASE_HEIGHT = 122;
@@ -85,7 +85,7 @@ function SingleBracketDiagram({
   const championName = finalMatch?.status === "COMPLETED" ? finalMatch.winner : undefined;
 
   return (
-    <div className="rounded-2xl border border-[#E2E8E5] bg-[#FAFBFB] p-4 sm:p-5 shadow-xs overflow-x-auto">
+    <div className="rounded-3xl border border-[#E2E8E5] bg-gradient-to-br from-[#FAFBFB] via-white to-[#F4F9F6] p-5 sm:p-6 shadow-sm overflow-x-auto">
       <div className="flex items-stretch min-w-max">
         {roundOrder.map((roundName, colIdx) => {
           const roundMatches = byRound.get(roundName) || [];
@@ -138,18 +138,18 @@ function SingleBracketDiagram({
                         {botMatch ? (
                           <>
                             <div
-                              className={`absolute left-0 right-1/2 top-1/4 bottom-1/2 border-t-2 border-r-2 rounded-tr-lg ${
-                                topDone ? "border-[#10B981]" : "border-[#CBD5E1]"
+                              className={`absolute left-0 right-1/2 top-1/4 bottom-1/2 border-t-2 border-r-2 rounded-tr-lg transition-all duration-500 ${
+                                topDone ? "border-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.45)]" : "border-[#CBD5E1]"
                               }`}
                             />
                             <div
-                              className={`absolute left-0 right-1/2 top-1/2 bottom-1/4 border-b-2 border-r-2 rounded-br-lg ${
-                                botDone ? "border-[#10B981]" : "border-[#CBD5E1]"
+                              className={`absolute left-0 right-1/2 top-1/2 bottom-1/4 border-b-2 border-r-2 rounded-br-lg transition-all duration-500 ${
+                                botDone ? "border-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.45)]" : "border-[#CBD5E1]"
                               }`}
                             />
                             <div
-                              className={`absolute left-1/2 right-0 top-1/2 border-t-2 ${
-                                topDone || botDone ? "border-[#10B981]" : "border-[#CBD5E1]"
+                              className={`absolute left-1/2 right-0 top-1/2 border-t-2 transition-all duration-500 ${
+                                topDone || botDone ? "border-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.45)]" : "border-[#CBD5E1]"
                               }`}
                             />
                           </>
@@ -192,19 +192,34 @@ function SingleBracketDiagram({
                 className="flex items-center"
               >
                 <div
-                  className={`w-full rounded-2xl border p-3.5 text-center space-y-1.5 shadow-xs ${
+                  className={`relative overflow-hidden w-full rounded-3xl border p-4 text-center space-y-2 transition-all duration-500 ${
                     championName
-                      ? "border-[#10B981] bg-[#ECFDF5]"
-                      : "border-[#E2E8E5] bg-white"
+                      ? "border-emerald-400 bg-gradient-to-br from-[#14212D] via-[#1B2C3B] to-[#0F1722] text-white shadow-[0_16px_40px_rgba(16,185,129,0.25)] scale-[1.02]"
+                      : "border-[#E2E8E5] bg-white shadow-xs"
                   }`}
                 >
-                  <div className="w-8 h-8 rounded-full bg-[#0F1722] text-[#34D399] flex items-center justify-center mx-auto">
-                    <Trophy className="w-4 h-4" />
+                  <div
+                    className={`w-10 h-10 rounded-2xl flex items-center justify-center mx-auto ${
+                      championName
+                        ? "bg-gradient-to-br from-coral to-amber-400 text-white shadow-lg animate-bounce"
+                        : "bg-[#0F1722] text-[#34D399]"
+                    }`}
+                  >
+                    {championName ? <Crown className="w-5 h-5" /> : <Trophy className="w-4 h-4" />}
                   </div>
-                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 block">
-                    Winner
+                  <span
+                    className={`inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest ${
+                      championName ? "text-emerald-300" : "text-slate-400"
+                    }`}
+                  >
+                    <Sparkles className="w-3 h-3" />
+                    <span>Champion</span>
                   </span>
-                  <p className="text-xs sm:text-sm font-black text-[#0F172A] truncate">
+                  <p
+                    className={`text-xs sm:text-sm font-black truncate ${
+                      championName ? "text-white" : "text-[#0F172A]"
+                    }`}
+                  >
                     {championName || "Awaiting Final"}
                   </p>
                 </div>
@@ -231,16 +246,21 @@ function BracketMatchNode({
 
   return (
     <div
-      className={`w-full rounded-xl border p-2 space-y-1 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors ${
-        isLive ? "border-[#10B981] ring-2 ring-[#10B981]/15" : "border-[#E2E8E5]"
+      className={`w-full rounded-2xl border p-2.5 space-y-1.5 bg-white shadow-xs hover:-translate-y-0.5 hover:shadow-md transition-all duration-300 ${
+        isLive
+          ? "border-[#10B981] ring-2 ring-[#10B981]/20 shadow-[0_8px_24px_rgba(16,185,129,0.12)]"
+          : isDone
+          ? "border-slate-200 hover:border-emerald-300"
+          : "border-[#E2E8E5] hover:border-coral/40"
       }`}
     >
       <div className="flex items-center justify-between text-[10px]">
-        <span className="font-bold text-slate-400">
+        <span className="font-bold text-slate-500">
           M#{m.matchNumber} · {m.court}
+          {m.pointsPerSet ? ` · ${m.pointsPerSet}×${m.bestOfSets || 3}` : ""}
         </span>
         <span
-          className={`rounded-full px-2 py-0.5 font-bold ${
+          className={`rounded-full px-2 py-0.5 font-extrabold ${
             isLive
               ? "bg-[#10B981] text-white animate-pulse"
               : isDone
@@ -251,6 +271,17 @@ function BracketMatchNode({
           {isLive ? "LIVE" : isDone ? m.score : "UPCOMING"}
         </span>
       </div>
+      {(m.assignedUmpireName || (m.umpireHistory && m.umpireHistory.length > 0)) && (
+        <div className="flex items-center gap-1 text-[9px] font-bold text-slate-400 truncate">
+          <Mic className="w-2.5 h-2.5 text-coral shrink-0" />
+          <span className="truncate">
+            Ref: {m.assignedUmpireName || m.umpireHistory?.[m.umpireHistory.length - 1]?.umpireName}
+            {m.umpireHistory && m.umpireHistory.length > 1
+              ? ` (${m.umpireHistory.length} logs)`
+              : ""}
+          </span>
+        </div>
+      )}
 
       <div className="space-y-1 text-[11px]">
         {[

@@ -11,6 +11,9 @@ import { User } from '../../database/entities/user.entity';
 import { PlayerProfile } from '../../database/entities/player-profile.entity';
 import { HostProfile, KycStatus } from '../../database/entities/host-profile.entity';
 import { City } from '../../database/entities/city.entity';
+import { Fixture } from '../../database/entities/fixture.entity';
+import { Registration } from '../../database/entities/registration.entity';
+import { loadPlayerMatchesAndRegistrations } from './user-matches.helper';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UpdatePlayerProfileDto } from './dto/update-player-profile.dto';
 import { SubmitHostKycDto } from './dto/submit-host-kyc.dto';
@@ -35,7 +38,20 @@ export class UsersService {
     private readonly hostProfileRepository: Repository<HostProfile>,
     @InjectRepository(City)
     private readonly cityRepository: Repository<City>,
+    @InjectRepository(Registration)
+    private readonly registrationRepository: Repository<Registration>,
+    @InjectRepository(Fixture)
+    private readonly fixtureRepository: Repository<Fixture>,
   ) {}
+
+  async getMyMatches(userId: string) {
+    const user = await this.loadUser(userId);
+    return loadPlayerMatchesAndRegistrations(
+      user,
+      this.registrationRepository,
+      this.fixtureRepository,
+    );
+  }
 
   async getMe(userId: string): Promise<SerializedUser> {
     return serializeUser(await this.loadUser(userId));

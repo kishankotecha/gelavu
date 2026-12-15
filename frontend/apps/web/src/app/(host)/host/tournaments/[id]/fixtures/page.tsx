@@ -15,6 +15,7 @@ import {
   type FixtureMatchItem,
   type PoolGroup,
 } from "@/features/host/fixtures/PoolsAndBracketView";
+import { RoundRulesBar } from "@/features/host/fixtures/RoundRulesBar";
 import {
   DashboardEyebrow,
   DashboardTitle,
@@ -57,6 +58,9 @@ export default function HostFixturesPage({
   } | null>(null);
   const [isLocked, setIsLocked] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [roundRules, setRoundRules] = useState<
+    Record<string, { pointsPerSet: number; bestOfSets: number }>
+  >({});
 
   useEffect(() => {
     let cancelled = false;
@@ -104,6 +108,10 @@ export default function HostFixturesPage({
         setMatches(Array.isArray(data.matches) ? (data.matches as FixtureMatchItem[]) : []);
         setDrawProof((data.drawProof as typeof drawProof) ?? null);
         setIsLocked(Boolean(data.isLocked));
+        const raw = data as unknown as {
+          roundRules?: Record<string, { pointsPerSet: number; bestOfSets: number }>;
+        };
+        if (raw.roundRules) setRoundRules(raw.roundRules);
       });
     };
     syncFixtures();
@@ -274,6 +282,28 @@ export default function HostFixturesPage({
         generating={generating}
         onGenerate={() => handleGenerate()}
         drawProof={drawProof}
+      />
+
+      <RoundRulesBar
+        rounds={matches.map((m) => m.round)}
+        roundRules={roundRules}
+        onApplyRoundRule={async (round, pointsPerSet, bestOfSets) => {
+          const res = await backendApi.updateRoundRules(tournamentId, {
+            category,
+            round,
+            pointsPerSet,
+            bestOfSets,
+          });
+          if (!res) {
+            showToast("Could not update round scoring rules", "error");
+            return;
+          }
+          setMatches(res.matches as unknown as FixtureMatchItem[]);
+          setRoundRules(
+            res.roundRules as Record<string, { pointsPerSet: number; bestOfSets: number }>
+          );
+          showToast(`Updated ${round} to ${pointsPerSet} pts × Best of ${bestOfSets}`, "success");
+        }}
       />
 
       <PoolsAndBracketView

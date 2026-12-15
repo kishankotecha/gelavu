@@ -23,9 +23,16 @@ export interface GeneratedMatch {
   claimedByDeviceId?: string | null;
   claimedAt?: string | null;
   assignedUmpireName?: string;
+  umpireHistory?: Array<{
+    umpireName: string;
+    action: 'CLAIMED' | 'TRANSFERRED' | 'COMPLETED';
+    at: string;
+  }>;
   t1Score?: number;
   t2Score?: number;
   servingSide?: 1 | 2;
+  pointsPerSet?: 11 | 15 | 21;
+  bestOfSets?: 1 | 3;
   pointHistory?: Array<{ t1: number; t2: number; server: 1 | 2 }>;
 }
 

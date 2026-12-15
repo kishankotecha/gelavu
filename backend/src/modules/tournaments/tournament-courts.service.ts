@@ -112,11 +112,134 @@ export class TournamentCourtsService {
       }),
     );
 
+    const fixturesWithCategory = await this.fixtureRepo
+      .createQueryBuilder('f')
+      .innerJoinAndSelect('f.category', 'c')
+      .where('c.tournament_id = :tid', { tid: tournament.id })
+      .getMany();
+
+    const queueMatches = fixturesWithCategory.flatMap((f) => {
+      const list = Array.isArray(f.bracket_data?.matches) ? f.bracket_data.matches : [];
+      return list.map((m) => ({ ...m, category: f.category.name }));
+    });
+
     return {
       tournamentId: tournament.id,
       tournamentTitle: tournament.title,
       courts: enriched,
+      matches: queueMatches,
     };
+  }
+
+  async syncCourtSchedule(
+    idOrSlug: string,
+    courtCount: number,
+    consolidate = false,
+  ) {
+    const tournament = await this.resolveTournament(idOrSlug);
+    if (!tournament) throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
+    const count = Math.max(1, Math.min(20, Math.floor(courtCount || 4)));
+
+    const fixtures = await this.fixtureRepo
+      .createQueryBuilder('f')
+      .innerJoinAndSelect('f.category', 'c')
+      .where('c.tournament_id = :tid', { tid: tournament.id })
+      .getMany();
+
+    const remainingCount = fixtures.reduce((acc, f) => {
+      const list = Array.isArray(f.bracket_data?.matches) ? f.bracket_data.matches : [];
+      return acc + list.filter((m) => m.status !== 'COMPLETED').length;
+    }, 0);
+
+    const activeTarget =
+      consolidate && remainingCount > 0
+        ? Math.max(1, Math.min(count, remainingCount))
+        : count;
+
+    await runInTransaction(this.dataSource, async (manager) => {
+      const cRepo = repoOf(manager, Court);
+      const tRepo = repoOf(manager, CourtAccessToken);
+      const fRepo = repoOf(manager, Fixture);
+
+      for (let i = 1; i <= count; i++) {
+        const label = `Court ${i}`;
+        let court = await cRepo.findOne({
+          where: { tournament_id: tournament.id, court_number: label },
+        });
+        if (!court) {
+          court = await cRepo.save(
+            cRepo.create({
+              tournament_id: tournament.id,
+              court_number: label,
+              surface_type: 'BWF Synthetic',
+              status: 'IDLE',
+            }),
+          );
+        }
+        if (i <= activeTarget) {
+          const activeTok = await tRepo.findOne({
+            where: { court_id: court.id, revoked_at: IsNull() },
+            order: { created_at: 'DESC' },
+          });
+          if (!activeTok || activeTok.expires_at.getTime() < Date.now()) {
+            await this.issueFreshTokenWith(manager, court.id);
+          }
+        } else {
+          await tRepo.update(
+            { court_id: court.id, revoked_at: IsNull() },
+            { revoked_at: new Date() },
+          );
+        }
+      }
+
+      let cursor = 0;
+      for (const f of fixtures) {
+        const list = Array.isArray(f.bracket_data?.matches) ? f.bracket_data.matches : [];
+        const updated = list.map((m) => {
+          if (m.status !== 'UPCOMING') return m;
+          const assignedCourt = `Court ${(cursor % activeTarget) + 1}`;
+          cursor++;
+          return { ...m, court: assignedCourt };
+        });
+        f.bracket_data = { ...f.bracket_data, matches: updated };
+        await fRepo.save(f);
+      }
+    });
+
+    const latest = await this.listCourts(idOrSlug);
+    return {
+      ...latest,
+      requestedCourts: count,
+      activeCourts: activeTarget,
+      consolidated: consolidate && activeTarget < count,
+    };
+  }
+
+  async assignMatchCourt(
+    idOrSlug: string,
+    dto: { category: string; matchId: string; court: string },
+  ) {
+    const tournament = await this.resolveTournament(idOrSlug);
+    if (!tournament) throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
+
+    const fixtures = await this.fixtureRepo
+      .createQueryBuilder('f')
+      .innerJoinAndSelect('f.category', 'c')
+      .where('c.tournament_id = :tid', { tid: tournament.id })
+      .getMany();
+
+    const target = fixtures.find(
+      (f) => f.category?.name.toLowerCase() === dto.category.trim().toLowerCase(),
+    ) || fixtures[0];
+    if (!target) throw new NotFoundException('Fixture not found');
+
+    const list = Array.isArray(target.bracket_data?.matches) ? target.bracket_data.matches : [];
+    const updated = list.map((m) =>
+      m.id === dto.matchId ? { ...m, court: dto.court.trim() } : m,
+    );
+    target.bracket_data = { ...target.bracket_data, matches: updated };
+    await this.fixtureRepo.save(target);
+    return { updated: true, matchId: dto.matchId, court: dto.court.trim() };
   }
 
   async addCourt(

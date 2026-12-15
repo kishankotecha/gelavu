@@ -23,3 +23,4 @@ export * from './match.entity';
 export * from './match-game.entity';
 export * from './score-audit-log.entity';
 export * from './check-in.entity';
+export * from './partner-request.entity';

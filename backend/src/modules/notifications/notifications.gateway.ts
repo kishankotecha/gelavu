@@ -19,7 +19,13 @@ export interface GelavuNotification {
     | 'MATCH_LIVE'
     | 'SCORE_UPDATED'
     | 'COURT_CALL'
-    | 'REFEREE_TRANSFERRED';
+    | 'REFEREE_TRANSFERRED'
+    | 'PARTNER_REQUEST'
+    | 'PARTNER_REQUEST_ACCEPTED'
+    | 'PARTNER_REQUEST_DECLINED'
+    | 'PARTNER_SPLIT_PAID'
+    | 'PARTNER_DUO_LOCKED'
+    | 'PARTNER_SPLIT_REFUNDED';
   title: string;
   message: string;
   href?: string;

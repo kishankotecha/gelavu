@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { Plus, Trophy, CalendarDays, ShieldCheck, ArrowRight } from "lucide-react";
+import { Plus, Trophy, CalendarDays, ShieldCheck, ArrowRight, Users } from "lucide-react";
 import { useEscape } from "@/hooks/useOverlay";
 
 export function QuickActionMenu() {
@@ -83,6 +83,25 @@ export function QuickActionMenu() {
                   </strong>
                   <p className="text-[11px] text-white/70 mt-0.5 leading-snug">
                     Browse verified badminton tournaments near you.
+                  </p>
+                </div>
+              </Link>
+
+              {/* Action 3: AI Doubles Partner Finder */}
+              <Link
+                href="/partner-finder"
+                onClick={() => setOpen(false)}
+                className="flex items-start gap-3 p-3 rounded-xl hover:bg-white/10 transition-colors group"
+              >
+                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 font-bold group-hover:scale-105 transition-transform">
+                  <Users className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <strong className="block text-xs sm:text-sm font-bold text-white group-hover:text-coral transition-colors">
+                    Find Doubles Partner (AI)
+                  </strong>
+                  <p className="text-[11px] text-white/70 mt-0.5 leading-snug">
+                    Match with nearby verified players in your ELO band.
                   </p>
                 </div>
               </Link>

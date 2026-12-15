@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { TournamentCourtsService } from './tournament-courts.service';
 
@@ -11,6 +11,28 @@ export class TournamentCourtsController {
   @ApiOperation({ summary: 'List courts, live matches & QR access tokens' })
   list(@Param('idOrSlug') idOrSlug: string) {
     return this.courtsService.listCourts(idOrSlug);
+  }
+
+  @Post('sync-schedule')
+  @ApiOperation({ summary: 'Host: provision N courts with QRs & distribute matches back-to-back (with optional consolidation add-on)' })
+  syncSchedule(
+    @Param('idOrSlug') idOrSlug: string,
+    @Body() body: { courtCount: number; consolidate?: boolean },
+  ) {
+    return this.courtsService.syncCourtSchedule(
+      idOrSlug,
+      body.courtCount,
+      Boolean(body.consolidate),
+    );
+  }
+
+  @Patch('match-court')
+  @ApiOperation({ summary: 'Host: override court assignment for a single match' })
+  assignMatchCourt(
+    @Param('idOrSlug') idOrSlug: string,
+    @Body() body: { category: string; matchId: string; court: string },
+  ) {
+    return this.courtsService.assignMatchCourt(idOrSlug, body);
   }
 
   @Post()

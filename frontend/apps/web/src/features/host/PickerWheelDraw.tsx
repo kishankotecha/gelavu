@@ -116,11 +116,12 @@ export function PickerWheelDraw({
   return (
     <div className="rounded-2xl border border-[#E2E8E5] bg-white p-5 sm:p-6 shadow-xs space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E2E8E5]">
-        <div>
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-[#059669]">
-            <Dices className="w-3.5 h-3.5" /> Impartial Random Partner Draw
-          </span>
-          <h3 className="text-base font-black text-[#0F172A] mt-0.5 inline-flex items-center gap-1.5">
+        <div className="space-y-1">
+          <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-[#059669]">
+            <Dices className="w-3.5 h-3.5 shrink-0" />
+            <span>Impartial Random Partner Draw</span>
+          </div>
+          <h3 className="text-base font-black text-[#0F172A] flex items-center gap-1.5">
             <span>
               {isLargePool ? "High-Capacity Championship Draw Drum" : "Live Picker Wheel"} · {soloQueue.length} Solo Players Left
             </span>

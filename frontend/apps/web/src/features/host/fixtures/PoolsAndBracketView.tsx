@@ -29,6 +29,13 @@ export interface FixtureMatchItem {
   qrExpired?: boolean;
   qrClaimed?: boolean;
   assignedUmpireName?: string;
+  pointsPerSet?: number;
+  bestOfSets?: number;
+  umpireHistory?: Array<{
+    umpireName: string;
+    action: "CLAIMED" | "TRANSFERRED" | "COMPLETED";
+    at: string;
+  }>;
 }
 
 export function PoolsAndBracketView({
@@ -118,31 +125,45 @@ export function PoolsAndBracketView({
   }
 
   const qrMatch = qrMatchId ? matches.find((m) => m.id === qrMatchId) ?? null : null;
+  const liveCount = matches.filter((m) => m.status === "LIVE").length;
+  const doneCount = matches.filter((m) => m.status === "COMPLETED").length;
 
   return (
     <div className="space-y-6">
-      {/* Full Tournament Progression Preview */}
-      <div className="rounded-2xl border border-[#E2E8E5] bg-white p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          {pools.length > 0 && (
-            <>
-              <span className="rounded-full bg-[#F5F7F6] border border-[#E2E8E5] px-3 py-1 font-bold text-[#0F172A]">
-                1. {pools.length} {pools.length === 1 ? "League Table" : "Pools"} ({groupMatches.length} Matches)
-              </span>
-              <span className="text-slate-400">→</span>
-              <span className="rounded-full bg-[#ECFDF5] border border-[#A7F3D0] px-3 py-1 font-bold text-[#047857]">
-                2. Top {pools.length === 1 ? "4" : "2 per Pool"} Qualify
-              </span>
-              <span className="text-slate-400">→</span>
-            </>
-          )}
-          <span className="rounded-full bg-[#0F1722] px-3 py-1 font-bold text-white">
-            {pools.length > 0 ? "3. Semi-Finals & Final" : "Knockout Bracket"} ({knockoutMatches.length} Matches)
-          </span>
+      {/* Live Sports Command Telemetry Banner */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#14212D] via-[#182735] to-[#101C26] text-white p-5 sm:p-6 shadow-[0_18px_45px_rgba(20,33,45,0.2)] border border-white/10">
+        <div aria-hidden="true" className="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-coral/20 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 left-10 h-44 w-44 rounded-full bg-emerald-400/15 blur-3xl" />
+
+        <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            {pools.length > 0 && (
+              <>
+                <span className="rounded-full bg-white/10 border border-white/15 px-3.5 py-1.5 font-extrabold text-white">
+                  1. {pools.length} {pools.length === 1 ? "League Table" : "Pools"} ({groupMatches.length})
+                </span>
+                <span className="text-emerald-300 font-black">→</span>
+                <span className="rounded-full bg-emerald-500/20 border border-emerald-400/35 px-3.5 py-1.5 font-extrabold text-emerald-300">
+                  2. Top {pools.length === 1 ? "4" : "2 per Pool"} Qualify
+                </span>
+                <span className="text-emerald-300 font-black">→</span>
+              </>
+            )}
+            <span className="rounded-full bg-coral px-3.5 py-1.5 font-extrabold text-white shadow-sm">
+              {pools.length > 0 ? "3. Semi-Finals & Final" : "Knockout Bracket"} ({knockoutMatches.length})
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-extrabold">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 px-3 py-1 text-emerald-300">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              {liveCount} Live
+            </span>
+            <span className="rounded-full bg-white/10 px-3 py-1 text-white/85">
+              {doneCount}/{matches.length} Completed
+            </span>
+          </div>
         </div>
-        <span className="text-[11px] font-semibold text-slate-500">
-          Total: {matches.length} Matches · Auto-advances on completion
-        </span>
       </div>
 
       {/* 1. Standings Tables (Pools / League / Swiss) */}
@@ -156,10 +177,12 @@ export function PoolsAndBracketView({
             {pools.map((pool) => {
               const rows = standingsByPool.get(pool.name) || [];
               return (
-                <div key={pool.name} className="rounded-2xl border border-[#E2E8E5] bg-white overflow-hidden shadow-xs">
-                  <div className="flex items-center justify-between px-4 py-3 bg-[#F5F7F6] border-b border-[#E2E8E5]">
-                    <span className="text-xs font-black text-[#0F172A]">{pool.name}</span>
-                    <span className="text-[11px] font-bold text-[#059669]">{rows.length} Competitors</span>
+                <div key={pool.name} className="rounded-3xl border border-[#E2E8E5] bg-white overflow-hidden shadow-xs hover:shadow-md transition-shadow">
+                  <div className="flex items-center justify-between px-4 py-3 bg-[#14212D] text-white">
+                    <span className="text-xs font-black tracking-wide">{pool.name}</span>
+                    <span className="rounded-full bg-emerald-500/20 border border-emerald-400/30 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-300">
+                      {rows.length} Teams
+                    </span>
                   </div>
                   <table className="w-full text-left text-xs">
                     <thead>
@@ -279,6 +302,11 @@ export function PoolsAndBracketView({
                             <span className="rounded-full bg-[#F5F7F6] border border-[#E2E8E5] px-2.5 py-0.5 text-[10px] font-bold text-slate-600">
                               {m.court}
                             </span>
+                            {m.pointsPerSet && (
+                              <span className="rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">
+                                {m.pointsPerSet}×{m.bestOfSets || 3}
+                              </span>
+                            )}
                             <div className="text-xs font-bold text-[#0F172A] flex flex-wrap items-center gap-1.5">
                               <span className={m.winner === m.team1 ? "text-[#059669] underline underline-offset-2" : ""}>
                                 {m.team1}

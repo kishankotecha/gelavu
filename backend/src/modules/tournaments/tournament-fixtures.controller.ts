@@ -64,6 +64,16 @@ export class TournamentFixturesController {
     return this.fixturesService.setLock(idOrSlug, dto);
   }
 
+  @Patch(':idOrSlug/fixtures/round-rules')
+  @ApiOperation({ summary: 'Host: set scoring format (e.g. 15x3 or 21x3) for an entire round' })
+  updateRoundRules(
+    @Param('idOrSlug') idOrSlug: string,
+    @Body()
+    dto: { category: string; round: string; pointsPerSet: 11 | 15 | 21; bestOfSets: 1 | 3 },
+  ) {
+    return this.fixturesService.updateRoundScoringRules(idOrSlug, dto);
+  }
+
   @Post(':idOrSlug/fixtures/match/:matchId/qr')
   @ApiOperation({ summary: 'Host: generate/assign per-match Umpire QR code' })
   generateMatchQr(

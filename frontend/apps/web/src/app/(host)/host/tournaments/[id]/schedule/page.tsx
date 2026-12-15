@@ -3,10 +3,14 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Loader2, Plus, QrCode, RefreshCw, ShieldCheck, UserCheck } from "lucide-react";
+import { ArrowLeft, Loader2, Plus, QrCode, RefreshCw } from "lucide-react";
 import { backendApi } from "@/lib/api";
 import { useToast } from "@/components/ui/toast";
 import { CourtQrCard, type CourtAccessItem } from "@/features/host/courts/CourtQrCard";
+import {
+  CourtQueuePanel,
+  type QueueMatchRow,
+} from "@/features/host/courts/CourtQueuePanel";
 
 export default function CourtsAndUmpiresPage() {
   const params = useParams<{ id: string }>();
@@ -15,6 +19,7 @@ export default function CourtsAndUmpiresPage() {
 
   const [title, setTitle] = useState("Tournament");
   const [courts, setCourts] = useState<CourtAccessItem[]>([]);
+  const [matches, setMatches] = useState<QueueMatchRow[]>([]);
   const [selectedId, setSelectedId] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -27,6 +32,7 @@ export default function CourtsAndUmpiresPage() {
       setTitle(res.tournamentTitle || "Tournament");
       const list = (res.courts || []) as unknown as CourtAccessItem[];
       setCourts(list);
+      setMatches((res.matches || []) as unknown as QueueMatchRow[]);
       setSelectedId((prev) => prev || list[0]?.id || "");
     }
     setLoading(false);
@@ -195,30 +201,40 @@ export default function CourtsAndUmpiresPage() {
           </div>
         )}
 
-        {selectedCourt && (
-          <div className="rounded-3xl bg-white border border-[#E2E8E5] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
-            <div className="flex items-center gap-3">
-              <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
-              <div>
-                <p className="text-xs font-black text-slate-900">
-                  {selectedCourt.courtNumber} • Access Code {selectedCourt.shortCode}
-                </p>
-                <p className="text-xs text-slate-500">
-                  {selectedCourt.liveMatch
-                    ? `Live: ${selectedCourt.liveMatch.team1} vs ${selectedCourt.liveMatch.team2} (${selectedCourt.liveMatch.score})`
-                    : `${selectedCourt.matchCount} match(es) assigned to this court`}
-                </p>
-              </div>
-            </div>
-            <Link
-              href={`/umpire?code=${encodeURIComponent(selectedCourt.shortCode)}`}
-              className="inline-flex items-center justify-center gap-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 text-xs font-extrabold"
-            >
-              <UserCheck className="w-3.5 h-3.5" />
-              <span>Open Umpire View</span>
-            </Link>
-          </div>
-        )}
+        <CourtQueuePanel
+          courtNames={courts.map((c) => c.courtNumber)}
+          matches={matches}
+          onSyncSchedule={async (courtCount, consolidate) => {
+            const res = await backendApi.syncCourtSchedule(tournamentId, {
+              courtCount,
+              consolidate,
+            });
+            if (!res) {
+              showToast("Failed to sync courts & schedule", "error");
+              return;
+            }
+            showToast(
+              res.consolidated
+                ? `Consolidated down to ${res.activeCourts} active court(s) for remaining matches!`
+                : `Synced ${res.activeCourts} court(s) & distributed matches back-to-back!`,
+              "success"
+            );
+            await loadCourts();
+          }}
+          onChangeMatchCourt={async (category, matchId, court) => {
+            const res = await backendApi.assignMatchCourt(tournamentId, {
+              category,
+              matchId,
+              court,
+            });
+            if (!res) {
+              showToast("Could not update match court", "error");
+              return;
+            }
+            showToast(`Moved match to ${court}`, "success");
+            await loadCourts();
+          }}
+        />
       </main>
     </div>
   );

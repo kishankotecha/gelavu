@@ -35,6 +35,12 @@ export class UsersController {
     return this.usersService.updatePlayerProfile(userId, dto);
   }
 
+  @Get('matches')
+  @ApiOperation({ summary: 'Get my tournament registrations, matches & point-by-point scorecards' })
+  getMyMatches(@CurrentUser('id') userId: string) {
+    return this.usersService.getMyMatches(userId);
+  }
+
   @Post('host-profile/kyc')
   @ApiOperation({ summary: 'Submit or resubmit host KYC (HOST role required)' })
   submitHostKyc(@CurrentUser('id') userId: string, @Body() dto: SubmitHostKycDto) {

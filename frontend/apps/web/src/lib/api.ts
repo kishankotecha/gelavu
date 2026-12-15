@@ -142,6 +142,58 @@ export const profileApi = {
 
   listCities: () =>
     apiRequest<Array<{ id: string; name: string; slug: string; state: string }>>("/cities"),
+
+  getMyMatches: () =>
+    apiRequest<{
+      registrations: Array<Record<string, unknown>>;
+      matches: Array<Record<string, unknown>>;
+    }>("/users/me/matches"),
+};
+
+export const partnerFinderApi = {
+  findMatches: (tournamentId?: string, category?: string) => {
+    const qs = new URLSearchParams();
+    if (tournamentId) qs.set("tournamentId", tournamentId);
+    if (category) qs.set("category", category);
+    return apiRequest<Record<string, unknown>>(`/partner-finder/matches?${qs.toString()}`);
+  },
+
+  listRequests: () =>
+    apiRequest<{ incoming: Array<Record<string, unknown>>; outgoing: Array<Record<string, unknown>> }>(
+      "/partner-finder/requests"
+    ),
+
+  sendRequest: (payload: {
+    recipientId: string;
+    tournamentId?: string;
+    category?: string;
+    courtRole?: "FRONT_NET" | "BACK_SMASH" | "LEFT_COURT" | "RIGHT_COURT";
+  }) =>
+    apiRequest<Record<string, unknown>>("/partner-finder/requests", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  respondToRequest: (id: string, action: "ACCEPTED" | "DECLINED") =>
+    apiRequest<Record<string, unknown>>(`/partner-finder/requests/${encodeURIComponent(id)}/respond`, {
+      method: "PATCH",
+      body: JSON.stringify({ action }),
+    }),
+
+  payPartnerShare: (id: string, mode: "HALF" | "COVER_REMAINING" = "HALF") =>
+    apiRequest<Record<string, unknown>>(`/partner-finder/requests/${encodeURIComponent(id)}/pay-share`, {
+      method: "POST",
+      body: JSON.stringify({ mode }),
+    }),
+
+  refundOrRematchPartner: (id: string, choice: "REMATCH_CREDIT" | "INSTANT_REFUND") =>
+    apiRequest<Record<string, unknown>>(
+      `/partner-finder/requests/${encodeURIComponent(id)}/refund-or-rematch`,
+      {
+        method: "POST",
+        body: JSON.stringify({ choice }),
+      }
+    ),
 };
 
 export const backendApi = {
@@ -265,6 +317,15 @@ export const backendApi = {
       { method: "PATCH", body: JSON.stringify({ category, locked }) }
     ),
 
+  updateRoundRules: (
+    idOrSlug: string,
+    payload: { category: string; round: string; pointsPerSet: 11 | 15 | 21; bestOfSets: 1 | 3 }
+  ) =>
+    apiRequest<{ matches: Array<Record<string, unknown>>; roundRules: Record<string, unknown> }>(
+      `/tournaments/${encodeURIComponent(idOrSlug)}/fixtures/round-rules`,
+      { method: "PATCH", body: JSON.stringify(payload) }
+    ),
+
   updateFixtureMatch: (
     idOrSlug: string,
     matchId: string,
@@ -329,7 +390,31 @@ export const backendApi = {
       tournamentId: string;
       tournamentTitle: string;
       courts: Array<Record<string, unknown>>;
+      matches?: Array<Record<string, unknown>>;
     }>(`/tournaments/${encodeURIComponent(idOrSlug)}/courts`),
+
+  syncCourtSchedule: (
+    idOrSlug: string,
+    payload: { courtCount: number; consolidate?: boolean }
+  ) =>
+    apiRequest<{
+      courts: Array<Record<string, unknown>>;
+      matches?: Array<Record<string, unknown>>;
+      activeCourts: number;
+      consolidated: boolean;
+    }>(`/tournaments/${encodeURIComponent(idOrSlug)}/courts/sync-schedule`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  assignMatchCourt: (
+    idOrSlug: string,
+    payload: { category: string; matchId: string; court: string }
+  ) =>
+    apiRequest<{ updated: boolean; matchId: string; court: string }>(
+      `/tournaments/${encodeURIComponent(idOrSlug)}/courts/match-court`,
+      { method: "PATCH", body: JSON.stringify(payload) }
+    ),
 
   addTournamentCourt: (
     idOrSlug: string,

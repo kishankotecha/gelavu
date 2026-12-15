@@ -244,6 +244,49 @@ export class TournamentFixturesService {
     return { isLocked: fixture.is_locked };
   }
 
+  async updateRoundScoringRules(
+    idOrSlug: string,
+    dto: { category: string; round: string; pointsPerSet: 11 | 15 | 21; bestOfSets: 1 | 3 },
+  ) {
+    const tournament = await this.resolveTournament(idOrSlug);
+    if (!tournament) throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
+    if (![11, 15, 21].includes(dto.pointsPerSet) || ![1, 3].includes(dto.bestOfSets)) {
+      throw new BadRequestException('Invalid scoring rule: use 11/15/21 pts and Best of 1 or 3.');
+    }
+
+    const category = await this.findOrCreateCategory(tournament.id, dto.category);
+    const fixture = await this.fixtureRepo.findOne({ where: { category_id: category.id } });
+    if (!fixture) throw new NotFoundException('Fixtures not generated for this category yet');
+
+    const matches: GeneratedMatch[] = Array.isArray(fixture.bracket_data?.matches)
+      ? fixture.bracket_data.matches
+      : [];
+    const targetRound = dto.round.trim().toLowerCase();
+    const updatedMatches = matches.map((m) =>
+      m.round.trim().toLowerCase() === targetRound
+        ? { ...m, pointsPerSet: dto.pointsPerSet, bestOfSets: dto.bestOfSets }
+        : m,
+    );
+
+    const prevRules = (fixture.bracket_data?.roundRules || {}) as Record<
+      string,
+      { pointsPerSet: 11 | 15 | 21; bestOfSets: 1 | 3 }
+    >;
+    const roundRules = {
+      ...prevRules,
+      [dto.round.trim()]: { pointsPerSet: dto.pointsPerSet, bestOfSets: dto.bestOfSets },
+    };
+
+    fixture.bracket_data = {
+      ...fixture.bracket_data,
+      matches: updatedMatches,
+      roundRules,
+    };
+    await this.fixtureRepo.save(fixture);
+
+    return { matches: updatedMatches, roundRules };
+  }
+
   async generateMatchQr(idOrSlug: string, matchId: string, dto: MatchQrDto) {
     const tournament = await this.resolveTournament(idOrSlug);
     if (!tournament) throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
@@ -364,12 +407,18 @@ export class TournamentFixturesService {
     let acceptedMatch: GeneratedMatch = target;
     const updated = matches.map((m) => {
       if (m.id !== matchId) return m;
+      const finalName = dto.umpireName?.trim() || m.assignedUmpireName || 'Court Referee';
+      const now = new Date().toISOString();
       acceptedMatch = {
         ...m,
         qrClaimed: true,
         claimedByDeviceId: dto.deviceId,
-        claimedAt: new Date().toISOString(),
-        ...(dto.umpireName?.trim() ? { assignedUmpireName: dto.umpireName.trim() } : {}),
+        claimedAt: now,
+        assignedUmpireName: finalName,
+        umpireHistory: [
+          ...(m.umpireHistory || []),
+          { umpireName: finalName, action: 'CLAIMED', at: now },
+        ],
       };
       return acceptedMatch;
     });
@@ -399,6 +448,7 @@ export class TournamentFixturesService {
     const updated = matches.map((m) => {
       if (m.id !== matchId) return m;
       const freshCreds = createMatchQrCredentials(m.matchNumber);
+      const nextName = dto.newUmpireName.trim();
       // Rotate QR credentials & clear old device claim while preserving 100% of live scores & point history
       transferredMatch = {
         ...m,
@@ -406,7 +456,11 @@ export class TournamentFixturesService {
         qrClaimed: false,
         claimedByDeviceId: null,
         claimedAt: null,
-        assignedUmpireName: dto.newUmpireName.trim(),
+        assignedUmpireName: nextName,
+        umpireHistory: [
+          ...(m.umpireHistory || []),
+          { umpireName: nextName, action: 'TRANSFERRED', at: new Date().toISOString() },
+        ],
       };
       return transferredMatch;
     });
@@ -460,7 +514,23 @@ export class TournamentFixturesService {
         ...(dto.t2Score !== undefined ? { t2Score: dto.t2Score } : {}),
         ...(dto.servingSide !== undefined ? { servingSide: dto.servingSide } : {}),
         ...(dto.pointHistory !== undefined ? { pointHistory: dto.pointHistory } : {}),
-        ...(nextStatus === 'COMPLETED' ? { qrExpired: true } : {}),
+        ...(nextStatus === 'COMPLETED'
+          ? {
+              qrExpired: true,
+              ...(m.assignedUmpireName
+                ? {
+                    umpireHistory: [
+                      ...(m.umpireHistory || []),
+                      {
+                        umpireName: m.assignedUmpireName,
+                        action: 'COMPLETED' as const,
+                        at: new Date().toISOString(),
+                      },
+                    ],
+                  }
+                : {}),
+            }
+          : {}),
       };
     });
 
