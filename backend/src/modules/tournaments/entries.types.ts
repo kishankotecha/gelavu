@@ -11,6 +11,7 @@ export interface MappedEntry {
   id: string;
   name: string;
   phone: string;
+  email?: string;
   category: string;
   partnerName?: string;
   skillLevel: string;

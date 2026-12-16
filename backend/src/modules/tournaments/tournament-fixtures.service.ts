@@ -404,10 +404,32 @@ export class TournamentFixturesService {
       );
     }
 
+    const userRepo = this.dataSource.getRepository(User);
+    let verifiedUser: User | null = null;
+    if (dto.umpireUserId?.trim()) {
+      verifiedUser = await userRepo.findOne({ where: { id: dto.umpireUserId.trim() } });
+      if (!verifiedUser) {
+        throw new BadRequestException('Selected player account was not found on Gelavu.');
+      }
+    } else if (dto.umpireName?.trim()) {
+      const q = dto.umpireName.trim().toLowerCase();
+      verifiedUser = await userRepo
+        .createQueryBuilder('u')
+        .where('LOWER(u.name) = :q OR LOWER(u.email) = :q', { q })
+        .getOne();
+      if (!verifiedUser) {
+        throw new BadRequestException(
+          'Only registered Gelavu players can officiate. Please select a verified player profile or register first.',
+        );
+      }
+    } else {
+      throw new BadRequestException('Please select your registered Gelavu player profile.');
+    }
+
     let acceptedMatch: GeneratedMatch = target;
     const updated = matches.map((m) => {
       if (m.id !== matchId) return m;
-      const finalName = dto.umpireName?.trim() || m.assignedUmpireName || 'Court Referee';
+      const finalName = verifiedUser.name;
       const now = new Date().toISOString();
       acceptedMatch = {
         ...m,
@@ -415,9 +437,10 @@ export class TournamentFixturesService {
         claimedByDeviceId: dto.deviceId,
         claimedAt: now,
         assignedUmpireName: finalName,
+        assignedUmpireUserId: verifiedUser.id,
         umpireHistory: [
           ...(m.umpireHistory || []),
-          { umpireName: finalName, action: 'CLAIMED', at: now },
+          { umpireName: finalName, umpireUserId: verifiedUser.id, action: 'CLAIMED', at: now },
         ],
       };
       return acceptedMatch;

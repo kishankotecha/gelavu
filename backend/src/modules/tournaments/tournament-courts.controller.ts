@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { TournamentCourtsService } from './tournament-courts.service';
 
@@ -11,6 +11,12 @@ export class TournamentCourtsController {
   @ApiOperation({ summary: 'List courts, live matches & QR access tokens' })
   list(@Param('idOrSlug') idOrSlug: string) {
     return this.courtsService.listCourts(idOrSlug);
+  }
+
+  @Get('verify-umpire')
+  @ApiOperation({ summary: 'Verify if an umpire name or email belongs to a registered Gelavu player' })
+  verifyUmpire(@Param('idOrSlug') idOrSlug: string, @Query('q') q = '') {
+    return this.courtsService.verifyUmpireCandidate(idOrSlug, q);
   }
 
   @Post('sync-schedule')

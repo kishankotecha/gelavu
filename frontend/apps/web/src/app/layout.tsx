@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Space_Grotesk } from "next/font/google";
+import { Big_Shoulders, Instrument_Sans, Space_Grotesk, Unbounded } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
 import { Navbar } from "@/components/layout/Navbar";
@@ -11,6 +11,27 @@ import { siteConfig } from "@/config/site";
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
   variable: "--font-sans",
+  display: "swap",
+});
+
+const unbounded = Unbounded({
+  subsets: ["latin"],
+  weight: ["800", "900"],
+  variable: "--font-unbounded",
+  display: "swap",
+});
+
+const shoulders = Big_Shoulders({
+  subsets: ["latin"],
+  weight: ["700", "800", "900"],
+  variable: "--font-shoulders",
+  display: "swap",
+});
+
+const instrument = Instrument_Sans({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-instrument",
   display: "swap",
 });
 
@@ -126,7 +147,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${spaceGrotesk.variable} ${rogenz.variable}`}
+      className={`${spaceGrotesk.variable} ${rogenz.variable} ${unbounded.variable} ${shoulders.variable} ${instrument.variable}`}
     >
       <head>
         <script

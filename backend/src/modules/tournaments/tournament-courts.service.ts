@@ -11,6 +11,8 @@ import { Court } from '../../database/entities/court.entity';
 import { CourtAccessToken } from '../../database/entities/court-access-token.entity';
 import { Fixture } from '../../database/entities/fixture.entity';
 import { Tournament } from '../../database/entities/tournament.entity';
+import { User } from '../../database/entities/user.entity';
+import { Registration, RegistrationStatus } from '../../database/entities/registration.entity';
 import { GeneratedMatch } from './tournament-fixtures.helpers';
 import { UUID_RE } from './tournaments.helpers';
 
@@ -320,6 +322,58 @@ export class TournamentCourtsService {
       id: court.id,
       revokedAt: now.toISOString(),
       status: 'REVOKED',
+    };
+  }
+
+  async verifyUmpireCandidate(idOrSlug: string, query: string) {
+    const clean = (query || '').trim().toLowerCase();
+    if (clean.length < 2) return { candidates: [] };
+
+    const tournament = await this.resolveTournament(idOrSlug);
+    const userRepo = this.dataSource.getRepository(User);
+    const users = await userRepo
+      .createQueryBuilder('u')
+      .leftJoinAndSelect('u.city', 'city')
+      .where('LOWER(u.name) LIKE :q OR LOWER(u.email) LIKE :q', { q: `%${clean}%` })
+      .orderBy('u.name', 'ASC')
+      .take(6)
+      .getMany();
+
+    if (users.length === 0) return { candidates: [] };
+
+    const registeredIds = new Set<string>();
+    if (tournament) {
+      const regRepo = this.dataSource.getRepository(Registration);
+      const ids = users.map((u) => u.id);
+      const regs = await regRepo
+        .createQueryBuilder('r')
+        .select(['r.player_id', 'r.partner_id'])
+        .where('r.tournament_id = :tid', { tid: tournament.id })
+        .andWhere('r.status IN (:...statuses)', {
+          statuses: [RegistrationStatus.CONFIRMED, RegistrationStatus.PARTIALLY_PAID],
+        })
+        .andWhere('(r.player_id IN (:...ids) OR r.partner_id IN (:...ids))', { ids })
+        .getMany();
+      for (const r of regs) {
+        if (r.player_id) registeredIds.add(r.player_id);
+        if (r.partner_id) registeredIds.add(r.partner_id);
+      }
+    }
+
+    const maskEmail = (email: string) => {
+      const [local, domain] = email.split('@');
+      if (!domain) return email;
+      return `${local.slice(0, 2)}***@${domain}`;
+    };
+
+    return {
+      candidates: users.map((u) => ({
+        id: u.id,
+        name: u.name,
+        emailMasked: maskEmail(u.email),
+        city: u.city?.name || null,
+        isTournamentPlayer: registeredIds.has(u.id),
+      })),
     };
   }
 

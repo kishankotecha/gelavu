@@ -372,6 +372,7 @@ export class TournamentEntriesService {
       id: r.id,
       name: r.player?.name ?? hint?.name ?? 'Player',
       phone: r.player?.phone ?? hint?.phone ?? '',
+      email: r.player?.email ?? undefined,
       category: r.category?.name ?? hint?.category ?? "Men's Doubles",
       partnerName: r.partner_name ?? undefined,
       skillLevel: hint?.skillLevel ?? 'Intermediate',

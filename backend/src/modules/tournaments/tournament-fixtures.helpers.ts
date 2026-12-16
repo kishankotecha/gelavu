@@ -23,8 +23,10 @@ export interface GeneratedMatch {
   claimedByDeviceId?: string | null;
   claimedAt?: string | null;
   assignedUmpireName?: string;
+  assignedUmpireUserId?: string;
   umpireHistory?: Array<{
     umpireName: string;
+    umpireUserId?: string;
     action: 'CLAIMED' | 'TRANSFERRED' | 'COMPLETED';
     at: string;
   }>;

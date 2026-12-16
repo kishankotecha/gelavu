@@ -368,12 +368,29 @@ export const backendApi = {
   acceptMatchQr: (
     idOrSlug: string,
     matchId: string,
-    payload: { category: string; token: string; deviceId: string; umpireName?: string }
+    payload: {
+      category: string;
+      token: string;
+      deviceId: string;
+      umpireName?: string;
+      umpireUserId?: string;
+    }
   ) =>
     apiRequest<{ accepted: boolean; match: Record<string, unknown> }>(
       `/tournaments/${encodeURIComponent(idOrSlug)}/fixtures/match/${encodeURIComponent(matchId)}/accept-qr`,
       { method: "POST", body: JSON.stringify(payload) }
     ),
+
+  verifyUmpireCandidate: (idOrSlug: string, query: string) =>
+    apiRequest<{
+      candidates: Array<{
+        id: string;
+        name: string;
+        emailMasked: string;
+        city: string | null;
+        isTournamentPlayer: boolean;
+      }>;
+    }>(`/tournaments/${encodeURIComponent(idOrSlug)}/courts/verify-umpire?q=${encodeURIComponent(query)}`),
 
   transferMatchReferee: (
     idOrSlug: string,

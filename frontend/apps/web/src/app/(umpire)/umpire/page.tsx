@@ -1,10 +1,11 @@
 "use client";
 
-import React, { Suspense, useEffect, useState } from "react";
+import React, { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Camera, QrCode } from "lucide-react";
+import { Camera, LogOut, QrCode } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { GelavuLogo } from "@/components/common/GelavuLogo";
+import { getStoredUser } from "@/lib/auth";
 import { backendApi } from "@/lib/api";
 
 function getDeviceId() {
@@ -24,6 +25,7 @@ function UmpireScannerInner() {
   const [showCodeInput, setShowCodeInput] = useState(Boolean(initialCode));
   const [courtCode, setCourtCode] = useState(initialCode);
   const [verifying, setVerifying] = useState(false);
+  const autoVerifiedCodeRef = useRef("");
 
   const verifyAndRoute = async (code: string) => {
     const clean = code.trim();
@@ -49,7 +51,8 @@ function UmpireScannerInner() {
   };
 
   useEffect(() => {
-    if (initialCode) {
+    if (initialCode && autoVerifiedCodeRef.current !== initialCode) {
+      autoVerifiedCodeRef.current = initialCode;
       void verifyAndRoute(initialCode);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -65,51 +68,79 @@ function UmpireScannerInner() {
     await verifyAndRoute(courtCode);
   };
 
+  const handleExit = () => {
+    if (typeof window !== "undefined" && window.opener) {
+      window.close();
+    }
+    const user = getStoredUser();
+    if (user?.role === "HOST") {
+      router.push("/host/tournaments");
+    } else if (user) {
+      router.push("/my-games");
+    } else {
+      router.push("/login");
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-navy text-white flex flex-col justify-between items-center px-4 py-8 select-none">
-      {/* Top Header: Official Gelavu Logo + UMPIRE Badge */}
-      <GelavuLogo variant="dark" badge="UMPIRE" href="/umpire" />
+    <div className="min-h-screen bg-white text-[#0A0A0A] flex flex-col justify-between items-center px-4 py-6 sm:py-8 select-none">
+      {/* Top Header: Gelavu Logo + Exit */}
+      <header className="w-full max-w-lg flex items-center justify-between gap-3">
+        <GelavuLogo variant="light" badge="UMPIRE" href="/umpire" />
+        <button
+          type="button"
+          onClick={handleExit}
+          className="inline-flex h-9 items-center gap-1.5 rounded-full border-2 border-[#E4E4E7] bg-white px-3.5 text-xs font-bold text-[#0A0A0A] transition hover:border-[#0A0A0A] hover:bg-[#F4F4F5] cursor-pointer"
+        >
+          <LogOut className="h-3.5 w-3.5" />
+          <span>Exit</span>
+        </button>
+      </header>
 
       {/* Center Viewfinder & Instructions */}
       <div className="flex flex-col items-center max-w-sm w-full my-auto py-6">
-        <h1 className="text-2xl sm:text-3xl font-black text-white text-center tracking-tight">
+        <p className="text-[10px] font-black uppercase tracking-[.22em] text-[#FF5A47]">
+          Umpire access
+        </p>
+        <h1 className="mt-1.5 text-2xl sm:text-3xl font-black text-[#0A0A0A] text-center tracking-tight">
           Scan your court QR
         </h1>
-        <p className="text-xs text-white/70 text-center mt-2 px-4 leading-relaxed">
-          Point your camera at the QR on your court. No login needed.
+        <p className="text-xs text-[#6B6B70] text-center mt-2 px-4 leading-relaxed">
+          Point your camera at the QR on your court, or enter the code from the umpire pass.
         </p>
 
         {/* Viewfinder Container */}
-        <div className="relative w-64 h-64 sm:w-72 sm:h-72 my-8 rounded-3xl bg-[#121826] border border-white/10/80 flex items-center justify-center overflow-hidden shadow-2xl">
-          {/* Neon Lime Corner Brackets */}
-          <div className="absolute top-4 left-4 w-9 h-9 border-t-4 border-l-4 border-[#D4FF00] rounded-tl-xl" />
-          <div className="absolute top-4 right-4 w-9 h-9 border-t-4 border-r-4 border-[#D4FF00] rounded-tr-xl" />
-          <div className="absolute bottom-4 left-4 w-9 h-9 border-b-4 border-l-4 border-[#D4FF00] rounded-bl-xl" />
-          <div className="absolute bottom-4 right-4 w-9 h-9 border-b-4 border-r-4 border-[#D4FF00] rounded-br-xl" />
+        <div className="relative w-64 h-64 sm:w-72 sm:h-72 my-7 rounded-[28px] bg-[#F4F4F5] border-2 border-[#E4E4E7] flex items-center justify-center overflow-hidden">
+          {/* Coral Corner Brackets */}
+          <div className="absolute top-4 left-4 w-9 h-9 border-t-4 border-l-4 border-[#FF5A47] rounded-tl-xl" />
+          <div className="absolute top-4 right-4 w-9 h-9 border-t-4 border-r-4 border-[#FF5A47] rounded-tr-xl" />
+          <div className="absolute bottom-4 left-4 w-9 h-9 border-b-4 border-l-4 border-[#FF5A47] rounded-bl-xl" />
+          <div className="absolute bottom-4 right-4 w-9 h-9 border-b-4 border-r-4 border-[#FF5A47] rounded-br-xl" />
 
-          {/* Glowing Animated Laser Scan Beam */}
-          <div className="absolute inset-x-4 h-0.5 bg-[#D4FF00] shadow-[0_0_15px_#D4FF00] animate-bounce" />
+          {/* Coral Animated Scan Beam */}
+          <div className="absolute inset-x-5 h-0.5 bg-[#FF5A47] shadow-[0_0_12px_rgba(255,90,71,0.7)] animate-bounce" />
 
-          {/* Faint QR graphic placeholder */}
-          <QrCode className="w-24 h-24 text-gray-700/60" />
+          {/* Faint QR graphic */}
+          <QrCode className="w-24 h-24 text-[#0A0A0A]/15" />
         </div>
 
-        {/* Big Simulate Scan Button */}
+        {/* Primary Action Button */}
         <button
           type="button"
           onClick={handleSimulateScan}
-          className="w-full max-w-xs rounded-2xl bg-[#D4FF00] hover:bg-[#c6f500] text-black py-3.5 px-6 text-sm font-black flex items-center justify-center gap-2 shadow-lg shadow-[#D4FF00]/10 active:scale-98 transition-all cursor-pointer"
+          className="w-full max-w-xs rounded-2xl bg-[#FF5A47] hover:bg-[#e94b39] text-white py-3.5 px-6 text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm active:scale-[0.99] transition-all cursor-pointer"
         >
-          <Camera className="w-4 h-4 text-black" />
-          <span>Simulate scan</span>
+          <Camera className="w-4 h-4" />
+          <span>Scan court QR</span>
         </button>
 
         {/* Fallback Court Code Option */}
         <div className="mt-5 text-center w-full">
           {!showCodeInput ? (
             <button
+              type="button"
               onClick={() => setShowCodeInput(true)}
-              className="text-xs text-white/70 hover:text-white/90 transition-colors font-medium cursor-pointer"
+              className="text-xs text-[#6B6B70] hover:text-[#0A0A0A] transition-colors font-semibold cursor-pointer"
             >
               Or enter the 6-digit court code instead
             </button>
@@ -120,13 +151,13 @@ function UmpireScannerInner() {
                 value={courtCode}
                 onChange={(e) => setCourtCode(e.target.value)}
                 placeholder="e.g. CRT-204"
-                className="w-full rounded-xl bg-[#161F30] border border-white/10 px-3 py-2 text-xs text-white placeholder:text-white/60 font-mono uppercase focus:outline-none focus:border-[#D4FF00]"
+                className="h-11 w-full rounded-xl bg-[#F4F4F5] border-2 border-[#E4E4E7] px-3.5 text-xs text-[#0A0A0A] placeholder:text-[#6B6B70] font-mono font-bold uppercase focus:outline-none focus:border-[#0A0A0A]"
                 autoFocus
               />
               <button
                 type="submit"
                 disabled={verifying}
-                className="rounded-xl bg-white text-black px-4 py-2 text-xs font-bold hover:bg-gray-200 disabled:opacity-50 cursor-pointer"
+                className="h-11 rounded-xl bg-[#0A0A0A] text-white px-5 text-xs font-extrabold hover:bg-[#27272a] disabled:opacity-50 cursor-pointer shrink-0"
               >
                 {verifying ? "..." : "Enter"}
               </button>
@@ -136,7 +167,7 @@ function UmpireScannerInner() {
       </div>
 
       {/* Bottom Footer Note */}
-      <footer className="text-center text-[11px] text-gray-600 font-medium">
+      <footer className="text-center text-[11px] text-[#6B6B70] font-medium">
         Access expires when the match completes or Host revokes QR
       </footer>
     </div>
@@ -145,7 +176,7 @@ function UmpireScannerInner() {
 
 export default function UmpireQRSignInPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-navy" />}>
+    <Suspense fallback={<div className="min-h-screen bg-white" />}>
       <UmpireScannerInner />
     </Suspense>
   );

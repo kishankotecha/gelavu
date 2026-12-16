@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
+  ChevronDown,
   ChevronRight,
   RotateCcw,
   UserPlus,
@@ -43,6 +44,7 @@ export interface TournamentEntry {
   id: string;
   name: string;
   phone: string;
+  email?: string;
   category: string;
   partnerName?: string;
   skillLevel?: PlayoSkillLevel;
@@ -66,6 +68,7 @@ export function PlayerEntriesManager({
 
   // Entrants list loaded live from backend API
   const [entries, setEntries] = useState<TournamentEntry[]>([]);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -720,12 +723,12 @@ export function PlayerEntriesManager({
         {/* ============================================================ */}
         {/* TABLE CONTAINER: SEARCH & FILTER + ENTRANTS TABLE            */}
         {/* ============================================================ */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
+        <div className="bg-white rounded-[24px] border-2 border-[#E4E4E7]">
           
           {/* Top Filter & Search Controls */}
-          <div className="p-3.5 sm:p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="p-3.5 sm:p-5 border-b border-[#E4E4E7] flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div className="relative w-full md:w-80 lg:w-96">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#6B6B70] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Search player, partner or phone"
@@ -734,21 +737,21 @@ export function PlayerEntriesManager({
                   setSearchTerm(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="w-full h-9 pl-9 pr-4 rounded-full border border-slate-200 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:border-coral/30 focus:outline-none transition-colors"
+                className="w-full h-10 pl-9 pr-4 rounded-xl border-2 border-[#E4E4E7] bg-[#F4F4F5] text-xs font-semibold text-[#0A0A0A] placeholder:text-[#6B6B70] focus:border-[#0A0A0A] focus:bg-white focus:outline-none transition-colors"
               />
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-1 md:pb-0">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => {
                   setActiveCategoryTab("ALL");
                   setCurrentPage(1);
                 }}
-                className={`px-3 py-1.5 rounded-full text-xs transition-all cursor-pointer whitespace-nowrap ${
+                className={`px-3.5 py-1.5 rounded-full text-xs transition-all cursor-pointer whitespace-nowrap border-2 ${
                   activeCategoryTab === "ALL"
-                    ? "bg-slate-950 text-white font-bold shadow-2xs"
-                    : "bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-medium"
+                    ? "bg-[#0A0A0A] border-[#0A0A0A] text-white font-bold"
+                    : "bg-[#F4F4F5] border-[#E4E4E7] text-[#0A0A0A] hover:border-[#0A0A0A]/40 font-semibold"
                 }`}
               >
                 All {entries.length}
@@ -760,10 +763,10 @@ export function PlayerEntriesManager({
                   setActiveCategoryTab("DOUBLES");
                   setCurrentPage(1);
                 }}
-                className={`px-3 py-1.5 rounded-full text-xs transition-all cursor-pointer whitespace-nowrap ${
+                className={`px-3.5 py-1.5 rounded-full text-xs transition-all cursor-pointer whitespace-nowrap border-2 ${
                   activeCategoryTab === "DOUBLES"
-                    ? "bg-slate-950 text-white font-bold shadow-2xs"
-                    : "bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-medium"
+                    ? "bg-[#0A0A0A] border-[#0A0A0A] text-white font-bold"
+                    : "bg-[#F4F4F5] border-[#E4E4E7] text-[#0A0A0A] hover:border-[#0A0A0A]/40 font-semibold"
                 }`}
               >
                 Doubles
@@ -775,10 +778,10 @@ export function PlayerEntriesManager({
                   setActiveCategoryTab("SINGLES");
                   setCurrentPage(1);
                 }}
-                className={`px-3 py-1.5 rounded-full text-xs transition-all cursor-pointer whitespace-nowrap ${
+                className={`px-3.5 py-1.5 rounded-full text-xs transition-all cursor-pointer whitespace-nowrap border-2 ${
                   activeCategoryTab === "SINGLES"
-                    ? "bg-slate-950 text-white font-bold shadow-2xs"
-                    : "bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-medium"
+                    ? "bg-[#0A0A0A] border-[#0A0A0A] text-white font-bold"
+                    : "bg-[#F4F4F5] border-[#E4E4E7] text-[#0A0A0A] hover:border-[#0A0A0A]/40 font-semibold"
                 }`}
               >
                 Singles
@@ -788,10 +791,10 @@ export function PlayerEntriesManager({
                 <button
                   type="button"
                   onClick={() => setShowFilters((v) => !v)}
-                  className={`px-3.5 py-1.5 rounded-full border text-xs font-bold flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer whitespace-nowrap ${
+                  className={`px-3.5 py-1.5 rounded-full border-2 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
                     showFilters || activeFilterCount > 0
-                      ? "bg-slate-950 text-white border-slate-950"
-                      : "bg-white hover:bg-slate-50 border-slate-200 text-slate-700"
+                      ? "bg-[#FF5A47] text-white border-[#FF5A47]"
+                      : "bg-white hover:bg-[#F4F4F5] border-[#E4E4E7] text-[#0A0A0A]"
                   }`}
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -871,9 +874,133 @@ export function PlayerEntriesManager({
             </div>
           )}
 
-          {/* Table Header & Rows (Horizontal Scroll on Mobile) */}
-          <div className="overflow-x-auto min-w-full">
-            <table className="w-full text-left border-collapse min-w-[620px]">
+          {/* Mobile Card List (No horizontal scroll) */}
+          <div className="divide-y divide-slate-100 md:hidden">
+            {paginatedEntries.map((e, idx) => {
+              const globalIdx = (currentPage - 1) * itemsPerPage + idx + 1;
+              const isExpanded = expandedId === e.id;
+              return (
+                <div
+                  key={e.id}
+                  className={`transition-colors ${isExpanded ? "bg-slate-50/90" : "bg-white"}`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setExpandedId((prev) => (prev === e.id ? null : e.id))}
+                    aria-expanded={isExpanded}
+                    className="w-full px-4 py-3.5 text-left"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-[11px] font-bold text-slate-400">
+                            #{globalIdx}
+                          </span>
+                          <p className="text-sm font-bold leading-snug text-slate-900">
+                            {e.name}
+                            {e.partnerName && (
+                              <span className="font-bold text-slate-900"> &amp; {e.partnerName}</span>
+                            )}
+                          </p>
+                        </div>
+                        <p className="mt-1 text-xs font-medium text-slate-500">
+                          {e.category} · <span className="font-mono text-slate-800">{e.fee}</span>
+                        </p>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-2">
+                        {e.status === "CONFIRMED" && e.sourceBadge === "HOST_MANUAL" ? (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-purple-200 bg-purple-50 px-2 py-0.5 text-[10px] font-bold text-purple-800">
+                            Host
+                          </span>
+                        ) : e.status === "CONFIRMED" ? (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                            Confirmed
+                          </span>
+                        ) : e.status === "PENDING_PAYMENT" ? (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-coral/40 bg-coral/10 px-2 py-0.5 text-[10px] font-bold text-navy">
+                            Pending
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+                            Waitlist
+                          </span>
+                        )}
+                        <ChevronDown
+                          className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
+                            isExpanded ? "rotate-180 text-slate-800" : ""
+                          }`}
+                        />
+                      </div>
+                    </div>
+                  </button>
+
+                  {isExpanded && (
+                    <div className="border-t border-slate-100 px-4 pb-4 pt-3 space-y-3">
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            Contact
+                          </p>
+                          <p className="mt-0.5 font-mono text-xs font-semibold text-slate-800">
+                            {e.phone || "No phone"}
+                          </p>
+                          <p className="mt-0.5 break-all text-[11px] text-slate-500">
+                            {e.email || "No email"}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            Payment
+                          </p>
+                          <p className="mt-0.5 text-xs font-bold text-slate-900">
+                            {e.fee} · {e.method}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-slate-500">
+                            {e.sourceBadge === "HOST_MANUAL"
+                              ? "Added by host"
+                              : e.sourceBadge === "EXCEL_IMPORT"
+                              ? "Excel import"
+                              : e.sourceBadge === "AI_OCR"
+                              ? "AI photo scan"
+                              : "Online sign-up"}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between pt-1">
+                        <PlayoSkillBadge
+                          level={e.skillLevel || "Beginner"}
+                          progress={
+                            e.skillLevel === "Amateur"
+                              ? 45
+                              : e.skillLevel === "Intermediate"
+                              ? 65
+                              : e.skillLevel === "Advanced"
+                              ? 82
+                              : e.skillLevel === "Professional"
+                              ? 95
+                              : 30
+                          }
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteEntry(e.id)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          Remove
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop Table Header & Rows */}
+          <div className="hidden md:block overflow-x-auto min-w-full">
+            <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-100 text-[10px] font-black uppercase tracking-wider text-slate-400 bg-white">
                   <th className="py-3 px-3 sm:px-4 w-12 text-center font-mono">#</th>
@@ -887,99 +1014,182 @@ export function PlayerEntriesManager({
               <tbody className="divide-y divide-slate-100 text-xs">
                 {paginatedEntries.map((e, idx) => {
                   const globalIdx = (currentPage - 1) * itemsPerPage + idx + 1;
+                  const isExpanded = expandedId === e.id;
                   return (
-                    <tr key={e.id} className="hover:bg-slate-50/70 transition-colors">
-                      {/* # Number */}
-                      <td className="py-4 px-4 text-center font-mono text-slate-400 text-xs">
-                        {globalIdx}
-                      </td>
+                    <React.Fragment key={e.id}>
+                      <tr
+                        onClick={() => setExpandedId((prev) => (prev === e.id ? null : e.id))}
+                        aria-expanded={isExpanded}
+                        className={`cursor-pointer transition-colors ${
+                          isExpanded ? "bg-slate-50/90" : "hover:bg-slate-50/70"
+                        }`}
+                      >
+                        {/* # Number */}
+                        <td className="py-4 px-4 text-center font-mono text-slate-400 text-xs">
+                          {globalIdx}
+                        </td>
 
-                      {/* Player / Team */}
-                      <td className="py-4 px-4">
-                        <div className="font-bold text-slate-900 text-xs">
-                          {e.name}
-                          {e.partnerName && (
-                            <span className="text-slate-900 font-bold"> &amp; {e.partnerName}</span>
+                        {/* Player / Team */}
+                        <td className="py-4 px-4">
+                          <div className="flex items-center gap-1.5 font-bold text-slate-900 text-xs">
+                            <span>
+                              {e.name}
+                              {e.partnerName && (
+                                <span className="text-slate-900 font-bold"> &amp; {e.partnerName}</span>
+                              )}
+                            </span>
+                            <ChevronDown
+                              className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-200 ${
+                                isExpanded ? "rotate-180 text-slate-700" : ""
+                              }`}
+                            />
+                          </div>
+                          <span className="text-[11px] text-slate-400 font-mono block mt-0.5">
+                            {e.phone}
+                          </span>
+                        </td>
+
+                        {/* Category & Level */}
+                        <td className="py-4 px-4">
+                          <span className="font-semibold text-slate-900 block text-xs">
+                            {e.category}
+                          </span>
+                          <div className="mt-1">
+                            <PlayoSkillBadge
+                              level={e.skillLevel || "Beginner"}
+                              progress={
+                                e.skillLevel === "Amateur"
+                                  ? 45 // exact half-fill matching Playo reference screenshot
+                                  : e.skillLevel === "Intermediate"
+                                  ? 65
+                                  : e.skillLevel === "Advanced"
+                                  ? 82
+                                  : e.skillLevel === "Professional"
+                                  ? 95
+                                  : 30
+                              }
+                            />
+                          </div>
+                        </td>
+
+                        {/* Status */}
+                        <td className="py-4 px-4">
+                          {e.status === "CONFIRMED" && e.sourceBadge === "HOST_MANUAL" ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-purple-800 bg-purple-50 border border-purple-200/80">
+                              <User className="w-3 h-3 text-purple-600" />
+                              <span>Added by host</span>
+                            </span>
+                          ) : e.status === "CONFIRMED" ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200/80">
+                              <CheckCircle2 className="w-3 h-3 text-coral" />
+                              <span>Confirmed</span>
+                            </span>
+                          ) : e.status === "PENDING_PAYMENT" ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-navy bg-coral/10 border border-coral/40/80">
+                              <Clock className="w-3 h-3 text-coral" />
+                              <span>Pending · 06:42</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-slate-600 bg-slate-100 border border-slate-200">
+                              <span>Waitlisted</span>
+                            </span>
                           )}
-                        </div>
-                        <span className="text-[11px] text-slate-400 font-mono block mt-0.5">
-                          {e.phone}
-                        </span>
-                      </td>
+                        </td>
 
-                      {/* Category & Level */}
-                      <td className="py-4 px-4">
-                        <span className="font-semibold text-slate-900 block text-xs">
-                          {e.category}
-                        </span>
-                        <div className="mt-1">
-                          <PlayoSkillBadge
-                            level={e.skillLevel || "Beginner"}
-                            progress={
-                              e.skillLevel === "Amateur"
-                                ? 45 // exact half-fill matching Playo reference screenshot
-                                : e.skillLevel === "Intermediate"
-                                ? 65
-                                : e.skillLevel === "Advanced"
-                                ? 82
-                                : e.skillLevel === "Professional"
-                                ? 95
-                                : 30
-                            }
-                          />
-                        </div>
-                      </td>
+                        {/* Method & Fee */}
+                        <td className="py-4 px-4 text-right">
+                          <span className="font-bold text-slate-900 font-mono text-xs block">
+                            {e.fee}
+                          </span>
+                          <span className="text-[11px] text-slate-400 block mt-0.5">
+                            {e.status === "WAITLIST"
+                              ? "Auto-promote"
+                              : e.status === "PENDING_PAYMENT"
+                              ? "Slot held"
+                              : e.method}
+                          </span>
+                        </td>
 
-                      {/* Status */}
-                      <td className="py-4 px-4">
-                        {e.status === "CONFIRMED" && e.sourceBadge === "HOST_MANUAL" ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-purple-800 bg-purple-50 border border-purple-200/80">
-                            <User className="w-3 h-3 text-purple-600" />
-                            <span>Added by host</span>
-                          </span>
-                        ) : e.status === "CONFIRMED" ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200/80">
-                            <CheckCircle2 className="w-3 h-3 text-coral" />
-                            <span>Confirmed</span>
-                          </span>
-                        ) : e.status === "PENDING_PAYMENT" ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-navy bg-coral/10 border border-coral/40/80">
-                            <Clock className="w-3 h-3 text-coral" />
-                            <span>Pending · 06:42</span>
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-slate-600 bg-slate-100 border border-slate-200">
-                            <span>Waitlisted</span>
-                          </span>
-                        )}
-                      </td>
+                        {/* Delete Action */}
+                        <td className="py-4 px-4 text-center">
+                          <button
+                            type="button"
+                            onClick={(ev) => {
+                              ev.stopPropagation();
+                              handleDeleteEntry(e.id);
+                            }}
+                            title="Remove entry"
+                            className="p-1.5 rounded-lg text-slate-300 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </td>
+                      </tr>
 
-                      {/* Method & Fee */}
-                      <td className="py-4 px-4 text-right">
-                        <span className="font-bold text-slate-900 font-mono text-xs block">
-                          {e.fee}
-                        </span>
-                        <span className="text-[11px] text-slate-400 block mt-0.5">
-                          {e.status === "WAITLIST"
-                            ? "Auto-promote"
-                            : e.status === "PENDING_PAYMENT"
-                            ? "Slot held"
-                            : e.method}
-                        </span>
-                      </td>
-
-                      {/* Delete Action */}
-                      <td className="py-4 px-4 text-center">
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteEntry(e.id)}
-                          title="Remove entry"
-                          className="p-1.5 rounded-lg text-slate-300 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </td>
-                    </tr>
+                      {isExpanded && (
+                        <tr className="bg-slate-50/80">
+                          <td colSpan={6} className="px-4 py-4 sm:px-6 border-t border-slate-100">
+                            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                              <div>
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                  Player
+                                </p>
+                                <p className="mt-0.5 text-xs font-bold text-slate-900">{e.name}</p>
+                                <p className="mt-0.5 font-mono text-[11px] text-slate-500">
+                                  {e.phone || "No phone"}
+                                </p>
+                                <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                                  {e.email || "No email"}
+                                </p>
+                              </div>
+                              <div>
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                  Partner &amp; division
+                                </p>
+                                <p className="mt-0.5 text-xs font-bold text-slate-900">
+                                  {e.partnerName || "Singles / Solo"}
+                                </p>
+                                <p className="mt-0.5 text-[11px] text-slate-500">
+                                  {e.category}
+                                </p>
+                              </div>
+                              <div>
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                  Payment
+                                </p>
+                                <p className="mt-0.5 text-xs font-bold text-slate-900">
+                                  {e.fee} · {e.method}
+                                </p>
+                                <p className="mt-0.5 text-[11px] text-slate-500">
+                                  {e.status === "CONFIRMED"
+                                    ? "Paid & confirmed"
+                                    : e.status === "PENDING_PAYMENT"
+                                    ? "Awaiting payment"
+                                    : "On waitlist"}
+                                </p>
+                              </div>
+                              <div>
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                  Skill &amp; registration
+                                </p>
+                                <p className="mt-0.5 text-xs font-bold text-slate-900">
+                                  {e.skillLevel || "Beginner"}
+                                </p>
+                                <p className="mt-0.5 text-[11px] text-slate-500">
+                                  {e.sourceBadge === "HOST_MANUAL"
+                                    ? "Added by host"
+                                    : e.sourceBadge === "EXCEL_IMPORT"
+                                    ? "Excel import"
+                                    : e.sourceBadge === "AI_OCR"
+                                    ? "AI photo scan"
+                                    : "Online sign-up"}
+                                </p>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
                   );
                 })}
               </tbody>

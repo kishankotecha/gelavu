@@ -167,6 +167,11 @@ export class MatchQrDto {
   @IsOptional()
   @IsString()
   umpireName?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  umpireUserId?: string;
 }
 
 export class VerifyUmpireQrDto {
@@ -197,6 +202,11 @@ export class AcceptMatchQrDto {
   @IsOptional()
   @IsString()
   umpireName?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  umpireUserId?: string;
 }
 
 export class TransferRefereeDto {

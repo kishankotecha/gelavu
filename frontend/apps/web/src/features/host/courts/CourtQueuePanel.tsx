@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
-import { Layers, Sparkles } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { Minus, Plus } from "lucide-react";
+import { Select, type SelectOption } from "./Select";
 
 export interface QueueMatchRow {
   id: string;
@@ -12,6 +13,39 @@ export interface QueueMatchRow {
   team2: string;
   court: string;
   status: "UPCOMING" | "LIVE" | "COMPLETED";
+}
+
+type Filter = "ALL" | QueueMatchRow["status"];
+
+const FILTERS: { key: Filter; label: string }[] = [
+  { key: "ALL", label: "All" },
+  { key: "LIVE", label: "Live" },
+  { key: "UPCOMING", label: "Upcoming" },
+  { key: "COMPLETED", label: "Completed" },
+];
+
+const STATUS: Record<QueueMatchRow["status"], { label: string; cls: string }> = {
+  LIVE: {
+    label: "Live",
+    cls: "bg-[#CFF7E8] text-[#06694A]",
+  },
+  UPCOMING: {
+    label: "Upcoming",
+    cls: "bg-[#FFE9C2] text-[#7A4B00]",
+  },
+  COMPLETED: {
+    label: "Completed",
+    cls: "bg-[var(--rule)] text-[var(--mute)]",
+  },
+};
+
+function StatusTag({ status }: { status: QueueMatchRow["status"] }) {
+  const s = STATUS[status];
+  return (
+    <span className={`inline-flex rounded-lg px-2.5 py-0.5 text-xs font-bold ${s.cls}`}>
+      {s.label}
+    </span>
+  );
 }
 
 export function CourtQueuePanel({
@@ -26,121 +60,217 @@ export function CourtQueuePanel({
   onChangeMatchCourt: (category: string, matchId: string, court: string) => Promise<void>;
 }) {
   const [courtCount, setCourtCount] = useState(Math.max(2, courtNames.length || 4));
+  const [touched, setTouched] = useState(false);
   const [consolidate, setConsolidate] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [filter, setFilter] = useState<Filter>("ALL");
+
+  // Follow the real number of courts until the host changes it themselves.
+  useEffect(() => {
+    if (!touched && courtNames.length > 0) setCourtCount(Math.min(20, courtNames.length));
+  }, [courtNames.length, touched]);
+
+  const counts = useMemo(() => {
+    const c: Record<Filter, number> = { ALL: matches.length, LIVE: 0, UPCOMING: 0, COMPLETED: 0 };
+    matches.forEach((m) => (c[m.status] += 1));
+    return c;
+  }, [matches]);
+
+  const load = useMemo(() => {
+    const map: Record<string, number> = {};
+    matches.forEach((m) => {
+      if (m.status !== "COMPLETED") map[m.court] = (map[m.court] || 0) + 1;
+    });
+    return map;
+  }, [matches]);
+
+  const courtOptions: SelectOption[] = courtNames.map((cn) => ({
+    value: cn,
+    label: cn,
+    hint: load[cn] ? `${load[cn]} queued` : "Free",
+  }));
+
+  const visible = filter === "ALL" ? matches : matches.filter((m) => m.status === filter);
+
+  const bump = (delta: number) => {
+    setTouched(true);
+    setCourtCount((n) => Math.max(1, Math.min(20, n + delta)));
+  };
 
   const handleSync = async () => {
     setSyncing(true);
-    await onSyncSchedule(courtCount, consolidate);
-    setSyncing(false);
+    try {
+      await onSyncSchedule(courtCount, consolidate);
+    } finally {
+      setSyncing(false);
+    }
   };
 
   return (
-    <div className="rounded-3xl bg-white border border-[#E2E8E5] p-5 sm:p-6 space-y-5 shadow-2xs">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <section id="match-queue" className="cb-noprint">
+      {/* Header bar matching Court board.html */}
+      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.14em] text-emerald-700">
-            <Layers className="w-3.5 h-3.5" />
-            <span>Back-to-Back Court Scheduler</span>
-          </span>
-          <h2 className="text-base sm:text-lg font-black text-slate-900 mt-0.5">
-            Court Availability &amp; Match Queue
+          <h2 className="cb-display text-lg font-extrabold tracking-tight text-[var(--text)] sm:text-xl">
+            Match queue
           </h2>
-          <p className="text-xs text-slate-500">
-            Set available courts to generate QRs and distribute upcoming matches back-to-back, or override any single match below.
+          <p className="mt-0.5 text-xs text-[var(--mute)]">
+            Spread upcoming matches across free courts or move any match individually.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5">
-            <span className="text-[11px] font-bold text-slate-600">Courts:</span>
-            <input
-              type="number"
-              min={1}
-              max={20}
-              value={courtCount}
-              onChange={(e) => setCourtCount(Math.max(1, Math.min(20, Number(e.target.value) || 1)))}
-              className="w-12 bg-transparent text-xs font-black text-slate-900 text-center focus:outline-none"
-            />
-          </div>
-
-          <label className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/70 px-3.5 py-1.5 text-[11px] font-bold text-emerald-800 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={consolidate}
-              onChange={(e) => setConsolidate(e.target.checked)}
-              className="accent-emerald-600 cursor-pointer"
-            />
-            <Sparkles className="w-3 h-3" />
-            <span>Smart Consolidation (Add-on)</span>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Smart consolidation toggle */}
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border-2 border-[var(--rule)] bg-[var(--card)] px-3 py-2 text-xs font-bold text-[var(--text)]">
+            <span>Consolidate</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={consolidate}
+              aria-label="Smart consolidation"
+              onClick={() => setConsolidate((v) => !v)}
+              className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${
+                consolidate ? "bg-emerald-500" : "bg-[var(--rule)]"
+              }`}
+            >
+              <span
+                className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${
+                  consolidate ? "translate-x-4" : ""
+                }`}
+              />
+            </button>
           </label>
+
+          {/* Court count stepper */}
+          <div className="inline-flex h-10 items-center rounded-xl border-2 border-[var(--rule)] bg-[var(--card)]">
+            <button
+              type="button"
+              aria-label="Fewer courts"
+              disabled={courtCount <= 1}
+              onClick={() => bump(-1)}
+              className="flex h-10 w-10 items-center justify-center text-[var(--text)] hover:opacity-75 disabled:opacity-30"
+            >
+              <Minus className="h-4 w-4" />
+            </button>
+            <span
+              className="w-7 text-center text-sm font-extrabold tabular-nums text-[var(--text)]"
+              aria-live="polite"
+            >
+              {courtCount}
+            </span>
+            <button
+              type="button"
+              aria-label="More courts"
+              disabled={courtCount >= 20}
+              onClick={() => bump(1)}
+              className="flex h-10 w-10 items-center justify-center text-[var(--text)] hover:opacity-75 disabled:opacity-30"
+            >
+              <Plus className="h-4 w-4" />
+            </button>
+          </div>
 
           <button
             type="button"
             disabled={syncing}
             onClick={handleSync}
-            className="h-9 rounded-full bg-coral hover:bg-[#f05648] disabled:opacity-50 text-white px-4 text-xs font-extrabold cursor-pointer"
+            className="h-10 rounded-xl bg-[var(--coral)] px-4 text-xs font-extrabold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
           >
-            {syncing ? "Syncing..." : "Generate Courts & Queue"}
+            {syncing ? "Updating..." : "Update courts & queue"}
           </button>
         </div>
       </div>
 
-      {matches.length > 0 && (
-        <div className="rounded-2xl border border-[#E2E8E5] overflow-x-auto">
-          <table className="w-full text-xs">
-            <thead className="bg-slate-50 border-b border-[#E2E8E5] text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
-              <tr>
-                <th className="py-2.5 px-3 text-left">Match</th>
-                <th className="py-2.5 px-3 text-left">Round</th>
-                <th className="py-2.5 px-3 text-left">Teams</th>
-                <th className="py-2.5 px-3 text-left">Status</th>
-                <th className="py-2.5 px-3 text-right">Assigned Court</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {matches.map((m) => (
-                <tr key={`${m.category}-${m.id}`} className="hover:bg-slate-50/60">
-                  <td className="py-2.5 px-3 font-black text-slate-700">
-                    M#{m.matchNumber || "-"}
-                  </td>
-                  <td className="py-2.5 px-3 font-semibold text-slate-600">{m.round}</td>
-                  <td className="py-2.5 px-3 font-bold text-slate-900">
-                    {m.team1} <span className="text-coral">vs</span> {m.team2}
-                  </td>
-                  <td className="py-2.5 px-3">
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
-                        m.status === "LIVE"
-                          ? "bg-emerald-50 text-emerald-700"
-                          : m.status === "COMPLETED"
-                          ? "bg-slate-100 text-slate-500"
-                          : "bg-amber-50 text-amber-700"
-                      }`}
-                    >
-                      {m.status}
+      {/* Card */}
+      <div className="rounded-[24px] border-2 border-[var(--rule)] bg-[var(--card)] px-4 py-2 sm:px-5">
+        {matches.length === 0 ? (
+          <div className="py-10 text-center">
+            <p className="text-sm font-bold text-[var(--text)]">No matches in the queue yet</p>
+            <p className="mt-1 text-xs text-[var(--mute)]">
+              Generate fixtures first, then update courts to queue them.
+            </p>
+          </div>
+        ) : (
+          <>
+            <div
+              role="tablist"
+              aria-label="Filter matches"
+              className="flex flex-wrap gap-x-5 gap-y-1 border-b border-[var(--rule)] pt-2"
+            >
+              {FILTERS.map((f) => {
+                const active = filter === f.key;
+                return (
+                  <button
+                    key={f.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setFilter(f.key)}
+                    className={`-mb-px shrink-0 border-b-2 pb-2.5 pt-1 text-xs font-bold transition-colors sm:text-sm ${
+                      active
+                        ? "border-[var(--text)] text-[var(--text)]"
+                        : "border-transparent text-[var(--mute)] hover:text-[var(--text)]"
+                    }`}
+                  >
+                    {f.label}
+                    <span className="ml-1.5 text-[11px] font-semibold tabular-nums text-[var(--mute)]">
+                      {counts[f.key]}
                     </span>
-                  </td>
-                  <td className="py-2.5 px-3 text-right">
-                    <select
-                      value={m.court || courtNames[0] || "Court 1"}
-                      disabled={m.status === "COMPLETED"}
-                      onChange={(e) => void onChangeMatchCourt(m.category, m.id, e.target.value)}
-                      className="h-8 rounded-full border border-slate-200 bg-white px-3 text-[11px] font-bold text-slate-800 disabled:opacity-50"
+                  </button>
+                );
+              })}
+            </div>
+
+            {visible.length === 0 ? (
+              <p className="py-8 text-center text-xs text-[var(--mute)]">Nothing here right now.</p>
+            ) : (
+              <ul className="divide-y divide-[var(--rule)]">
+                {visible.map((m) => {
+                  const value = m.court || courtNames[0] || "";
+                  const opts = courtOptions.some((o) => o.value === value)
+                    ? courtOptions
+                    : [{ value, label: value || "Unassigned" }, ...courtOptions];
+                  return (
+                    <li
+                      key={`${m.category}-${m.id}`}
+                      className="grid grid-cols-[58px_1fr_auto] items-center gap-x-3 gap-y-2 py-3.5 md:grid-cols-[68px_1fr_100px_185px]"
                     >
-                      {courtNames.map((cn) => (
-                        <option key={cn} value={cn}>
-                          {cn}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
+                      <span className="cb-flapfont text-2xl font-black leading-none text-[var(--text)]">
+                        M{m.matchNumber ?? "-"}
+                      </span>
+
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold leading-snug text-[var(--text)]">
+                          {m.team1}{" "}
+                          <span className="font-medium text-[var(--mute)]">vs</span> {m.team2}
+                        </p>
+                        <p className="mt-0.5 text-xs text-[var(--mute)]">
+                          {m.round} · {m.category}
+                        </p>
+                      </div>
+
+                      <div>
+                        <StatusTag status={m.status} />
+                      </div>
+
+                      <div className="col-span-3 md:col-span-1">
+                        <Select
+                          size="compact"
+                          label={`Court for match ${m.matchNumber ?? ""}`.trim()}
+                          value={value}
+                          options={opts}
+                          disabled={m.status === "COMPLETED"}
+                          align="right"
+                          onChange={(court) => void onChangeMatchCourt(m.category, m.id, court)}
+                        />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </>
+        )}
+      </div>
+    </section>
   );
 }
