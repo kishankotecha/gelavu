@@ -63,6 +63,8 @@ function UmpireScorecardInner({ matchId }: { matchId: string }) {
     { t1: number; t2: number; server: 1 | 2; gameScores?: { t1: number; t2: number; winner: 1 | 2 }[] }[]
   >([]);
   const [matchStarted, setMatchStarted] = useState(false);
+  const [isOnline, setIsOnline] = useState(true);
+  const [queuedSyncCount, setQueuedSyncCount] = useState(0);
   const [matchEnded, setMatchEnded] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [aiVoiceEnabled, setAiVoiceEnabled] = useState(false);
@@ -184,6 +186,49 @@ function UmpireScorecardInner({ matchId }: { matchId: string }) {
     showToast("Match accepted & AI Voice Scoring ready!", "success");
   };
 
+  // Local-first offline scoring queue: persists rallies locally when hall Wi-Fi drops and auto-flushes on reconnect
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setIsOnline(navigator.onLine);
+    const storageKey = `gelavu_offline_score:${matchId}`;
+
+    const flushQueued = async () => {
+      const raw = localStorage.getItem(storageKey);
+      if (!raw) return;
+      try {
+        const queued = JSON.parse(raw);
+        const res = await backendApi.updateFixtureMatch(
+          queued.tournamentId,
+          queued.matchId,
+          queued.payload
+        );
+        if (res !== null) {
+          localStorage.removeItem(storageKey);
+          setQueuedSyncCount(0);
+          showToast("Offline scores synced to tournament!", "success");
+        }
+      } catch {
+        // Retry on next online event
+      }
+    };
+
+    const onOnline = () => {
+      setIsOnline(true);
+      void flushQueued();
+    };
+    const onOffline = () => setIsOnline(false);
+
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    if (navigator.onLine) {
+      void flushQueued();
+    }
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, [matchId, showToast]);
+
   const syncScoreToFixture = (
     nextT1: number,
     nextT2: number,
@@ -212,22 +257,48 @@ function UmpireScorecardInner({ matchId }: { matchId: string }) {
       : status === "COMPLETED" && completedGames.length > 0
       ? completedGames.map((g) => `${g.t1}-${g.t2}`).join(", ")
       : `${nextT1}-${nextT2}`;
+    const payload = {
+      category,
+      token,
+      deviceId,
+      t1Score: nextT1,
+      t2Score: nextT2,
+      servingSide: nextServer,
+      pointHistory: nextHistory,
+      score: scoreStr,
+      status,
+      ...(winner ? { winner } : {}),
+    };
+
+    const storageKey = `gelavu_offline_score:${matchId}`;
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.setItem(
+          storageKey,
+          JSON.stringify({ tournamentId, matchId, payload })
+        );
+      } catch {
+        // Storage quota fallback
+      }
+    }
+
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setQueuedSyncCount((c) => c + 1);
+      return;
+    }
+
     void backendApi
-      .updateFixtureMatch(tournamentId, matchId, {
-        category,
-        token,
-        deviceId,
-        t1Score: nextT1,
-        t2Score: nextT2,
-        servingSide: nextServer,
-        pointHistory: nextHistory,
-        score: scoreStr,
-        status,
-        ...(winner ? { winner } : {}),
-      })
+      .updateFixtureMatch(tournamentId, matchId, payload)
       .then((res) => {
         if (res === null) {
-          setBlockedReason("This match was transferred to another referee by the Host or expired.");
+          if (typeof navigator !== "undefined" && !navigator.onLine) {
+            setQueuedSyncCount((c) => c + 1);
+          } else {
+            setBlockedReason("This match was transferred to another referee by the Host or expired.");
+          }
+        } else if (typeof window !== "undefined") {
+          localStorage.removeItem(storageKey);
+          setQueuedSyncCount(0);
         }
       });
   };

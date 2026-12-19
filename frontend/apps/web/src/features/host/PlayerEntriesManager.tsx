@@ -69,6 +69,52 @@ export function PlayerEntriesManager({
   // Entrants list loaded live from backend API
   const [entries, setEntries] = useState<TournamentEntry[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [slotCategories, setSlotCategories] = useState<
+    Array<{
+      categoryId: string;
+      categoryName: string;
+      categoryType: string;
+      slotUnit: "TEAM" | "PLAYER";
+      maxSlots: number;
+      filledSlots: number;
+      remainingSlots: number;
+      waitlistCount: number;
+      playersCount: number;
+    }>
+  >([]);
+  const [slotRequests, setSlotRequests] = useState<
+    Array<{
+      id: string;
+      categoryId: string;
+      categoryName: string;
+      slotUnit: "TEAM" | "PLAYER";
+      currentMaxSlots: number;
+      requestedMaxSlots: number;
+      reason: string;
+      status: "PENDING" | "APPROVED" | "REJECTED";
+    }>
+  >([]);
+  const [slotModalCat, setSlotModalCat] = useState<{
+    categoryId: string;
+    categoryName: string;
+    slotUnit: "TEAM" | "PLAYER";
+    maxSlots: number;
+  } | null>(null);
+  const [requestedMaxInput, setRequestedMaxInput] = useState("");
+  const [slotReasonInput, setSlotReasonInput] = useState("");
+  const [submittingSlotReq, setSubmittingSlotReq] = useState(false);
+
+  const loadSlots = useCallback(async () => {
+    const res = await backendApi.getTournamentSlots(tournamentId);
+    if (res) {
+      setSlotCategories(res.categories || []);
+      setSlotRequests(res.slotRequests || []);
+    }
+  }, [tournamentId]);
+
+  useEffect(() => {
+    void loadSlots();
+  }, [loadSlots]);
 
   useEffect(() => {
     let cancelled = false;
@@ -719,6 +765,195 @@ export function PlayerEntriesManager({
           </div>
 
         </div>
+
+        {/* ============================================================ */}
+        {/* DIVISION SLOT CAPACITY (TEAM-WISE & PLAYER-WISE) + BOSS REQ */}
+        {/* ============================================================ */}
+        {slotCategories.length > 0 && (
+          <div className="bg-white rounded-[24px] border-2 border-[#E4E4E7] p-4 sm:p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-black text-[#0A0A0A]">
+                  Division Slot Capacity (Team-wise &amp; Player-wise)
+                </h2>
+                <p className="text-xs text-[#6B6B70]">
+                  Doubles count by teams; Singles count by individual players. Request Boss permission if a division needs more slots.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {slotCategories.map((cat) => {
+                const isTeam = cat.slotUnit === "TEAM";
+                const pct = cat.maxSlots > 0 ? Math.min(100, Math.round((cat.filledSlots / cat.maxSlots) * 100)) : 0;
+                const latestReq = slotRequests.find((r) => r.categoryId === cat.categoryId);
+                return (
+                  <div
+                    key={cat.categoryId}
+                    className="rounded-2xl border border-[#E4E4E7] bg-[#F4F4F5] p-3.5 space-y-2.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-black text-[#0A0A0A]">
+                          {cat.categoryName}
+                        </p>
+                        <p className="text-[11px] font-semibold text-[#6B6B70]">
+                          {cat.filledSlots} / {cat.maxSlots}{" "}
+                          {isTeam ? "Teams" : "Players"}
+                          {isTeam ? ` (${cat.playersCount} players)` : ""}
+                          {cat.waitlistCount > 0 ? ` · ${cat.waitlistCount} waitlisted` : ""}
+                        </p>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          cat.remainingSlots === 0
+                            ? "bg-[#FF5A47]/15 text-[#FF5A47]"
+                            : "bg-white text-[#0A0A0A]"
+                        }`}
+                      >
+                        {cat.remainingSlots === 0 ? "Full" : `${cat.remainingSlots} left`}
+                      </span>
+                    </div>
+
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white">
+                      <div
+                        className={`h-full transition-all ${
+                          cat.remainingSlots === 0 ? "bg-[#FF5A47]" : "bg-[#0A0A0A]"
+                        }`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      {latestReq ? (
+                        <span
+                          className={`text-[10px] font-bold ${
+                            latestReq.status === "APPROVED"
+                              ? "text-emerald-700"
+                              : latestReq.status === "REJECTED"
+                              ? "text-rose-600"
+                              : "text-amber-700"
+                          }`}
+                        >
+                          Boss req ({latestReq.requestedMaxSlots}): {latestReq.status}
+                        </span>
+                      ) : (
+                        <span className="text-[10px] text-[#6B6B70]">
+                          {isTeam ? "Team-wise cap" : "Player-wise cap"}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSlotModalCat({
+                            categoryId: cat.categoryId,
+                            categoryName: cat.categoryName,
+                            slotUnit: cat.slotUnit,
+                            maxSlots: cat.maxSlots,
+                          });
+                          setRequestedMaxInput(String(cat.maxSlots + 8));
+                          setSlotReasonInput("");
+                        }}
+                        className="rounded-full border border-[#0A0A0A]/20 bg-white px-2.5 py-1 text-[10px] font-extrabold text-[#0A0A0A] hover:border-[#0A0A0A] cursor-pointer"
+                      >
+                        + Request Slots
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {slotModalCat && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center"
+            onClick={() => setSlotModalCat(null)}
+          >
+            <form
+              onSubmit={async (ev) => {
+                ev.preventDefault();
+                const num = Number(requestedMaxInput);
+                if (!Number.isFinite(num) || num <= slotModalCat.maxSlots) {
+                  showToast(`Enter more than ${slotModalCat.maxSlots} slots`, "error");
+                  return;
+                }
+                setSubmittingSlotReq(true);
+                const res = await backendApi.requestSlotExpansion(tournamentId, {
+                  categoryId: slotModalCat.categoryId,
+                  requestedMaxSlots: num,
+                  reason: slotReasonInput.trim() || "High demand — requesting extra capacity",
+                });
+                setSubmittingSlotReq(false);
+                if (!res.ok) {
+                  showToast(res.error || "Could not submit slot request", "error");
+                  return;
+                }
+                showToast("Slot expansion request sent to Boss!", "success");
+                setSlotModalCat(null);
+                await loadSlots();
+              }}
+              onClick={(ev) => ev.stopPropagation()}
+              className="w-full max-w-md rounded-3xl border-2 border-[#E4E4E7] bg-white p-6 space-y-4 shadow-2xl"
+            >
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-widest text-[#FF5A47]">
+                  Boss Permission Request
+                </p>
+                <h3 className="mt-1 text-lg font-black text-[#0A0A0A]">
+                  Expand {slotModalCat.categoryName}
+                </h3>
+                <p className="text-xs text-[#6B6B70]">
+                  Current limit: {slotModalCat.maxSlots}{" "}
+                  {slotModalCat.slotUnit === "TEAM" ? "teams" : "players"}
+                </p>
+              </div>
+              <label className="block space-y-1">
+                <span className="text-[11px] font-bold uppercase text-[#6B6B70]">
+                  New Max {slotModalCat.slotUnit === "TEAM" ? "Teams" : "Players"}
+                </span>
+                <input
+                  type="number"
+                  min={slotModalCat.maxSlots + 1}
+                  value={requestedMaxInput}
+                  onChange={(ev) => setRequestedMaxInput(ev.target.value)}
+                  className="h-11 w-full rounded-xl border-2 border-[#E4E4E7] px-3.5 text-sm font-bold text-[#0A0A0A]"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-[11px] font-bold uppercase text-[#6B6B70]">
+                  Reason for Boss Review
+                </span>
+                <input
+                  type="text"
+                  value={slotReasonInput}
+                  onChange={(ev) => setSlotReasonInput(ev.target.value)}
+                  placeholder="e.g. 6 waitlisted teams, extra court booked"
+                  className="h-11 w-full rounded-xl border-2 border-[#E4E4E7] px-3.5 text-xs font-semibold text-[#0A0A0A]"
+                />
+              </label>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setSlotModalCat(null)}
+                  className="h-10 rounded-xl border-2 border-[#E4E4E7] text-xs font-bold text-[#6B6B70]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingSlotReq}
+                  className="h-10 rounded-xl bg-[#FF5A47] text-xs font-extrabold text-white disabled:opacity-50"
+                >
+                  {submittingSlotReq ? "Sending..." : "Send to Boss"}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
 
         {/* ============================================================ */}
         {/* TABLE CONTAINER: SEARCH & FILTER + ENTRANTS TABLE            */}

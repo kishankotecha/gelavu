@@ -1,15 +1,11 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
-import { ArrowLeft, Trophy } from "lucide-react";
-import { backendApi } from "@/lib/api";
+import { CheckCircle2, Trophy, XCircle } from "lucide-react";
+import { backendApi, bossApi } from "@/lib/api";
 import { useToast } from "@/components/ui/toast";
-import {
-  AdminPageShell,
-  DashboardTitle,
-  DashboardLead,
-} from "@/components/layout/DashboardTypography";
+import { AdminPageShell } from "@/components/layout/DashboardTypography";
+import { BossCommandHeader } from "@/features/admin/BossCommandHeader";
 import {
   AdminTournamentRecord,
   mapAdminTournament,
@@ -25,16 +21,60 @@ export default function AdminTournamentsPage() {
   const [rejecting, setRejecting] = useState<AdminTournamentRecord | null>(null);
   const [rejectReason, setRejectReason] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [slotRequests, setSlotRequests] = useState<
+    Array<{
+      id: string;
+      tournamentId: string;
+      tournamentTitle: string;
+      hostName: string;
+      categoryId: string;
+      categoryName: string;
+      slotUnit: "TEAM" | "PLAYER";
+      currentMaxSlots: number;
+      requestedMaxSlots: number;
+      reason: string;
+      status: "PENDING" | "APPROVED" | "REJECTED";
+    }>
+  >([]);
 
   useEffect(() => {
     const loadAll = async () => {
       setLoading(true);
-      const data = await backendApi.listAdminTournaments();
+      const [data, sr] = await Promise.all([
+        backendApi.listAdminTournaments(),
+        bossApi.listSlotRequests(),
+      ]);
       setRows(Array.isArray(data) ? data.map(mapAdminTournament) : []);
+      if (Array.isArray(sr)) setSlotRequests(sr);
       setLoading(false);
     };
     void loadAll();
   }, []);
+
+  const handleDecideSlot = async (
+    tournamentId: string,
+    requestId: string,
+    action: "APPROVE" | "REJECT"
+  ) => {
+    setBusyId(requestId);
+    const res = await bossApi.decideSlotRequest(tournamentId, requestId, { action });
+    setBusyId(null);
+    if (!res.ok) {
+      showToast(res.error || "Could not process slot request", "error");
+      return;
+    }
+    setSlotRequests((prev) =>
+      prev.map((r) =>
+        r.id === requestId
+          ? { ...r, status: action === "APPROVE" ? "APPROVED" : "REJECTED" }
+          : r
+      )
+    );
+    showToast(
+      action === "APPROVE" ? "Slot expansion approved!" : "Slot expansion rejected.",
+      action === "APPROVE" ? "success" : "info"
+    );
+  };
 
   const pendingRows = rows.filter((r) => r.status === "DRAFT");
   const liveRows = rows.filter(
@@ -81,26 +121,74 @@ export default function AdminTournamentsPage() {
   };
 
   const tabs = [
-    { key: "pending" as const, label: `Pending Approval (${pendingRows.length})`, activeCls: "bg-coral text-navy shadow-md" },
-    { key: "live" as const, label: `Approved / Live (${liveRows.length})`, activeCls: "bg-emerald-500 text-navy shadow-md" },
-    { key: "rejected" as const, label: `Rejected / Archived (${rejectedRows.length})`, activeCls: "bg-rose-500 text-white shadow-md" },
+    { key: "pending" as const, label: `Pending Approval (${pendingRows.length})`, activeCls: "bg-[#FF5A47] border-[#FF5A47] text-white" },
+    { key: "live" as const, label: `Approved / Live (${liveRows.length})`, activeCls: "bg-[#0A0A0A] border-[#0A0A0A] text-white" },
+    { key: "rejected" as const, label: `Rejected / Archived (${rejectedRows.length})`, activeCls: "bg-rose-600 border-rose-600 text-white" },
   ];
 
   return (
     <AdminPageShell>
-      <Link href="/boss" className="inline-flex items-center gap-1.5 text-sm text-white/60 hover:text-white/90 mb-2">
-        <ArrowLeft className="w-3.5 h-3.5" /> Back to overview
-      </Link>
+      <BossCommandHeader
+        eyebrow="Sanction & Operations"
+        title="Tournament Approvals"
+        subtitle="Inspect host submissions, verify venue & cash prize details, review slot expansion requests, and approve to go live."
+        icon={<Trophy className="h-5 w-5" />}
+        metrics={[
+          { label: "Pending", value: pendingRows.length, flap: true, accent: "coral" },
+          { label: "Live", value: liveRows.length, flap: true, accent: "mint" },
+        ]}
+      />
 
-      <div className="mb-6">
-        <DashboardTitle tone="dark" className="flex items-center gap-2.5">
-          <Trophy className="w-7 h-7 text-coral shrink-0" />
-          Tournament Approvals
-        </DashboardTitle>
-        <DashboardLead tone="dark">
-          Inspect host submissions, verify venue &amp; cash prize details, and approve to go live.
-        </DashboardLead>
-      </div>
+      {/* Host Slot Expansion Requests */}
+      {slotRequests.some((r) => r.status === "PENDING") && (
+        <div className="mb-6 rounded-[24px] border-2 border-amber-200 bg-amber-50 p-4 sm:p-5 space-y-3">
+          <p className="text-xs font-black uppercase tracking-wider text-amber-800">
+            Host Slot Expansion Requests ({slotRequests.filter((r) => r.status === "PENDING").length})
+          </p>
+          <div className="space-y-2.5">
+            {slotRequests
+              .filter((r) => r.status === "PENDING")
+              .map((req) => (
+                <div
+                  key={req.id}
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-white p-3.5"
+                >
+                  <div>
+                    <p className="text-xs font-bold text-[#0A0A0A]">
+                      {req.tournamentTitle} · <span className="text-[#FF5A47]">{req.categoryName}</span>
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#6B6B70]">
+                      {req.hostName} requests expanding{" "}
+                      <strong className="text-[#0A0A0A]">
+                        {req.currentMaxSlots} → {req.requestedMaxSlots}{" "}
+                        {req.slotUnit === "TEAM" ? "Teams" : "Players"}
+                      </strong>{" "}
+                      · “{req.reason}”
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      disabled={busyId === req.id}
+                      onClick={() => void handleDecideSlot(req.tournamentId, req.id, "APPROVE")}
+                      className="inline-flex h-8 items-center gap-1 rounded-full bg-emerald-500 px-3.5 text-[11px] font-extrabold text-white hover:bg-emerald-600 cursor-pointer"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Approve
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyId === req.id}
+                      onClick={() => void handleDecideSlot(req.tournamentId, req.id, "REJECT")}
+                      className="inline-flex h-8 items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-3 text-[11px] font-bold text-rose-700 hover:bg-rose-100 cursor-pointer"
+                    >
+                      <XCircle className="h-3.5 w-3.5" /> Reject
+                    </button>
+                  </div>
+                </div>
+              ))}
+          </div>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-2 mb-5">
         {tabs.map((t) => (
@@ -108,8 +196,8 @@ export default function AdminTournamentsPage() {
             key={t.key}
             type="button"
             onClick={() => setTab(t.key)}
-            className={`rounded-full px-4 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
-              tab === t.key ? t.activeCls : "bg-white/10 text-white/75 hover:bg-white/15"
+            className={`rounded-full border-2 px-4 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+              tab === t.key ? t.activeCls : "border-[#E4E4E7] bg-white text-[#0A0A0A] hover:border-[#0A0A0A]/40"
             }`}
           >
             {t.label}

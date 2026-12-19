@@ -26,6 +26,21 @@ export class TournamentEntriesController {
     return this.entriesService.listEntries(idOrSlug);
   }
 
+  @Get('slots')
+  @ApiOperation({ summary: 'Get team-wise & player-wise slot breakdown + expansion requests' })
+  slots(@Param('idOrSlug') idOrSlug: string) {
+    return this.entriesService.getSlotSummary(idOrSlug);
+  }
+
+  @Post('slot-request')
+  @ApiOperation({ summary: 'Host: request Boss permission to increase max slots for a division' })
+  requestSlots(
+    @Param('idOrSlug') idOrSlug: string,
+    @Body() body: { categoryId: string; requestedMaxSlots: number; reason: string },
+  ) {
+    return this.entriesService.requestSlotExpansion(idOrSlug, body);
+  }
+
   @Post()
   @ApiOperation({ summary: 'Host: manually register a player entry' })
   create(

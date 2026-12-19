@@ -14,6 +14,8 @@ import {
   CreateTournamentDto,
   UpdateTournamentDto,
 } from './dto/create-tournament.dto';
+import { Payment, PaymentStatus } from '../../database/entities/payment.entity';
+import { Payout, PayoutStatus } from '../../database/entities/payout.entity';
 import { TournamentsService } from './tournaments.service';
 
 @ApiTags('Tournaments')
@@ -33,6 +35,12 @@ export class TournamentsController {
     if (scope === 'admin') return this.tournamentsService.list('admin');
     if (scope === 'host') return this.tournamentsService.list('host');
     return this.tournamentsService.list('public');
+  }
+
+  @Get('host/payouts')
+  @ApiOperation({ summary: 'Host: get Razorpay collections, escrow & settlement payouts' })
+  getHostPayouts(@Req() req: { user?: { id?: string } }) {
+    return this.tournamentsService.getHostPayouts(req.user?.id);
   }
 
   @Get(':idOrSlug')

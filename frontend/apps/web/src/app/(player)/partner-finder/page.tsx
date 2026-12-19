@@ -165,8 +165,8 @@ function PartnerFinderInner() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F5EF] py-5 px-3 sm:py-8 sm:px-6">
-      <div className="max-w-5xl mx-auto space-y-5">
+    <div className="min-h-screen bg-[#F8F5EF] py-6 sm:py-10">
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
         <div className="rounded-3xl bg-white border border-[#E8E2D8] p-5 sm:p-6 shadow-2xs space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>

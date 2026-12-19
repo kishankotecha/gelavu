@@ -46,4 +46,19 @@ export class UsersController {
   submitHostKyc(@CurrentUser('id') userId: string, @Body() dto: SubmitHostKycDto) {
     return this.usersService.submitHostKyc(userId, dto);
   }
+
+  @Post('host-profile/activate-payment')
+  @ApiOperation({ summary: 'Complete Host Studio activation payment via Gelavu Razorpay' })
+  activateHostPayment(
+    @CurrentUser('id') userId: string,
+    @Body()
+    body: {
+      organizationName?: string;
+      contactPhone?: string;
+      paymentMethod?: string;
+      razorpayPaymentId?: string;
+    },
+  ) {
+    return this.usersService.activateHostPayment(userId, body);
+  }
 }

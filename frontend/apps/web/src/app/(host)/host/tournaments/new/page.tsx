@@ -90,7 +90,7 @@ function TournamentWizardContent() {
         </div>
       </header>
 
-      <main className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <main className="w-full px-5 sm:px-8 lg:px-10 py-6">
         <div className="w-full flex flex-col lg:flex-row items-stretch lg:items-start gap-6">
           <div className="w-full flex-1 min-w-0 space-y-5">
             <div className="bg-white rounded-2xl border border-slate-200/90 p-2 sm:p-2.5 shadow-2xs">

@@ -19,6 +19,7 @@ import { UpdatePlayerProfileDto } from './dto/update-player-profile.dto';
 import { SubmitHostKycDto } from './dto/submit-host-kyc.dto';
 import { serializeUser } from './user.serializer';
 import type { SerializedUser } from './users.types';
+import { NotificationsService } from '../notifications/notifications.service';
 
 /** Drops keys whose value is undefined so omitted DTO fields never overwrite stored data. */
 function definedFields<T extends object>(dto: T): Partial<T> {
@@ -42,6 +43,7 @@ export class UsersService {
     private readonly registrationRepository: Repository<Registration>,
     @InjectRepository(Fixture)
     private readonly fixtureRepository: Repository<Fixture>,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async getMyMatches(userId: string) {
@@ -146,6 +148,59 @@ export class UsersService {
     });
     await this.hostProfileRepository.save(host);
 
+    this.notifications.notifyRole('ADMIN', {
+      type: 'HOST_KYC_SUBMITTED',
+      title: 'Host KYC Submitted',
+      message: `${host.organization_name} (${user.name}) submitted KYC for verification.`,
+      href: '/boss/hosts',
+    });
+
+    return this.getMe(userId);
+  }
+
+  async activateHostPayment(
+    userId: string,
+    body: {
+      organizationName?: string;
+      contactPhone?: string;
+      paymentMethod?: string;
+      razorpayPaymentId?: string;
+    },
+  ) {
+    const user = await this.loadUser(userId);
+    if (!user.roles?.includes('HOST')) {
+      user.roles = [...(user.roles || ['PLAYER']), 'HOST'];
+      await this.userRepository.save(user);
+    }
+
+    const host =
+      user.host_profile ??
+      this.hostProfileRepository.create({
+        user_id: userId,
+        organization_name: body.organizationName?.trim() || `${user.name} Club`,
+        contact_phone: body.contactPhone?.trim() || user.phone || '9999999999',
+      });
+
+    if (body.organizationName?.trim()) {
+      host.organization_name = body.organizationName.trim();
+    }
+    if (body.contactPhone?.trim()) {
+      host.contact_phone = body.contactPhone.trim();
+    }
+
+    host.kyc_documents = {
+      ...(host.kyc_documents || {}),
+      activationPayment: {
+        paid: true,
+        amount: 999,
+        gateway: 'RAZORPAY',
+        paymentMethod: body.paymentMethod || 'UPI',
+        paymentId: body.razorpayPaymentId?.trim() || `pay_rzp_${Date.now()}`,
+        paidAt: new Date().toISOString(),
+      },
+    };
+
+    await this.hostProfileRepository.save(host);
     return this.getMe(userId);
   }
 

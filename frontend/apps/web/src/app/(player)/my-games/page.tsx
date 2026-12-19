@@ -2,19 +2,25 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Award, Gamepad2, Loader2, Sparkles, Trophy } from "lucide-react";
+import { ArrowRight, Award, CheckCircle2, Gamepad2, Loader2, Sparkles, Trophy } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { profileApi } from "@/lib/api";
+import { feedbackApi, profileApi } from "@/lib/api";
 import { LiveCourtAlertsBanner } from "@/components/player/LiveCourtAlertsBanner";
 import {
   PointByPointScorecardModal,
   type ScorecardMatch,
 } from "@/components/player/PointByPointScorecardModal";
+import {
+  FeedbackTriggerButton,
+  InlineStarFeedbackPrompt,
+} from "@/features/feedback/FeedbackModal";
 
 interface RegRow {
   id: string;
+  tournamentId?: string;
   tournamentTitle: string;
   tournamentSlug: string;
+  tournamentStatus?: string;
   category: string;
   partnerName?: string;
   status: string;
@@ -28,6 +34,8 @@ export default function MyGamesPage() {
   const [loading, setLoading] = useState(true);
   const [matches, setMatches] = useState<Array<ScorecardMatch & { didWin?: boolean }>>([]);
   const [registrations, setRegistrations] = useState<RegRow[]>([]);
+  const [ratedTournamentIds, setRatedTournamentIds] = useState<Set<string>>(new Set());
+  const [dismissedPromptIds, setDismissedPromptIds] = useState<Set<string>>(new Set());
   const [selectedMatch, setSelectedMatch] = useState<ScorecardMatch | null>(null);
 
   useEffect(() => {
@@ -36,11 +44,19 @@ export default function MyGamesPage() {
       setLoading(false);
       return;
     }
-    profileApi.getMyMatches().then((res) => {
+    Promise.all([profileApi.getMyMatches(), feedbackApi.mine()]).then(([res, mine]) => {
       if (!active) return;
       if (res) {
         setMatches((res.matches || []) as unknown as Array<ScorecardMatch & { didWin?: boolean }>);
         setRegistrations((res.registrations || []) as unknown as RegRow[]);
+      }
+      if (mine.ok && Array.isArray(mine.data)) {
+        const ids = new Set(
+          mine.data
+            .filter((f) => f.roleSource === "PLAYER" && f.tournamentId)
+            .map((f) => f.tournamentId as string)
+        );
+        setRatedTournamentIds(ids);
       }
       setLoading(false);
     });
@@ -49,9 +65,22 @@ export default function MyGamesPage() {
     };
   }, [user]);
 
+  const markRated = (tournamentId?: string | null) => {
+    if (!tournamentId) return;
+    setRatedTournamentIds((prev) => new Set([...prev, tournamentId]));
+  };
+
+  const pendingReviewReg = registrations.find(
+    (r) =>
+      r.tournamentStatus === "COMPLETED" &&
+      r.tournamentId &&
+      !ratedTournamentIds.has(r.tournamentId) &&
+      !dismissedPromptIds.has(r.tournamentId)
+  );
+
   return (
-    <div className="min-h-screen bg-[#F8F5EF] text-slate-900 py-6 px-3 sm:py-8 sm:px-6">
-      <div className="max-w-4xl mx-auto space-y-5">
+    <div className="min-h-screen bg-[#F8F5EF] text-slate-900 py-6 sm:py-10">
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight flex items-center gap-2">
@@ -72,6 +101,20 @@ export default function MyGamesPage() {
         </div>
 
         <LiveCourtAlertsBanner />
+
+        {pendingReviewReg && pendingReviewReg.tournamentId && (
+          <InlineStarFeedbackPrompt
+            roleSource="PLAYER"
+            tournamentId={pendingReviewReg.tournamentId}
+            tournamentTitle={pendingReviewReg.tournamentTitle}
+            eyebrow="Completed Tournament"
+            subtitle="Tap a star to rate courts, scheduling, and umpiring in under 15 seconds."
+            onSubmitted={markRated}
+            onDismiss={() =>
+              setDismissedPromptIds((prev) => new Set([...prev, pendingReviewReg.tournamentId!]))
+            }
+          />
+        )}
 
         <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-white p-1.5 border border-[#E8E2D8]">
           <button
@@ -182,13 +225,33 @@ export default function MyGamesPage() {
                     </p>
                   )}
                 </div>
-                <Link
-                  href={`/tournaments/${reg.tournamentSlug}/bracket`}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-full border border-slate-200 hover:bg-slate-50 px-4 py-2 text-xs font-bold text-slate-800"
-                >
-                  <span>View Bracket</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
+                <div className="flex flex-wrap items-center gap-2">
+                  {reg.tournamentStatus === "COMPLETED" && reg.tournamentId && (
+                    ratedTournamentIds.has(reg.tournamentId) ? (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-bold text-emerald-700">
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        Rated
+                      </span>
+                    ) : (
+                      <FeedbackTriggerButton
+                        roleSource="PLAYER"
+                        scope="TOURNAMENT"
+                        tournamentId={reg.tournamentId}
+                        tournamentTitle={reg.tournamentTitle}
+                        buttonLabel="Rate Event"
+                        onSubmitted={markRated}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#FF5A47]/30 bg-[#FFF7F5] hover:bg-[#FF5A47] hover:text-white px-4 py-2 text-xs font-bold text-[#FF5A47] transition-colors cursor-pointer"
+                      />
+                    )
+                  )}
+                  <Link
+                    href={`/tournaments/${reg.tournamentSlug}/bracket`}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-full border border-slate-200 hover:bg-slate-50 px-4 py-2 text-xs font-bold text-slate-800"
+                  >
+                    <span>View Bracket</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
               </div>
             ))}
           </div>

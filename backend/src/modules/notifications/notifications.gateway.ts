@@ -25,7 +25,15 @@ export interface GelavuNotification {
     | 'PARTNER_REQUEST_DECLINED'
     | 'PARTNER_SPLIT_PAID'
     | 'PARTNER_DUO_LOCKED'
-    | 'PARTNER_SPLIT_REFUNDED';
+    | 'PARTNER_SPLIT_REFUNDED'
+    | 'HOST_KYC_SUBMITTED'
+    | 'HOST_KYC_UPDATED'
+    | 'SLOT_EXPANSION_REQUESTED'
+    | 'SLOT_EXPANSION_DECIDED'
+    | 'ESCROW_SETTLED'
+    | 'FEEDBACK_SUBMITTED'
+    | 'SUPPORT_TICKET_CREATED'
+    | 'SUPPORT_TICKET_REPLIED';
   title: string;
   message: string;
   href?: string;
@@ -93,5 +101,37 @@ export class NotificationsGateway implements OnGatewayConnection {
       void client.leave(`tournament:${tournamentId}`);
     }
     return { left: tournamentId };
+  }
+
+  @SubscribeMessage('join_support_ticket')
+  handleJoinSupportTicket(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() ticketId: string,
+  ) {
+    if (ticketId) {
+      void client.join(`ticket:${ticketId}`);
+    }
+    return { joined: ticketId };
+  }
+
+  @SubscribeMessage('leave_support_ticket')
+  handleLeaveSupportTicket(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() ticketId: string,
+  ) {
+    if (ticketId) {
+      void client.leave(`ticket:${ticketId}`);
+    }
+    return { left: ticketId };
+  }
+
+  @SubscribeMessage('support_typing')
+  handleSupportTyping(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() body: { ticketId: string; senderName: string; senderRole: string; isTyping: boolean },
+  ) {
+    if (body?.ticketId) {
+      client.to(`ticket:${body.ticketId}`).emit('support_typing', body);
+    }
   }
 }

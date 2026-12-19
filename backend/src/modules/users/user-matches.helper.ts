@@ -72,6 +72,7 @@ export async function loadPlayerMatchesAndRegistrations(
       tournamentId: r.tournament_id,
       tournamentTitle: r.tournament?.title || 'Tournament',
       tournamentSlug: r.tournament?.slug || r.tournament_id,
+      tournamentStatus: r.tournament?.status || 'DRAFT',
       category: r.category?.name || 'Doubles',
       partnerName:
         r.player_id === user.id ? r.partner_name || r.partner?.name : r.player?.name,

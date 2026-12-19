@@ -1,12 +1,15 @@
 "use client";
 
-import React, { useState, use, Suspense } from "react";
+import React, { useEffect, useState, use, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { TournamentCategory } from "@/types";
 import { formatMoney } from "@/utils/formatters";
-import { openRazorpayCheckout } from "@/lib/razorpay";
+import { openRazorpayCheckout, getActiveRazorpayConfig } from "@/lib/razorpay";
+import { walletApi } from "@/lib/api";
+import { useToast } from "@/components/ui/toast";
+import { Wallet } from "lucide-react";
 import {
   ArrowLeft,
   ShieldCheck,
@@ -22,6 +25,7 @@ import { getPartnersForTournament } from "@/data/partners";
 function RegisterContent({ slug }: { slug: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { showToast } = useToast();
 
   const pairWithId = searchParams.get("pairWith");
   const queryPartnerName = searchParams.get("partnerName") || "";
@@ -45,6 +49,16 @@ function RegisterContent({ slug }: { slug: string }) {
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(pairWithId);
   const [selectedPlayStyle, setSelectedPlayStyle] = useState<string>(queryPlayStyle);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [walletBalance, setWalletBalance] = useState<number>(0);
+  const [gatewayMode, setGatewayMode] = useState<"TEST" | "LIVE">("TEST");
+
+  useEffect(() => {
+    walletApi.getMe().then((res) => {
+      if (res.ok && res.data) setWalletBalance(res.data.balance);
+    });
+    getActiveRazorpayConfig().then((cfg) => setGatewayMode(cfg.mode));
+  }, []);
 
   const poolCandidates = getPartnersForTournament(slug);
 
@@ -94,6 +108,7 @@ function RegisterContent({ slug }: { slug: string }) {
   };
 
   const handlePayment = async () => {
+    setCheckoutError(null);
     setIsProcessing(true);
     const regId = `reg-${Date.now()}`;
     try {
@@ -102,22 +117,43 @@ function RegisterContent({ slug }: { slug: string }) {
         currency: "INR",
         name: "Gelavu Tournaments",
         description: `Entry Fee for ${slug}`,
-        handler: () => {
+        handler: async (response) => {
+          const verified = await walletApi.verifyRazorpay({
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_order_id: response.razorpay_order_id,
+            razorpay_signature: response.razorpay_signature,
+          });
+          setIsProcessing(false);
+          if (!verified.ok || !verified.data?.verified) {
+            const msg =
+              verified.error ||
+              "Payment verification failed. If money was deducted, contact Support Bot with your Payment ID.";
+            setCheckoutError(msg);
+            showToast(msg, "error");
+            return;
+          }
+          showToast("Payment verified! Entry confirmed.", "success");
           if (category === "BLIND_DRAW_DOUBLES") {
             router.push(`/partner-draw/${regId}`);
           } else {
             router.push(`/my-games?registered=true&partner=${encodeURIComponent(partnerName || "Seeking Partner")}`);
           }
         },
+        modal: {
+          ondismiss: () => {
+            setIsProcessing(false);
+            showToast("Payment cancelled — no money was deducted.", "info");
+          },
+        },
       });
-    } catch {
-      if (category === "BLIND_DRAW_DOUBLES") {
-        router.push(`/partner-draw/${regId}`);
-      } else {
-        router.push(`/my-games?registered=true&partner=${encodeURIComponent(partnerName || "Seeking Partner")}`);
-      }
-    } finally {
+    } catch (err) {
       setIsProcessing(false);
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Razorpay checkout could not open. Disable adblockers or try again.";
+      setCheckoutError(msg);
+      showToast(msg, "error");
     }
   };
 
@@ -380,6 +416,50 @@ function RegisterContent({ slug }: { slug: string }) {
 
           {/* CTA Payment */}
           <div className="space-y-3 pt-1">
+            {checkoutError && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700">
+                {checkoutError}
+              </div>
+            )}
+
+            {walletBalance >= entryFee && (
+              <button
+                type="button"
+                onClick={async () => {
+                  setCheckoutError(null);
+                  setIsProcessing(true);
+                  const regId = `reg-${Date.now()}`;
+                  const res = await walletApi.payEntry({
+                    amount: entryFee,
+                    tournamentSlug: slug,
+                    category,
+                    idempotencyKey: `WALLET-${slug}-${category}-${Math.floor(Date.now() / 15000)}`,
+                  });
+                  setIsProcessing(false);
+                  if (!res.ok || !res.data?.debited) {
+                    const msg = res.error || "Could not complete Wallet payment.";
+                    setCheckoutError(msg);
+                    showToast(msg, "error");
+                    return;
+                  }
+                  setWalletBalance(res.data.balance);
+                  showToast("Paid via Gelavu Wallet (0% Fee)!", "success");
+                  if (category === "BLIND_DRAW_DOUBLES") {
+                    router.push(`/partner-draw/${regId}`);
+                  } else {
+                    router.push(`/my-games?registered=true&partner=${encodeURIComponent(partnerName || "Seeking Partner")}`);
+                  }
+                }}
+                disabled={isProcessing}
+                className="w-full rounded-2xl bg-[#087A58] hover:bg-emerald-700 text-white py-3.5 px-6 text-sm font-black flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer disabled:opacity-60"
+              >
+                <Wallet className="w-4 h-4 text-[#3BF0B0]" />
+                <span>
+                  Pay {formatMoney(entryFee)} via Gelavu Wallet (0% Fee · Bal: ₹{walletBalance.toLocaleString("en-IN")})
+                </span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={handlePayment}
@@ -388,13 +468,13 @@ function RegisterContent({ slug }: { slug: string }) {
             >
               <Lock className="w-4 h-4 text-[#D4FF00]" />
               <span>
-                {isProcessing ? "Opening Razorpay..." : `Pay ${formatMoney(entryFee)} via UPI / Card`}
+                {isProcessing ? "Opening Razorpay..." : `Pay ${formatMoney(entryFee)} via Razorpay (${gatewayMode === "LIVE" ? "Live UPI / Card" : "Test / Demo"})`}
               </span>
             </button>
 
-            <p className="text-center text-[11px] text-gray-400 font-medium flex items-center justify-center gap-1.5">
+            <p className="text-center text-[11px] text-gray-500 font-medium flex items-center justify-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-              100% Secure Payment • Razorpay India
+              100% Secure Payment • Razorpay India ({gatewayMode === "LIVE" ? "LIVE" : "TEST MODE"})
             </p>
           </div>
         </div>

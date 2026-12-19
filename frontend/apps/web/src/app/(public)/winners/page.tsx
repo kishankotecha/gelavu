@@ -28,7 +28,7 @@ export default function WinnersPage() {
 
   return (
     <div className="min-h-screen bg-navy text-white pb-20">
-      <div className="container mx-auto px-4 sm:px-6 py-12 max-w-5xl space-y-10">
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
         <div className="text-center max-w-2xl mx-auto space-y-3">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-coral/30 bg-coral/10 text-coral text-xs font-bold uppercase tracking-wider">
             <Sparkles className="w-3.5 h-3.5 text-coral" />
@@ -42,7 +42,7 @@ export default function WinnersPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl mx-auto">
           {winners.map((win) => (
             <div
               key={win.id}

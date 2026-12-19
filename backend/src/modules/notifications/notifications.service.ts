@@ -39,4 +39,9 @@ export class NotificationsService {
       .to(`tournament:${tournamentId}`)
       .emit('notification', this.build({ ...input, tournamentId }));
   }
+
+  emitSupportMessage(ticketId: string, payload: unknown) {
+    if (!this.gateway.server || !ticketId) return;
+    this.gateway.server.to(`ticket:${ticketId}`).emit('support_message', payload);
+  }
 }

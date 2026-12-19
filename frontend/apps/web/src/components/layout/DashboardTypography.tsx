@@ -4,22 +4,22 @@ import { cn } from "@/lib/utils";
 type Tone = "light" | "dark";
 
 const toneEyebrow: Record<Tone, string> = {
-  light: "text-slate-500",
-  dark: "text-white/60",
+  light: "text-slate-700",
+  dark: "text-white/85",
 };
 
 const toneTitle: Record<Tone, string> = {
-  light: "text-[#14212D]",
+  light: "text-[#0A0A0A]",
   dark: "text-white",
 };
 
 const toneLead: Record<Tone, string> = {
-  light: "text-slate-600",
-  dark: "text-white/70",
+  light: "text-slate-700",
+  dark: "text-white/85",
 };
 
 const toneSection: Record<Tone, string> = {
-  light: "text-[#14212D]",
+  light: "text-[#0A0A0A]",
   dark: "text-white",
 };
 
@@ -35,7 +35,7 @@ export function DashboardEyebrow({
   return (
     <span
       className={cn(
-        "block text-[11px] font-semibold uppercase tracking-[0.12em]",
+        "block text-xs font-extrabold uppercase tracking-[0.12em]",
         toneEyebrow[tone],
         className
       )}
@@ -59,7 +59,7 @@ export function DashboardTitle({
   return (
     <Tag
       className={cn(
-        "font-rogenz text-2xl sm:text-3xl font-bold tracking-wide leading-[1.12]",
+        "text-2xl sm:text-4xl font-black tracking-tight leading-[1.15]",
         toneTitle[tone],
         className
       )}
@@ -79,7 +79,7 @@ export function DashboardLead({
   className?: string;
 }) {
   return (
-    <p className={cn("text-sm leading-relaxed mt-1.5 max-w-2xl", toneLead[tone], className)}>
+    <p className={cn("text-sm sm:text-[15px] font-medium leading-relaxed mt-1.5 max-w-2xl", toneLead[tone], className)}>
       {children}
     </p>
   );
@@ -97,7 +97,7 @@ export function DashboardSectionTitle({
   return (
     <h2
       className={cn(
-        "font-rogenz text-lg sm:text-xl font-bold tracking-wide leading-tight",
+        "text-lg sm:text-xl font-black tracking-tight leading-tight",
         toneSection[tone],
         className
       )}
@@ -119,7 +119,7 @@ export function DashboardStatValue({
   return (
     <span
       className={cn(
-        "font-rogenz text-2xl sm:text-3xl font-bold tracking-wide tabular-nums leading-none",
+        "text-2xl sm:text-3xl font-black tracking-tight tabular-nums leading-none",
         inverted ? "text-white" : "text-[#14212D]",
         className
       )}
@@ -157,7 +157,7 @@ export function AdminPageShell({
   className?: string;
 }) {
   return (
-    <div className={cn("w-full space-y-6 sm:space-y-8 antialiased", className)}>
+    <div className={cn("w-full space-y-6 antialiased", className)}>
       {children}
     </div>
   );

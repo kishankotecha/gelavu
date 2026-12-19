@@ -17,6 +17,7 @@ import {
   LogOut,
 } from "lucide-react";
 import { GelavuLogo } from "@/components/common/GelavuLogo";
+import { NotificationBell } from "@/components/layout/NotificationBell";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/components/ui/toast";
 import { backendApi } from "@/lib/api";
@@ -132,6 +133,12 @@ export function HostSidebar() {
 
   const renderFooter = () => (
     <div className="space-y-3 pt-6 border-t border-slate-800/80">
+      {/* Live Alerts + Verified Host Card */}
+      <div className="flex items-center justify-between rounded-xl bg-white/[0.04] border border-white/[0.08] px-3.5 py-2">
+        <span className="text-[11px] font-bold text-slate-300">Live Alerts</span>
+        <NotificationBell />
+      </div>
+
       {/* Verified Host Card */}
       <div className="rounded-xl bg-white/[0.04] border border-white/[0.08] p-3.5 space-y-1">
         <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
@@ -184,6 +191,7 @@ export function HostSidebar() {
         <GelavuLogo variant="dark" badge="HOST" href="/host" />
 
         <div className="flex items-center gap-2">
+          <NotificationBell />
           <Link
             href="/"
             className="p-1.5 rounded-lg border border-slate-800 bg-slate-900 text-slate-300 text-xs flex items-center gap-1 hover:text-white"

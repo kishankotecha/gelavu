@@ -17,6 +17,8 @@ import { Tournament } from '../../database/entities/tournament.entity';
 import { TournamentCategory } from '../../database/entities/tournament-category.entity';
 import { User } from '../../database/entities/user.entity';
 import { NotificationsService } from '../notifications/notifications.service';
+import { WalletService } from '../wallet/wallet.service';
+import { WalletTxType } from '../../database/entities/wallet-transaction.entity';
 import {
   evaluateCompatibility,
   getVerifiedSkillState,
@@ -38,6 +40,7 @@ export class PartnerFinderService {
     private readonly categoryRepo: Repository<TournamentCategory>,
     private readonly dataSource: DataSource,
     private readonly notifications: NotificationsService,
+    private readonly walletService: WalletService,
   ) {}
 
   async findCompatiblePartners(
@@ -325,14 +328,29 @@ export class PartnerFinderService {
       req.status = PartnerRequestStatus.CANCELLED;
       await repo.save(req);
 
+      const paidAmount =
+        req.sender_id === userId
+          ? Number(req.sender_paid_amount || 0)
+          : Number(req.recipient_paid_amount || 0);
+
+      if (choice === 'REMATCH_CREDIT' && paidAmount > 0) {
+        await this.walletService.creditWallet(
+          userId,
+          paidAmount,
+          WalletTxType.REFUND_CREDIT,
+          'Partner Finder 50% Split Rematch Credit',
+          req.id,
+        );
+      }
+
       this.notifications.notifyUser(userId, {
         type: 'PARTNER_SPLIT_REFUNDED',
-        title: choice === 'REMATCH_CREDIT' ? '50% Credit Ready for Rematch' : 'Instant UPI Refund Initiated',
+        title: choice === 'REMATCH_CREDIT' ? 'Credited to Gelavu Wallet' : 'Instant UPI Refund Initiated',
         message:
           choice === 'REMATCH_CREDIT'
-            ? 'Your 50% payment is credited to pick a new AI-matched partner.'
+            ? `₹${paidAmount || 'Your 50%'} credited to your Gelavu Wallet for 0%-fee rematch.`
             : 'Your 50% share has been refunded cleanly.',
-        href: '/partner-finder',
+        href: choice === 'REMATCH_CREDIT' ? '/profile' : '/partner-finder',
       });
 
       return req;

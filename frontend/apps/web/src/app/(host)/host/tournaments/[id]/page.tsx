@@ -9,6 +9,7 @@ import {
   DashboardStatValue,
   HostPageShell,
 } from "@/components/layout/DashboardTypography";
+import { HostCompletionFeedbackBanner } from "@/features/feedback/HostCompletionFeedbackBanner";
 
 export default async function HostTournamentOverviewPage({
   params,
@@ -70,6 +71,8 @@ export default async function HostTournamentOverviewPage({
           </button>
         </Link>
       </div>
+
+      <HostCompletionFeedbackBanner tournamentId={id} />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
         <div className="rounded-2xl border border-[#E2E6DD] bg-white p-5 shadow-xs">

@@ -24,3 +24,6 @@ export * from './match-game.entity';
 export * from './score-audit-log.entity';
 export * from './check-in.entity';
 export * from './partner-request.entity';
+export * from './feedback.entity';
+export * from './wallet-transaction.entity';
+export * from './support-ticket.entity';

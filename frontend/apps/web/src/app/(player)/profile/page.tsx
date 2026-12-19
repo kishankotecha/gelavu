@@ -11,6 +11,8 @@ import { AvatarPickerModal } from "@/components/common/AvatarPickerModal";
 import { ProfileHeaderCard } from "@/features/profile/ProfileHeaderCard";
 import { ProfileSkillCard } from "@/features/profile/ProfileSkillCard";
 import { ProfileDetailsCard } from "@/features/profile/ProfileDetailsCard";
+import { FeedbackTriggerButton } from "@/features/feedback/FeedbackModal";
+import { PlayerWalletCard } from "@/features/wallet/PlayerWalletCard";
 import type {
   BackendDominantHand,
   BackendPlayingLevel,
@@ -232,8 +234,8 @@ export default function ProfilePage() {
   const cityName = cities.find((c) => c.id === cityId)?.name || "Bengaluru";
 
   return (
-    <div className="min-h-screen bg-[#F8F5EF] py-4 px-3 sm:py-8 sm:px-6 lg:px-8">
-      <div className="max-w-5xl mx-auto space-y-4 sm:space-y-6">
+    <div className="min-h-screen bg-[#F8F5EF] py-6 sm:py-10">
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-6">
         {profile && (
           <ProfileHeaderCard
             profile={profile}
@@ -247,6 +249,24 @@ export default function ProfilePage() {
             switchingHost={switchingHost}
           />
         )}
+
+        {/* Gelavu Instant Wallet */}
+        <PlayerWalletCard />
+
+        {/* Product Feedback Strip */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8E2D8] bg-white px-4 py-3 shadow-2xs">
+          <div>
+            <p className="text-xs font-black text-slate-900">How is your Gelavu experience?</p>
+            <p className="text-[11px] text-slate-500">
+              Share court, matchmaking, or payment feedback directly with the Gelavu team.
+            </p>
+          </div>
+          <FeedbackTriggerButton
+            roleSource="PLAYER"
+            scope="PLATFORM"
+            buttonLabel="Share Product Feedback"
+          />
+        </div>
 
         {/* Sleek Segmented Tab Switcher */}
         <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-white p-1.5 border border-[#E8E2D8] shadow-2xs">

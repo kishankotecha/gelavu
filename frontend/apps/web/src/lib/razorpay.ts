@@ -26,6 +26,37 @@ export interface RazorpayOptions {
   };
 }
 
+let cachedGatewayConfig: { keyId: string; mode: "TEST" | "LIVE" } | null = null;
+
+export async function getActiveRazorpayConfig(): Promise<{
+  keyId: string;
+  mode: "TEST" | "LIVE";
+}> {
+  if (cachedGatewayConfig) return cachedGatewayConfig;
+  try {
+    const res = await fetch(`${env.API_URL}/payments/config`, {
+      signal: AbortSignal.timeout(3000),
+    });
+    if (res.ok) {
+      const json = (await res.json()) as { keyId?: string; mode?: "TEST" | "LIVE" };
+      if (json.keyId) {
+        cachedGatewayConfig = {
+          keyId: json.keyId,
+          mode: json.mode === "LIVE" ? "LIVE" : "TEST",
+        };
+        return cachedGatewayConfig;
+      }
+    }
+  } catch {
+    // Fallback to frontend env key
+  }
+  const fallbackKey = env.RAZORPAY_KEY_ID;
+  return {
+    keyId: fallbackKey,
+    mode: fallbackKey.startsWith("rzp_live_") ? "LIVE" : "TEST",
+  };
+}
+
 export function loadRazorpayScript(): Promise<boolean> {
   return new Promise((resolve) => {
     if (typeof window === "undefined") {
@@ -48,13 +79,16 @@ export function loadRazorpayScript(): Promise<boolean> {
 export async function openRazorpayCheckout(
   options: Omit<RazorpayOptions, "key"> & { key?: string }
 ): Promise<void> {
-  const loaded = await loadRazorpayScript();
+  const [loaded, gateway] = await Promise.all([
+    loadRazorpayScript(),
+    getActiveRazorpayConfig(),
+  ]);
   if (!loaded) {
     throw new Error("Razorpay SDK failed to load. Please check your internet connection.");
   }
 
   const razorpayConfig: RazorpayOptions = {
-    key: options.key || env.RAZORPAY_KEY_ID,
+    key: options.key || gateway.keyId,
     theme: { color: "#059669" },
     ...options,
   };

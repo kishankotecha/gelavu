@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Not, Repository } from 'typeorm';
@@ -10,6 +10,8 @@ import {
 import { City } from '../../database/entities/city.entity';
 import { Sport } from '../../database/entities/sport.entity';
 import { User } from '../../database/entities/user.entity';
+import { Payment, PaymentStatus } from '../../database/entities/payment.entity';
+import { Payout, PayoutStatus } from '../../database/entities/payout.entity';
 import {
   CreateTournamentDto,
   UpdateTournamentDto,
@@ -65,8 +67,23 @@ export class TournamentsService {
    */
   async create(dto: CreateTournamentDto, hostUserId?: string) {
     const fallbackUser = hostUserId
-      ? await this.userRepo.findOne({ where: { id: hostUserId } })
+      ? await this.userRepo.findOne({
+          where: { id: hostUserId },
+          relations: { host_profile: true },
+        })
       : await this.userRepo.findOne({ where: {} });
+
+    if (
+      hostUserId &&
+      fallbackUser &&
+      !fallbackUser.roles?.includes('ADMIN') &&
+      !fallbackUser.host_profile?.is_verified &&
+      !fallbackUser.host_profile?.kyc_documents?.activationPayment?.paid
+    ) {
+      throw new BadRequestException(
+        'Host Activation Payment (₹999 via Gelavu Razorpay) is required before creating a tournament.',
+      );
+    }
 
     if (!fallbackUser) {
       const slug = await buildUniqueSlug(this.tournamentRepo, dto.title);
@@ -193,6 +210,85 @@ export class TournamentsService {
       tournamentId: existing.id,
     });
     return res;
+  }
+
+  async getHostPayouts(hostUserId?: string) {
+    const tourRepo = this.tournamentRepo;
+    const paymentRepo = tourRepo.manager.getRepository(Payment);
+    const payoutRepo = tourRepo.manager.getRepository(Payout);
+
+    const tournaments = await tourRepo.find({
+      where: hostUserId ? { host_id: hostUserId } : {},
+      order: { created_at: 'DESC' },
+    });
+    const tourIds = tournaments.map((t) => t.id);
+
+    const payments = tourIds.length
+      ? await paymentRepo
+          .createQueryBuilder('p')
+          .innerJoinAndSelect('p.registration', 'r')
+          .where('r.tournament_id IN (:...tids)', { tids: tourIds })
+          .andWhere('p.status = :st', { st: PaymentStatus.SUCCESS })
+          .getMany()
+      : [];
+
+    const payouts = tourIds.length
+      ? await payoutRepo
+          .createQueryBuilder('po')
+          .leftJoinAndSelect('po.tournament', 't')
+          .where('po.tournament_id IN (:...tids)', { tids: tourIds })
+          .orderBy('po.created_at', 'DESC')
+          .getMany()
+      : [];
+
+    const grossCollected = payments.reduce((s, p) => s + Number(p.amount || 0), 0);
+    const platformFees = payments.reduce((s, p) => s + Number(p.platform_fee || 0), 0);
+    const hostPayable = payments.reduce((s, p) => s + Number(p.host_share || 0), 0);
+    const settledAmount = payouts
+      .filter((po) => po.status === PayoutStatus.PROCESSED)
+      .reduce((s, po) => s + Number(po.net_amount || 0), 0);
+
+    const byTour = tournaments.map((t) => {
+      const tPay = payments.filter((p) => p.registration?.tournament_id === t.id);
+      const tSettled = payouts
+        .filter((po) => po.tournament_id === t.id && po.status === PayoutStatus.PROCESSED)
+        .reduce((s, po) => s + Number(po.net_amount || 0), 0);
+      const tGross = tPay.reduce((s, p) => s + Number(p.amount || 0), 0);
+      const tFee = tPay.reduce((s, p) => s + Number(p.platform_fee || 0), 0);
+      const tShare = tPay.reduce((s, p) => s + Number(p.host_share || 0), 0);
+      return {
+        tournamentId: t.id,
+        tournamentTitle: t.title,
+        status: t.status,
+        grossCollected: tGross,
+        platformFees: tFee,
+        netPayable: tShare,
+        settledAmount: tSettled,
+        escrowRemaining: Math.max(0, Number((tShare - tSettled).toFixed(2))),
+      };
+    });
+
+    return {
+      summary: {
+        grossCollected,
+        platformFees,
+        netPayable: hostPayable,
+        settledAmount,
+        escrowRemaining: Math.max(0, Number((hostPayable - settledAmount).toFixed(2))),
+      },
+      byTournament: byTour,
+      payouts: payouts.map((po) => ({
+        id: po.id,
+        tournamentTitle: po.tournament?.title || 'Tournament',
+        grossAmount: Number(po.gross_amount || 0),
+        platformFeeTotal: Number(po.platform_fee_total || 0),
+        netAmount: Number(po.net_amount || 0),
+        referenceId: po.reference_id,
+        status: po.status,
+        processedAt: po.processed_at,
+        createdAt: po.created_at,
+      })),
+    };
   }
 
   private async findStrictById(id: string) {

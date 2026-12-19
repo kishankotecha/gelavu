@@ -133,7 +133,7 @@ export default function TournamentDetailPage({ params }: PageProps) {
     <div className="min-h-screen bg-navy text-white pb-20">
       {/* Top Breadcrumb Strip */}
       <div className="border-b border-white/10 bg-navy/80 backdrop-blur-md sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
           <Link
             href="/tournaments"
             className="flex items-center gap-1.5 text-xs font-bold text-slate-300 hover:text-white transition-colors"
@@ -166,7 +166,7 @@ export default function TournamentDetailPage({ params }: PageProps) {
       </div>
 
       {/* Main Container */}
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-6">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Column (approx 63%) */}
           <div className="lg:col-span-7 space-y-6">

@@ -85,8 +85,8 @@ export function Select({
         aria-controls={open ? listId : undefined}
         aria-label={label}
         onClick={toggle}
-        className={`flex w-full items-center justify-between gap-2 rounded-xl border bg-[var(--floor)] px-3 text-left font-semibold text-[var(--text)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--coral)] disabled:cursor-not-allowed disabled:opacity-50 ${sizeCls} ${
-          open ? "border-[var(--text)]" : "border-[var(--rule)] hover:border-[var(--mute)]"
+        className={`flex w-full items-center justify-between gap-2 rounded-xl border bg-[var(--floor,#ffffff)] px-3 text-left font-semibold text-[var(--text,#0a0a0a)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--coral,#ff5a47)] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer ${sizeCls} ${
+          open ? "border-[var(--text,#0a0a0a)]" : "border-[var(--rule,#e4e4e7)] hover:border-[var(--mute,#6b6b70)]"
         }`}
       >
         <span className="flex min-w-0 items-center gap-2">
@@ -95,7 +95,7 @@ export function Select({
         </span>
         <ChevronDown
           aria-hidden
-          className={`h-4 w-4 shrink-0 text-[var(--mute)] transition-transform ${open ? "rotate-180" : ""}`}
+          className={`h-4 w-4 shrink-0 text-[var(--mute,#6b6b70)] transition-transform ${open ? "rotate-180" : ""}`}
         />
       </button>
 
@@ -110,12 +110,12 @@ export function Select({
             id={listId}
             role="listbox"
             aria-label={label}
-            className={`fixed inset-x-0 bottom-0 z-50 max-h-[70vh] overflow-y-auto rounded-t-2xl border border-[var(--rule)] bg-[var(--menu)] p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-2xl md:absolute md:inset-x-auto md:max-h-64 md:w-full md:min-w-[12rem] md:rounded-xl md:pb-2 md:shadow-xl ${
+            className={`fixed inset-x-0 bottom-0 z-50 max-h-[70vh] overflow-y-auto rounded-t-2xl border border-[var(--rule,#e4e4e7)] bg-[var(--menu,#ffffff)] p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-2xl md:absolute md:inset-x-auto md:max-h-64 md:w-full md:min-w-[12rem] md:rounded-xl md:pb-2 md:shadow-xl ${
               openUp ? "md:bottom-full md:top-auto md:mb-1.5" : "md:bottom-auto md:top-full md:mt-1.5"
             } ${align === "right" ? "md:left-auto md:right-0" : "md:left-0"}`}
           >
-            <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-[var(--rule)] md:hidden" />
-            <p className="px-3 pb-2 text-sm font-bold text-[var(--text)] md:hidden">{label}</p>
+            <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-[var(--rule,#e4e4e7)] md:hidden" />
+            <p className="px-3 pb-2 text-sm font-bold text-[var(--text,#0a0a0a)] md:hidden">{label}</p>
             {options.map((o) => {
               const active = o.value === value;
               return (
@@ -128,20 +128,20 @@ export function Select({
                     onChange(o.value);
                     setOpen(false);
                   }}
-                  className={`flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-semibold transition-colors md:min-h-[38px] ${
+                  className={`flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-semibold transition-colors cursor-pointer md:min-h-[38px] ${
                     active
-                      ? "bg-[var(--board)] text-[var(--text)]"
-                      : "text-[var(--text)] hover:bg-[var(--board)]"
+                      ? "bg-[var(--board,#f4f4f5)] text-[var(--text,#0a0a0a)]"
+                      : "text-[var(--text,#0a0a0a)] hover:bg-[var(--board,#f4f4f5)]"
                   }`}
                 >
                   {o.dot && <span className={`h-2 w-2 shrink-0 rounded-full ${o.dot}`} />}
                   <span className="min-w-0 flex-1 truncate">{o.label}</span>
                   {o.hint && (
-                    <span className="shrink-0 text-xs font-medium text-[var(--mute)]">
+                    <span className="shrink-0 text-xs font-medium text-[var(--mute,#6b6b70)]">
                       {o.hint}
                     </span>
                   )}
-                  {active && <Check aria-hidden className="h-4 w-4 shrink-0 text-[var(--coral)]" />}
+                  {active && <Check aria-hidden className="h-4 w-4 shrink-0 text-[var(--coral,#ff5a47)]" />}
                 </button>
               );
             })}

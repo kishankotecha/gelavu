@@ -7,7 +7,7 @@ let lastKey = "";
 
 function getRealtimeBaseUrl(): string {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4001/api";
-  return apiUrl.replace(/\/api\/?$/, "");
+  return apiUrl.replace(/\/api(\/v\d+)?\/?$/, "");
 }
 
 export function getRealtimeSocket(role?: string): Socket {

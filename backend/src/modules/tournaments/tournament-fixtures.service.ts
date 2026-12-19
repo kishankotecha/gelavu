@@ -568,15 +568,25 @@ export class TournamentFixturesService {
     const changed = advanced.find((m) => m.id === matchId);
     if (changed) {
       const scoreText = changed.score || `${changed.t1Score ?? 0}-${changed.t2Score ?? 0}`;
+      const isUpset =
+        changed.status === 'COMPLETED' &&
+        changed.seed1 &&
+        changed.seed2 &&
+        ((changed.winner === changed.team1 && changed.seed1 - changed.seed2 >= 3) ||
+          (changed.winner === changed.team2 && changed.seed2 - changed.seed1 >= 3));
+
       const payload = {
         type: (changed.status === 'LIVE' ? 'MATCH_LIVE' : 'SCORE_UPDATED') as
           | 'MATCH_LIVE'
           | 'SCORE_UPDATED',
-        title:
-          changed.status === 'COMPLETED'
+        title: isUpset
+          ? `UPSET ALERT 🔥 · ${changed.winner}`
+          : changed.status === 'COMPLETED'
             ? `Match completed · ${changed.court || 'Court'}`
             : `Live score · ${changed.team1} vs ${changed.team2}`,
-        message: `${changed.team1} vs ${changed.team2} (${scoreText})`,
+        message: isUpset
+          ? `${changed.winner} knocked out higher seed in ${changed.round} (${scoreText})!`
+          : `${changed.team1} vs ${changed.team2} (${scoreText})`,
         href: `/tournaments/${tournament.slug}/bracket`,
         tournamentId: tournament.id,
       };
@@ -585,6 +595,9 @@ export class TournamentFixturesService {
         ...payload,
         href: `/host/tournaments/${tournament.id}/fixtures`,
       });
+      if (isUpset) {
+        this.notifications.notifyRole('ADMIN', payload);
+      }
     }
 
     return { matches: advanced };

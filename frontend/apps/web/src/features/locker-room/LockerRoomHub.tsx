@@ -1,289 +1,547 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowRight,
-  Ban,
+  BadgeCheck,
   Crown,
+  Flame,
   Handshake,
   Lock,
-  MapPinned,
-  MessageCircleOff,
+  MapPin,
+  MessageSquare,
   ShieldCheck,
   Sparkles,
-  Users,
+  ThumbsUp,
+  Trophy,
 } from "lucide-react";
 import {
-  LOCKER_PILLARS,
-  LOCKER_RULE,
-  SAFETY_ROWS,
+  DEMO_RESPECT_PROFILES,
+  RESPECT_TAGS,
   TURF_NEIGHBOURHOODS,
 } from "@/data/locker-room";
+import { getHomeTurf, getRespectVotes, setHomeTurf } from "@/lib/lockerRoomStore";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/components/ui/toast";
+import { CourtLines } from "@/features/host/courts/MiniCourt";
+import { FlexCardStudio } from "./FlexCardStudio";
 import { TurfWarsMap } from "./TurfWarsMap";
-import { cn } from "@/lib/utils";
+import { RespectTapSheet } from "./RespectTapSheet";
+import { LoungePanel } from "./LoungePanel";
 
-const STATUS_STYLES = {
-  live: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-  next: "bg-coral/15 text-coral border-coral/30",
-  later: "bg-white/5 text-white/50 border-white/10",
-};
+type HubTab = "pulse" | "turf" | "respect" | "lounge";
+
+interface PulsePost {
+  id: string;
+  author: string;
+  turf: string;
+  badge: string;
+  headline: string;
+  detail: string;
+  timeAgo: string;
+  props: number;
+  tag: string;
+}
+
+const INITIAL_PULSE: PulsePost[] = [
+  {
+    id: "p1",
+    author: "Rohan Mehta",
+    turf: "Indiranagar",
+    badge: "Verified Fair · 1540 ELO",
+    headline: "Won Bengaluru Open Men's Doubles Final (21-18, 21-16)",
+    detail: "+120 Turf Points added to Indiranagar! Earned 'Calm under pressure' from opponents.",
+    timeAgo: "18m ago",
+    props: 24,
+    tag: "Turf Points +120",
+  },
+  {
+    id: "p2",
+    author: "Ananya Nair",
+    turf: "Koramangala",
+    badge: "Respect Leader · 1480 ELO",
+    headline: "Unlocked the 'Fair Line Calls' Gold Badge",
+    detail: "Rated by 6 different opponents across 3 verified weekend tournaments.",
+    timeAgo: "1h ago",
+    props: 19,
+    tag: "Badge Unlocked",
+  },
+  {
+    id: "p3",
+    author: "Vikram & Karthik",
+    turf: "HSR Layout",
+    badge: "Doubles Duo · Split UPI",
+    headline: "Matched on Gelavu Partner Finder and reached Semi-Finals",
+    detail: "Complementary Smasher + Net Control pairing worked like clockwork.",
+    timeAgo: "3h ago",
+    props: 31,
+    tag: "Partner Finder Win",
+  },
+];
 
 export function LockerRoomHub() {
-  const crown = TURF_NEIGHBOURHOODS.find((n) => n.crown);
+  const { user } = useAuth();
+  const { showToast } = useToast();
+  const [tab, setTab] = useState<HubTab>("pulse");
+  const [homeTurf, setHome] = useState("Indiranagar");
+  const [selectedTurfId, setSelectedTurfId] = useState(
+    TURF_NEIGHBOURHOODS.find((n) => n.crown)?.id ?? TURF_NEIGHBOURHOODS[0].id
+  );
+  const [respectSheetOpen, setRespectSheetOpen] = useState(false);
+  const [respectGivenCount, setRespectGivenCount] = useState(0);
+  const [posts, setPosts] = useState<PulsePost[]>(INITIAL_PULSE);
+  const [proppedIds, setProppedIds] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    setHome(getHomeTurf());
+    setRespectGivenCount(Object.keys(getRespectVotes()).length);
+  }, []);
+
+  const crown = TURF_NEIGHBOURHOODS.find((n) => n.crown) ?? TURF_NEIGHBOURHOODS[0];
+  const selectedTurf =
+    TURF_NEIGHBOURHOODS.find((n) => n.id === selectedTurfId) ?? crown;
+
+  const handleToggleProps = (id: string) => {
+    setProppedIds((prev) => {
+      const next = new Set(prev);
+      const already = next.has(id);
+      if (already) next.delete(id);
+      else next.add(id);
+
+      setPosts((list) =>
+        list.map((p) =>
+          p.id === id ? { ...p, props: p.props + (already ? -1 : 1) } : p
+        )
+      );
+      return next;
+    });
+  };
+
+  const handlePickTurf = (name: string) => {
+    setHomeTurf(name);
+    setHome(name);
+    showToast(`Home Turf set to ${name}! Every verified win now paints ${name}.`, "success");
+  };
 
   return (
-    <div className="space-y-10 sm:space-y-14">
-      {/* Hero */}
-      <section className="relative overflow-hidden rounded-[32px] border border-white/10 bg-[#0E1520] p-6 sm:p-10 lg:p-12">
-        <div className="pointer-events-none absolute -left-24 top-0 h-72 w-72 rounded-full bg-coral/20 blur-[100px]" />
-        <div className="pointer-events-none absolute -right-16 bottom-0 h-64 w-64 rounded-full bg-blue-500/10 blur-[90px]" />
+    <div className="space-y-6">
+      {/* Crisp Obsidian Player Command Header */}
+      <section className="relative overflow-hidden rounded-[28px] bg-[#0A0A0A] p-6 sm:p-8 text-white shadow-xl">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-16 -top-16 h-60 w-60 rounded-full bg-[#FF5A47]/20 blur-3xl"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -bottom-16 left-1/3 h-48 w-48 rounded-full bg-[#3BF0B0]/15 blur-3xl"
+        />
+        <svg
+          aria-hidden
+          viewBox="-7 -7 148 75"
+          className="pointer-events-none absolute -right-10 top-1/2 hidden h-[175%] w-auto -translate-y-1/2 opacity-[0.07] md:block"
+        >
+          <CourtLines width={0.7} />
+          <line x1="67" y1="-3" x2="67" y2="64" stroke="#fff" strokeWidth="1.4" />
+        </svg>
 
-        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-          <div className="lg:col-span-7 space-y-5">
-            <span className="inline-flex items-center gap-2 rounded-full border border-coral/35 bg-coral/10 px-3.5 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-coral">
-              <Lock className="w-3.5 h-3.5" />
-              The Locker Room
+        <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-2 max-w-2xl">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#3BF0B0]/35 bg-[#3BF0B0]/10 px-3 py-1 text-xs font-extrabold uppercase tracking-[0.14em] text-[#3BF0B0]">
+              <span className="h-2 w-2 rounded-full bg-[#3BF0B0] animate-pulse" />
+              <span>Locker Room · Verified Community</span>
             </span>
-            <h1 className="font-rogenz text-4xl sm:text-5xl lg:text-6xl font-bold tracking-wide text-white leading-[1.05]">
-              A community you{" "}
-              <span className="text-coral">earn</span>, not join.
+            <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
+              Play. Earn Respect. Claim Your Turf.
             </h1>
-            <p className="text-base sm:text-lg text-cream/70 max-w-xl leading-relaxed">
-              People connect through what they do on court — results, reputation,
-              and rivalry. Strangers never get a chat box.
+            <p className="text-sm text-white/80 leading-relaxed">
+              Your matchday hub — share viral Flex Cards, defend your neighbourhood in Turf Wars,
+              send post-match Respect, and coordinate in verified-only Lounges.
             </p>
-            <div className="flex flex-wrap gap-3 pt-1">
-              <Link href="/locker-room/respect" className="btn-cta px-6 py-3 text-sm font-black">
-                Start with Respect
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link
-                href="/locker-room/turf"
-                className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 hover:bg-white/10 px-6 py-3 text-sm font-bold text-white transition-colors"
-              >
-                See Turf Wars
-              </Link>
-            </div>
           </div>
 
-          <div className="lg:col-span-5 rounded-3xl border border-coral/30 bg-coral/10 p-5 sm:p-6">
-            <div className="flex items-center gap-2 text-coral mb-2">
-              <MessageCircleOff className="w-5 h-5" />
-              <span className="text-[11px] font-black uppercase tracking-wider">
-                The rule that solves it
-              </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="rounded-2xl border border-white/15 bg-white/[0.06] px-4 py-3">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-white/65">
+                Your Home Turf
+              </p>
+              <p className="text-lg font-black text-white flex items-center gap-1.5 mt-0.5">
+                <MapPin className="h-4 w-4 text-[#FF5A47]" />
+                {homeTurf}
+              </p>
             </div>
-            <p className="text-sm sm:text-[15px] text-cream leading-relaxed font-medium">
-              {LOCKER_RULE}
-            </p>
+            <div className="rounded-2xl border border-white/15 bg-white/[0.06] px-4 py-3">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#3BF0B0]">
+                City Leader
+              </p>
+              <p className="text-lg font-black text-white flex items-center gap-1.5 mt-0.5">
+                <Crown className="h-4 w-4 text-amber-400" />
+                {crown.name}
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Flow strip */}
-      <section className="rounded-[28px] border border-white/10 bg-white/[0.03] p-5 sm:p-6">
-        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/40 mb-4">
-          Crystal-clear player flow
-        </p>
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-          {[
-            {
-              step: "01",
-              title: "Play a verified match",
-              body: "Host or umpire confirms the result. Walkovers earn nothing.",
-            },
-            {
-              step: "02",
-              title: "Tap Respect",
-              body: "Up to 2 tags for people you actually played. No free text.",
-            },
-            {
-              step: "03",
-              title: "Paint your turf",
-              body: "Wins add points to your home neighbourhood on the city map.",
-            },
-            {
-              step: "04",
-              title: "Lounge, then leave",
-              body: "Phrase chat with confirmed players only. Closes 48h later.",
-            },
-          ].map((s) => (
-            <div
-              key={s.step}
-              className="rounded-2xl border border-white/10 bg-navy/40 p-4"
+      {/* Clean 4-Tab Bar (WhatsApp / Facebook style) */}
+      <div className="sticky top-2 z-30 flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-[#E4E4E7] bg-white/95 p-1.5 shadow-xs backdrop-blur-md">
+        {(
+          [
+            { id: "pulse", label: "Matchday Pulse", icon: Flame },
+            { id: "turf", label: "Turf Wars", icon: Crown },
+            { id: "respect", label: "Respect", icon: Handshake },
+            { id: "lounge", label: "The Lounge", icon: MessageSquare },
+          ] as const
+        ).map((item) => {
+          const Icon = item.icon;
+          const active = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.id)}
+              className={`flex-1 min-w-[130px] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-extrabold transition-all cursor-pointer whitespace-nowrap ${
+                active
+                  ? "bg-[#0A0A0A] text-white shadow-sm"
+                  : "text-[#3F3F46] hover:bg-[#F6F6F4] hover:text-[#0A0A0A]"
+              }`}
             >
-              <span className="font-mono text-xs font-bold text-coral">{s.step}</span>
-              <h3 className="text-sm font-black text-white mt-1">{s.title}</h3>
-              <p className="text-[12px] text-cream/55 mt-1 leading-relaxed">{s.body}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+              <Icon className={`h-4 w-4 ${active ? "text-[#FF5A47]" : ""}`} />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+      </div>
 
-      {/* Five pillars */}
-      <section className="space-y-4" id="pillars">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-coral">
-              Five features
-            </p>
-            <h2 className="font-rogenz text-3xl sm:text-4xl font-bold tracking-wide text-white mt-1">
-              What the Locker Room is made of
-            </h2>
-          </div>
-          <p className="text-xs text-cream/50 max-w-sm">
-            Build Respect first while the city grows. Turf Wars needs ~200 active
-            players per city to feel competitive.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {LOCKER_PILLARS.map((p) => {
-            const Icon =
-              p.id === "respect"
-                ? Handshake
-                : p.id === "turf"
-                  ? MapPinned
-                  : p.id === "lounge"
-                    ? Lock
-                    : p.id === "crews"
-                      ? Users
-                      : Sparkles;
-            const locked = p.status === "later";
-            return (
-              <Link
-                key={p.id}
-                href={p.href}
-                id={p.id}
-                className={cn(
-                  "group rounded-[24px] border p-5 sm:p-6 transition-all",
-                  locked
-                    ? "border-white/10 bg-white/[0.03] opacity-90"
-                    : "border-white/10 bg-[#121A24] hover:border-coral/40 hover:bg-[#161F2B]"
-                )}
+      {/* TAB 1: MATCHDAY PULSE + VIRAL FLEX CARD */}
+      {tab === "pulse" && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left: Feed */}
+          <div className="lg:col-span-7 space-y-4">
+            {/* Quick Action Strip */}
+            <div className="rounded-2xl border border-[#E4E4E7] bg-white p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+              <div className="flex items-center gap-3">
+                <div className="grid h-10 w-10 place-items-center rounded-xl bg-[#FFF7F5] text-[#FF5A47]">
+                  <Handshake className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-sm font-black text-[#0A0A0A]">
+                    Finished a match recently?
+                  </p>
+                  <p className="text-xs text-[#3F3F46]">
+                    Tap Respect for opponents you played — takes 5 seconds.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRespectSheetOpen(true)}
+                className="rounded-xl bg-[#FF5A47] hover:bg-[#e94b39] px-4 py-2 text-xs font-black text-white transition-colors cursor-pointer"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-coral">
-                      <Icon className="w-5 h-5" />
-                    </span>
-                    <div>
-                      <span
-                        className={cn(
-                          "inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
-                          STATUS_STYLES[p.status]
-                        )}
-                      >
-                        {p.status === "live"
-                          ? "Live now"
-                          : p.status === "next"
-                            ? "Next"
-                            : "Later"}
-                      </span>
-                      <h3 className="font-rogenz text-2xl font-bold tracking-wide text-white mt-1">
-                        {p.title}
-                      </h3>
+                Give Respect
+              </button>
+            </div>
+
+            {/* Feed Cards */}
+            {posts.map((post) => {
+              const propped = proppedIds.has(post.id);
+              return (
+                <article
+                  key={post.id}
+                  className="rounded-[24px] border border-[#E4E4E7] bg-white p-5 space-y-3.5 shadow-xs"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#0A0A0A] text-xs font-black text-white">
+                        {post.author
+                          .split(" ")
+                          .slice(0, 2)
+                          .map((w) => w[0])
+                          .join("")}
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="text-sm font-black text-[#0A0A0A]">
+                            {post.author}
+                          </h3>
+                          <span className="rounded-full bg-[#E9FFF7] border border-[#3BF0B0]/50 px-2 py-0.5 text-[10px] font-extrabold text-[#087A58]">
+                            {post.turf}
+                          </span>
+                        </div>
+                        <p className="text-xs font-medium text-[#3F3F46]">
+                          {post.badge} · {post.timeAgo}
+                        </p>
+                      </div>
                     </div>
+
+                    <span className="rounded-full bg-[#F6F6F4] border border-[#E4E4E7] px-2.5 py-1 text-[11px] font-extrabold text-[#0A0A0A]">
+                      {post.tag}
+                    </span>
                   </div>
-                  {!locked && (
-                    <ArrowRight className="w-5 h-5 text-white/30 group-hover:text-coral group-hover:translate-x-0.5 transition-all" />
+
+                  <div>
+                    <h4 className="text-base font-black text-[#0A0A0A]">
+                      {post.headline}
+                    </h4>
+                    <p className="mt-1 text-sm text-[#3F3F46] leading-relaxed">
+                      {post.detail}
+                    </p>
+                  </div>
+
+                  <div className="pt-2 border-t border-[#E4E4E7] flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleProps(post.id)}
+                      className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition-colors cursor-pointer ${
+                        propped
+                          ? "bg-[#0A0A0A] text-white"
+                          : "bg-[#F6F6F4] text-[#0A0A0A] hover:bg-[#E4E4E7]"
+                      }`}
+                    >
+                      <ThumbsUp className="h-3.5 w-3.5" />
+                      <span>Props · {post.props}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setTab("turf")}
+                      className="text-xs font-extrabold text-[#FF5A47] hover:underline cursor-pointer"
+                    >
+                      View {post.turf} Turf →
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          {/* Right: Viral Flex Card + Safety Promise */}
+          <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-20">
+            <FlexCardStudio
+              homeTurf={homeTurf}
+              respectCount={12 + respectGivenCount}
+            />
+
+            <div className="rounded-[24px] border border-[#E4E4E7] bg-white p-5 space-y-3 shadow-xs">
+              <div className="flex items-center gap-2 text-[#087A58]">
+                <ShieldCheck className="h-5 w-5" />
+                <h3 className="text-sm font-black text-[#0A0A0A]">
+                  Zero-Spam Community Rules
+                </h3>
+              </div>
+              <ul className="space-y-2 text-xs font-medium text-[#3F3F46]">
+                <li className="flex items-center gap-2">
+                  <Lock className="h-3.5 w-3.5 text-[#FF5A47] shrink-0" />
+                  No cold DMs — chat only inside verified tournament Lounges.
+                </li>
+                <li className="flex items-center gap-2">
+                  <BadgeCheck className="h-3.5 w-3.5 text-[#087A58] shrink-0" />
+                  Only real opponents you played can rate your Respect.
+                </li>
+                <li className="flex items-center gap-2">
+                  <Trophy className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                  Walkovers earn zero Turf points — earn everything on court.
+                </li>
+              </ul>
+              <div className="pt-1 flex gap-2">
+                <Link
+                  href="/tournaments"
+                  className="flex-1 text-center rounded-xl bg-[#0A0A0A] hover:bg-zinc-800 py-2.5 text-xs font-extrabold text-white transition-colors"
+                >
+                  Find Next Tournament
+                </Link>
+                <Link
+                  href="/partner-finder"
+                  className="flex-1 text-center rounded-xl border border-[#E4E4E7] bg-[#F6F6F4] hover:bg-[#E4E4E7] py-2.5 text-xs font-extrabold text-[#0A0A0A] transition-colors"
+                >
+                  Partner Finder
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: TURF WARS */}
+      {tab === "turf" && (
+        <div className="space-y-5">
+          <TurfWarsMap
+            neighbourhoods={TURF_NEIGHBOURHOODS}
+            selectedId={selectedTurfId}
+            onSelect={setSelectedTurfId}
+            homeTurf={homeTurf}
+          />
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div className="lg:col-span-7 rounded-[24px] border border-[#E4E4E7] bg-white p-5 sm:p-6 space-y-4 shadow-xs">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-black uppercase tracking-wider text-[#FF5A47]">
+                    Selected Neighbourhood
+                  </p>
+                  <h2 className="text-2xl font-black text-[#0A0A0A]">
+                    {selectedTurf.name}
+                  </h2>
+                </div>
+                {selectedTurf.crown && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FF5A47] px-3 py-1 text-xs font-black text-white">
+                    <Crown className="h-3.5 w-3.5" />
+                    Turf of the Month
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                {[
+                  { label: "Turf Points", value: selectedTurf.points.toLocaleString("en-IN") },
+                  { label: "Active Players", value: String(selectedTurf.players) },
+                  { label: "Verified Wins", value: String(selectedTurf.verifiedWins) },
+                ].map((stat) => (
+                  <div
+                    key={stat.label}
+                    className="rounded-2xl border border-[#E4E4E7] bg-[#F6F6F4] p-3.5"
+                  >
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#3F3F46]">
+                      {stat.label}
+                    </p>
+                    <p className="text-2xl font-black text-[#0A0A0A] tabular-nums mt-1">
+                      {stat.value}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 rounded-[24px] border border-[#E4E4E7] bg-white p-5 sm:p-6 space-y-3 shadow-xs">
+              <h3 className="text-base font-black text-[#0A0A0A]">
+                Choose Your Home Turf
+              </h3>
+              <p className="text-xs text-[#3F3F46] leading-relaxed">
+                Every verified match win adds points to your neighbourhood. One turf switch allowed per season.
+              </p>
+              <div className="flex flex-wrap gap-2 pt-1">
+                {TURF_NEIGHBOURHOODS.map((n) => (
+                  <button
+                    key={n.id}
+                    type="button"
+                    onClick={() => handlePickTurf(n.name)}
+                    className={`rounded-full px-3.5 py-2 text-xs font-extrabold border transition-colors cursor-pointer ${
+                      homeTurf === n.name
+                        ? "bg-[#0A0A0A] border-[#0A0A0A] text-white"
+                        : "bg-[#F6F6F4] border-[#E4E4E7] text-[#0A0A0A] hover:border-[#0A0A0A]"
+                    }`}
+                  >
+                    {n.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: RESPECT */}
+      {tab === "respect" && (
+        <div className="space-y-5">
+          <div className="rounded-[24px] border border-[#E4E4E7] bg-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+            <div className="space-y-1">
+              <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[#087A58]">
+                <Sparkles className="h-3.5 w-3.5" />
+                Fair-Play Reputation
+              </span>
+              <h2 className="text-xl font-black text-[#0A0A0A]">
+                Elo shows skill. Respect shows who everyone wants to play.
+              </h2>
+              <p className="text-xs text-[#3F3F46]">
+                Badges unlock publicly after 5 ratings from at least 3 different opponents.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setRespectSheetOpen(true)}
+              className="shrink-0 rounded-xl bg-[#FF5A47] hover:bg-[#e94b39] px-5 py-3 text-xs font-black text-white transition-colors cursor-pointer"
+            >
+              Tap Post-Match Respect
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            {RESPECT_TAGS.map((tag) => (
+              <div
+                key={tag.id}
+                className="rounded-2xl border border-[#E4E4E7] bg-white p-4 shadow-xs"
+              >
+                <p className="text-sm font-black text-[#0A0A0A]">{tag.label}</p>
+                <p className="text-xs text-[#3F3F46] mt-1 leading-relaxed">{tag.blurb}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {DEMO_RESPECT_PROFILES.map((p) => (
+              <div
+                key={p.playerId}
+                className="rounded-[24px] border border-[#E4E4E7] bg-white p-5 space-y-3 shadow-xs"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 className="text-base font-black text-[#0A0A0A]">{p.playerName}</h3>
+                    <p className="text-xs font-medium text-[#3F3F46]">
+                      {p.neighbourhood} · {p.elo} ELO
+                    </p>
+                  </div>
+                  {p.badgeUnlocked ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#E9FFF7] border border-[#3BF0B0]/50 px-2.5 py-1 text-[11px] font-extrabold text-[#087A58]">
+                      <BadgeCheck className="h-3.5 w-3.5" />
+                      Verified Fair
+                    </span>
+                  ) : (
+                    <span className="rounded-full bg-[#F6F6F4] border border-[#E4E4E7] px-2.5 py-1 text-[11px] font-bold text-[#3F3F46]">
+                      {p.ratingCount}/5 toward badge
+                    </span>
                   )}
                 </div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-white/35 mt-4">
-                  {p.eyebrow}
+                <div className="flex flex-wrap gap-1.5">
+                  {p.topTags.map((t) => {
+                    const meta = RESPECT_TAGS.find((x) => x.id === t.id);
+                    return (
+                      <span
+                        key={t.id}
+                        className="rounded-full border border-[#E4E4E7] bg-[#F6F6F4] px-2.5 py-1 text-[11px] font-bold text-[#0A0A0A]"
+                      >
+                        {meta?.label} · {t.count}
+                      </span>
+                    );
+                  })}
+                </div>
+                <p className="text-xs text-[#3F3F46]">
+                  {p.ratingCount} ratings from {p.uniqueOpponents} opponents
                 </p>
-                <p className="text-sm text-cream/75 mt-1 leading-relaxed">{p.summary}</p>
-                <p className="text-xs text-cream/45 mt-3 leading-relaxed">{p.why}</p>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Map preview */}
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-coral">
-              Centrepiece
-            </p>
-            <h2 className="font-rogenz text-3xl font-bold tracking-wide text-white mt-1">
-              Turf of the month
-            </h2>
-            <p className="text-sm text-cream/55 mt-1">
-              {crown
-                ? `${crown.name} currently holds Bengaluru with ${crown.points.toLocaleString("en-IN")} verified turf points.`
-                : "Verified wins paint the neighbourhood map."}
-            </p>
+              </div>
+            ))}
           </div>
-          <Link
-            href="/locker-room/turf"
-            className="inline-flex items-center gap-2 text-sm font-bold text-coral hover:underline"
-          >
-            Open full Turf Wars
-            <Crown className="w-4 h-4" />
-          </Link>
         </div>
-        <TurfWarsMap neighbourhoods={TURF_NEIGHBOURHOODS} homeTurf="Indiranagar" />
-      </section>
+      )}
 
-      {/* Why not like other apps */}
-      <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {[
-          {
-            title: "Who you play for",
-            body: "Your crew — invite-only, derby weekends, combined standing.",
-            icon: Users,
-          },
-          {
-            title: "Where you play for",
-            body: "Your turf — neighbourhood pride painted by verified results.",
-            icon: MapPinned,
-          },
-          {
-            title: "What people think on court",
-            body: "Your Respect — fair lines, energy, partnership. Not a chat opinion.",
-            icon: ShieldCheck,
-          },
-        ].map((card) => (
-          <div
-            key={card.title}
-            className="rounded-[24px] border border-white/10 bg-[#121A24] p-5"
-          >
-            <card.icon className="w-5 h-5 text-coral mb-3" />
-            <h3 className="font-rogenz text-xl font-bold tracking-wide text-white">
-              {card.title}
-            </h3>
-            <p className="text-sm text-cream/55 mt-2 leading-relaxed">{card.body}</p>
-          </div>
-        ))}
-      </section>
+      {/* TAB 4: THE LOUNGE */}
+      {tab === "lounge" && (
+        <div className="space-y-4">
+          <LoungePanel />
+        </div>
+      )}
 
-      {/* Safety */}
-      <section className="rounded-[28px] border border-white/10 bg-[#0E1520] p-5 sm:p-8 space-y-4">
-        <div className="flex items-center gap-2">
-          <Ban className="w-5 h-5 text-coral" />
-          <h2 className="font-rogenz text-2xl sm:text-3xl font-bold tracking-wide text-white">
-            Safety built in from day one
-          </h2>
-        </div>
-        <div className="overflow-hidden rounded-2xl border border-white/10">
-          <div className="grid grid-cols-12 gap-0 bg-white/5 px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-white/45">
-            <div className="col-span-5">Risk</div>
-            <div className="col-span-7">Control</div>
-          </div>
-          {SAFETY_ROWS.map((row) => (
-            <div
-              key={row.risk}
-              className="grid grid-cols-12 gap-2 px-4 py-3 border-t border-white/10 text-sm"
-            >
-              <div className="col-span-5 font-semibold text-cream/80">{row.risk}</div>
-              <div className="col-span-7 text-cream/55">{row.control}</div>
-            </div>
-          ))}
-        </div>
-      </section>
+      <RespectTapSheet
+        isOpen={respectSheetOpen}
+        onClose={() => {
+          setRespectSheetOpen(false);
+          setRespectGivenCount(Object.keys(getRespectVotes()).length);
+        }}
+        matchId="recent-verified-match"
+        matchTitle={`Recent Verified Match · ${user?.name || "You"}`}
+        players={[
+          { id: "opp-1", name: "Rohan Mehta" },
+          { id: "opp-2", name: "Ananya Nair" },
+        ]}
+      />
     </div>
   );
 }

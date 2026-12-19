@@ -148,6 +148,17 @@ export const profileApi = {
       registrations: Array<Record<string, unknown>>;
       matches: Array<Record<string, unknown>>;
     }>("/users/me/matches"),
+
+  activateHostPayment: (payload: {
+    organizationName: string;
+    contactPhone: string;
+    paymentMethod?: string;
+    razorpayPaymentId?: string;
+  }) =>
+    authRequest<Record<string, unknown>>("/users/me/host-profile/activate-payment", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 };
 
 export const partnerFinderApi = {
@@ -203,6 +214,38 @@ export const backendApi = {
   listHostTournaments: () =>
     apiRequest<Array<Record<string, unknown>>>("/tournaments?scope=host"),
 
+  getHostPayouts: () =>
+    apiRequest<{
+      summary: {
+        grossCollected: number;
+        platformFees: number;
+        netPayable: number;
+        settledAmount: number;
+        escrowRemaining: number;
+      };
+      byTournament: Array<{
+        tournamentId: string;
+        tournamentTitle: string;
+        status: string;
+        grossCollected: number;
+        platformFees: number;
+        netPayable: number;
+        settledAmount: number;
+        escrowRemaining: number;
+      }>;
+      payouts: Array<{
+        id: string;
+        tournamentTitle: string;
+        grossAmount: number;
+        platformFeeTotal: number;
+        netAmount: number;
+        referenceId: string | null;
+        status: string;
+        processedAt: string | null;
+        createdAt: string;
+      }>;
+    }>("/tournaments/host/payouts"),
+
   listAdminTournaments: () =>
     apiRequest<Array<Record<string, unknown>>>("/tournaments?scope=admin"),
 
@@ -251,6 +294,42 @@ export const backendApi = {
   listTournamentEntries: (idOrSlug: string) =>
     apiRequest<Array<Record<string, unknown>>>(
       `/tournaments/${encodeURIComponent(idOrSlug)}/entries`
+    ),
+
+  getTournamentSlots: (idOrSlug: string) =>
+    apiRequest<{
+      categories: Array<{
+        categoryId: string;
+        categoryName: string;
+        categoryType: string;
+        slotUnit: "TEAM" | "PLAYER";
+        maxSlots: number;
+        filledSlots: number;
+        remainingSlots: number;
+        waitlistCount: number;
+        playersCount: number;
+      }>;
+      slotRequests: Array<{
+        id: string;
+        categoryId: string;
+        categoryName: string;
+        slotUnit: "TEAM" | "PLAYER";
+        currentMaxSlots: number;
+        requestedMaxSlots: number;
+        reason: string;
+        status: "PENDING" | "APPROVED" | "REJECTED";
+        requestedAt: string;
+        bossNote?: string;
+      }>;
+    }>(`/tournaments/${encodeURIComponent(idOrSlug)}/entries/slots`),
+
+  requestSlotExpansion: (
+    idOrSlug: string,
+    payload: { categoryId: string; requestedMaxSlots: number; reason: string }
+  ) =>
+    authRequest<{ requested: boolean; request: Record<string, unknown> }>(
+      `/tournaments/${encodeURIComponent(idOrSlug)}/entries/slot-request`,
+      { method: "POST", body: JSON.stringify(payload) }
     ),
 
   addTournamentEntry: (idOrSlug: string, payload: Record<string, unknown>) =>
@@ -488,4 +567,559 @@ export const backendApi = {
     apiRequest<CourtReadyAlert[]>(
       `/matches/alerts${tournamentId ? `?tournamentId=${encodeURIComponent(tournamentId)}` : ""}`
     ),
+};
+
+export interface BossOverviewData {
+  tournaments: {
+    total: number;
+    pendingApproval: number;
+    liveOrOpen: number;
+    completed: number;
+    recentPending: Array<{
+      id: string;
+      title: string;
+      venue_name: string | null;
+      city: string | null;
+      hostName: string;
+      prize_pool: number;
+      starts_at: string | null;
+      status: string;
+    }>;
+  };
+  players: {
+    total: number;
+    verified: number;
+    active: number;
+    suspended: number;
+    totalRegistrations: number;
+  };
+  hosts: {
+    total: number;
+    kycPending: number;
+    kycVerified: number;
+    kycRejected: number;
+  };
+  finance: {
+    grossCollected: number;
+    platformFees: number;
+    hostShareHeld: number;
+    payoutsProcessed: number;
+    payoutsPending: number;
+  };
+  operations: {
+    activeCourts: number;
+    liveMatches: number;
+    flaggedIssues: number;
+  };
+}
+
+export interface BossPlayerItem {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  city: string | null;
+  roles: string[];
+  isActive: boolean;
+  createdAt: string;
+  registrationsCount: number;
+  playerProfile: {
+    rating: number;
+    playingLevel: string;
+    playStyle: string | null;
+    dominantHand: string;
+    area: string | null;
+    matchesPlayed: number;
+    matchesWon: number;
+    titlesWon: number;
+    reliabilityScore: number;
+    isVerified: boolean;
+  } | null;
+}
+
+export interface BossHostItem {
+  userId: string;
+  organizationName: string;
+  contactName: string;
+  email: string;
+  contactPhone: string;
+  city: string | null;
+  panNumber: string | null;
+  gstin: string | null;
+  bankIfsc: string | null;
+  bankBeneficiaryName: string | null;
+  razorpayAccountId: string | null;
+  kycStatus: "PENDING" | "VERIFIED" | "REJECTED";
+  isActive: boolean;
+  tournamentsCount: number;
+  liveTournamentsCount: number;
+  createdAt: string;
+}
+
+export interface BossSettlementItem {
+  tournamentId: string;
+  tournamentTitle: string;
+  tournamentStatus: string;
+  hostId: string;
+  hostName: string;
+  hostKycStatus: "PENDING" | "VERIFIED" | "REJECTED";
+  paymentsCount: number;
+  grossCollected: number;
+  platformFeeTotal: number;
+  netPayableToHost: number;
+  alreadySettled: number;
+  remainingToSettle: number;
+  stage: "COLLECTING" | "READY_TO_SETTLE" | "KYC_BLOCKED" | "SETTLED";
+}
+
+export interface BossPaymentsData {
+  summary: {
+    grossCollected: number;
+    platformFees: number;
+    netPayableToHosts?: number;
+    escrowHeld: number;
+    payoutsReleased: number;
+  };
+  settlements?: BossSettlementItem[];
+  payments: Array<{
+    id: string;
+    orderId: string;
+    paymentId: string | null;
+    gateway: string;
+    share: string;
+    amount: number;
+    platformFee: number;
+    hostShare: number;
+    status: string;
+    payerName: string;
+    payerEmail: string;
+    tournamentTitle: string;
+    createdAt: string;
+  }>;
+  payouts: Array<{
+    id: string;
+    hostName: string;
+    tournamentTitle: string;
+    grossAmount: number;
+    platformFeeTotal: number;
+    refundsTotal: number;
+    netAmount: number;
+    referenceId: string | null;
+    status: string;
+    processedAt: string | null;
+    createdAt: string;
+  }>;
+}
+
+export interface BossDisputeItem {
+  fixtureId: string;
+  tournamentId: string;
+  tournamentTitle: string;
+  category: string;
+  matchId: string;
+  matchNumber: number;
+  round: string;
+  team1: string;
+  team2: string;
+  score: string;
+  status: string;
+  issueReason: string;
+  umpireName: string | null;
+  court: string;
+}
+
+export const bossApi = {
+  getOverview: () => apiRequest<BossOverviewData>("/boss/overview"),
+
+  listPlayers: (q = "", status: "ALL" | "ACTIVE" | "SUSPENDED" = "ALL") =>
+    apiRequest<BossPlayerItem[]>(
+      `/boss/players?q=${encodeURIComponent(q)}&status=${encodeURIComponent(status)}`
+    ),
+
+  updatePlayer: (
+    userId: string,
+    payload: { isActive?: boolean; isVerified?: boolean; rating?: number; playingLevel?: string }
+  ) =>
+    apiRequest<{ updated: boolean; id: string; isActive: boolean; isVerified: boolean; rating: number }>(
+      `/boss/players/${encodeURIComponent(userId)}`,
+      { method: "PATCH", body: JSON.stringify(payload) }
+    ),
+
+  listHosts: () => apiRequest<BossHostItem[]>("/boss/hosts"),
+
+  updateHostKyc: (
+    userId: string,
+    payload: { kycStatus?: "PENDING" | "VERIFIED" | "REJECTED"; isActive?: boolean }
+  ) =>
+    apiRequest<{ updated: boolean; userId: string; kycStatus: string; isActive: boolean }>(
+      `/boss/hosts/${encodeURIComponent(userId)}/kyc`,
+      { method: "PATCH", body: JSON.stringify(payload) }
+    ),
+
+  listPayments: () => apiRequest<BossPaymentsData>("/boss/payments"),
+
+  settleTournamentEscrow: (
+    tournamentId: string,
+    payload: { amount: number; referenceId: string }
+  ) =>
+    authRequest<{ settled: boolean; payoutId: string; amount: number; referenceId: string; remainingAfter: number }>(
+      `/boss/payments/tournaments/${encodeURIComponent(tournamentId)}/settle`,
+      { method: "POST", body: JSON.stringify(payload) }
+    ),
+
+  releasePayout: (payoutId: string, referenceId?: string) =>
+    authRequest<{ released: boolean; id: string; referenceId: string }>(
+      `/boss/payments/payouts/${encodeURIComponent(payoutId)}/release`,
+      { method: "POST", body: JSON.stringify({ referenceId }) }
+    ),
+
+  listDisputes: () => apiRequest<BossDisputeItem[]>("/boss/disputes"),
+
+  resolveDispute: (
+    tournamentId: string,
+    matchId: string,
+    payload: { winner?: string; score?: string }
+  ) =>
+    apiRequest<{ resolved: boolean; matchId: string }>(
+      `/boss/disputes/${encodeURIComponent(tournamentId)}/${encodeURIComponent(matchId)}/resolve`,
+      { method: "POST", body: JSON.stringify(payload) }
+    ),
+
+  listSlotRequests: () =>
+    apiRequest<
+      Array<{
+        id: string;
+        tournamentId: string;
+        tournamentTitle: string;
+        hostName: string;
+        categoryId: string;
+        categoryName: string;
+        slotUnit: "TEAM" | "PLAYER";
+        currentMaxSlots: number;
+        requestedMaxSlots: number;
+        reason: string;
+        status: "PENDING" | "APPROVED" | "REJECTED";
+        requestedAt: string;
+        bossNote?: string;
+      }>
+    >("/boss/slot-requests"),
+
+  decideSlotRequest: (
+    tournamentId: string,
+    requestId: string,
+    payload: { action: "APPROVE" | "REJECT"; note?: string }
+  ) =>
+    authRequest<{ decided: boolean; status: string; requestedMaxSlots: number }>(
+      `/boss/slot-requests/${encodeURIComponent(tournamentId)}/${encodeURIComponent(requestId)}/decide`,
+      { method: "POST", body: JSON.stringify(payload) }
+    ),
+
+  getAnalytics: (days = 14, months = 6) =>
+    authRequest<BossAnalyticsData>(`/boss/analytics?days=${days}&months=${months}`),
+
+  listFeedback: (filters?: {
+    role?: string;
+    sentiment?: string;
+    category?: string;
+    tournamentId?: string;
+  }) => {
+    const params = new URLSearchParams();
+    if (filters?.role && filters.role !== "ALL") params.set("role", filters.role);
+    if (filters?.sentiment && filters.sentiment !== "ALL") params.set("sentiment", filters.sentiment);
+    if (filters?.category && filters.category !== "ALL") params.set("category", filters.category);
+    if (filters?.tournamentId) params.set("tournamentId", filters.tournamentId);
+    const qs = params.toString();
+    return authRequest<BossFeedbackResponse>(`/boss/feedback${qs ? `?${qs}` : ""}`);
+  },
+
+  updateFeedback: (
+    feedbackId: string,
+    payload: { bossStatus?: "OPEN" | "ACKNOWLEDGED" | "RESOLVED"; bossNote?: string }
+  ) =>
+    authRequest<{ updated: boolean; id: string; bossStatus: string; bossNote: string | null }>(
+      `/boss/feedback/${encodeURIComponent(feedbackId)}`,
+      { method: "PATCH", body: JSON.stringify(payload) }
+    ),
+
+  getWallets: () =>
+    authRequest<BossWalletsOverview>("/boss/wallets"),
+
+  adjustWallet: (
+    userId: string,
+    payload: { action: "CREDIT" | "DEBIT"; amount: number; reason: string }
+  ) =>
+    authRequest<{ credited?: boolean; debited?: boolean; balance: number }>(
+      `/boss/wallets/${encodeURIComponent(userId)}/adjust`,
+      { method: "POST", body: JSON.stringify(payload) }
+    ),
+};
+
+export interface WalletTxItem {
+  id: string;
+  type: "REFUND_CREDIT" | "ENTRY_DEBIT" | "BOSS_CREDIT" | "BOSS_DEBIT";
+  amount: number;
+  description: string;
+  referenceId: string | null;
+  createdAt: string;
+}
+
+export interface WalletMeResponse {
+  balance: number;
+  totalCredited: number;
+  totalSpent: number;
+  transactions: WalletTxItem[];
+}
+
+export interface BossWalletsOverview {
+  summary: {
+    totalFloat: number;
+    totalRefundedToWallets: number;
+    totalSpentViaWallets: number;
+    activeWallets: number;
+  };
+  wallets: Array<{
+    userId: string;
+    name: string;
+    email: string;
+    balance: number;
+    credited: number;
+    spent: number;
+  }>;
+  recentTransactions: Array<WalletTxItem & { userId: string; userName: string }>;
+}
+
+export const walletApi = {
+  getMe: () => authRequest<WalletMeResponse>("/wallet/me"),
+  payEntry: (payload: {
+    amount: number;
+    tournamentSlug: string;
+    category?: string;
+    idempotencyKey?: string;
+  }) =>
+    authRequest<{ debited: boolean; duplicate?: boolean; transactionId: string; balance: number }>(
+      "/wallet/pay-entry",
+      { method: "POST", body: JSON.stringify(payload) }
+    ),
+  verifyRazorpay: (payload: {
+    razorpay_payment_id: string;
+    razorpay_order_id?: string;
+    razorpay_signature?: string;
+  }) =>
+    authRequest<{ verified: boolean; paymentId: string; mode: "TEST" | "LIVE" }>(
+      "/payments/verify-razorpay",
+      { method: "POST", body: JSON.stringify(payload) }
+    ),
+};
+
+export interface SupportMessageEntry {
+  id: string;
+  senderRole: "PLAYER" | "HOST" | "BOT" | "BOSS";
+  senderName: string;
+  text: string;
+  createdAt: string;
+}
+
+export interface SupportTicketItem {
+  id: string;
+  userId?: string;
+  userName?: string;
+  userEmail?: string;
+  roleSource: "PLAYER" | "HOST";
+  targetChannel: "GELAVU_SUPPORT" | "HOST_SUPPORT";
+  tournamentId: string | null;
+  tournamentTitle?: string | null;
+  hostName?: string | null;
+  category: string;
+  subject: string;
+  messages: SupportMessageEntry[];
+  status: "OPEN" | "IN_PROGRESS" | "RESOLVED";
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const supportApi = {
+  askBot: (question: string, roleSource: "PLAYER" | "HOST") =>
+    authRequest<{
+      matched: boolean;
+      category: string;
+      reply: string;
+      quickActions?: string[];
+      canEscalate: boolean;
+    }>("/support/bot", {
+      method: "POST",
+      body: JSON.stringify({ question, roleSource }),
+    }),
+
+  createTicket: (payload: {
+    roleSource: "PLAYER" | "HOST";
+    targetChannel: "GELAVU_SUPPORT" | "HOST_SUPPORT";
+    tournamentId?: string | null;
+    category?: string;
+    subject: string;
+    message: string;
+  }) =>
+    authRequest<SupportTicketItem>("/support/tickets", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  mine: () => authRequest<SupportTicketItem[]>("/support/tickets/mine"),
+
+  hostTickets: () => authRequest<SupportTicketItem[]>("/support/tickets/host"),
+
+  bossList: (filters?: { role?: string; channel?: string; status?: string }) => {
+    const params = new URLSearchParams();
+    if (filters?.role && filters.role !== "ALL") params.set("role", filters.role);
+    if (filters?.channel && filters.channel !== "ALL") params.set("channel", filters.channel);
+    if (filters?.status && filters.status !== "ALL") params.set("status", filters.status);
+    const qs = params.toString();
+    return authRequest<SupportTicketItem[]>(`/support/boss/tickets${qs ? `?${qs}` : ""}`);
+  },
+
+  reply: (id: string, payload: { text: string; status?: "OPEN" | "IN_PROGRESS" | "RESOLVED" }) =>
+    authRequest<SupportTicketItem>(`/support/tickets/${encodeURIComponent(id)}/reply`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+
+  aiDraft: (id: string) =>
+    authRequest<{ draft: string }>(`/support/boss/tickets/${encodeURIComponent(id)}/ai-draft`),
+};
+
+export type FeedbackProblemCategory =
+  | "COURTS_SCHEDULING"
+  | "UMPIRING_SCORING"
+  | "PAYMENTS_REFUNDS"
+  | "MATCHMAKING_PARTNERS"
+  | "REGISTRATION_UX"
+  | "PRAISE_NONE";
+
+export interface BossAnalyticsData {
+  summary: {
+    totalUsers: number;
+    newUsers30d: number;
+    activeUsers30d: number;
+    happyRatePct: number;
+    avgRating: number;
+    totalFeedback: number;
+    happyUsersCount: number;
+    neutralUsersCount: number;
+    unhappyUsersCount: number;
+    openProblemsCount: number;
+  };
+  daily: Array<{
+    date: string;
+    label: string;
+    newUsers: number;
+    activeUsers: number;
+    happyCount: number;
+    feedbackCount: number;
+  }>;
+  monthly: Array<{
+    monthKey: string;
+    label: string;
+    newUsers: number;
+    activeUsers: number;
+    happyCount: number;
+    feedbackCount: number;
+    happyRatePct: number;
+    revenue: number;
+  }>;
+}
+
+export interface BossFeedbackItem {
+  id: string;
+  userId: string | null;
+  userName: string;
+  userEmail: string;
+  userAvatar?: string | null;
+  userCity?: string | null;
+  userState?: string | null;
+  tournamentId: string | null;
+  tournamentTitle: string | null;
+  hostId: string | null;
+  hostName: string | null;
+  roleSource: "PLAYER" | "HOST";
+  scope: "TOURNAMENT" | "PLATFORM";
+  rating: number;
+  sentiment: "HAPPY" | "NEUTRAL" | "UNHAPPY";
+  problemCategory: FeedbackProblemCategory;
+  tags: string[];
+  comment: string;
+  bossStatus: "OPEN" | "ACKNOWLEDGED" | "RESOLVED";
+  bossNote: string | null;
+  createdAt: string;
+}
+
+export interface BossFeedbackResponse {
+  items: BossFeedbackItem[];
+  problemBreakdown: Array<{
+    category: FeedbackProblemCategory;
+    count: number;
+    unhappyCount: number;
+  }>;
+  tournamentScorecards: Array<{
+    tournamentId: string;
+    tournamentTitle: string;
+    city: string;
+    hostId: string;
+    hostName: string;
+    playerCount: number;
+    playerAvgRating: number | null;
+    hostCount: number;
+    hostAvgRating: number | null;
+    happyPct: number;
+    totalCount: number;
+    topProblem: FeedbackProblemCategory | null;
+  }>;
+  roleSplit: {
+    playerCount: number;
+    playerHappyPct: number;
+    playerAvgRating: number;
+    hostCount: number;
+    hostHappyPct: number;
+    hostAvgRating: number;
+  };
+}
+
+export const feedbackApi = {
+  submit: (payload: {
+    tournamentId?: string | null;
+    roleSource: "PLAYER" | "HOST";
+    scope: "TOURNAMENT" | "PLATFORM";
+    rating: number;
+    problemCategory: FeedbackProblemCategory;
+    tags: string[];
+    comment: string;
+  }) =>
+    authRequest<{
+      submitted: boolean;
+      id: string;
+      rating: number;
+      sentiment: string;
+      problemCategory: string;
+      createdAt: string;
+    }>("/feedback", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  mine: () =>
+    authRequest<
+      Array<{
+        id: string;
+        tournamentId: string | null;
+        tournamentTitle: string | null;
+        roleSource: "PLAYER" | "HOST";
+        scope: "TOURNAMENT" | "PLATFORM";
+        rating: number;
+        sentiment: string;
+        problemCategory: FeedbackProblemCategory;
+        tags: string[];
+        comment: string;
+        bossStatus: string;
+        bossNote: string | null;
+        createdAt: string;
+      }>
+    >("/feedback/mine"),
 };

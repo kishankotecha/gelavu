@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
+import { Select } from "../courts/Select";
 
 export function RoundRulesBar({
   rounds,
@@ -44,36 +45,39 @@ export function RoundRulesBar({
       </div>
 
       <div className="flex flex-wrap items-center gap-2 shrink-0">
-        <select
+        <Select
+          label="Round"
+          size="compact"
           value={activeRound}
-          onChange={(e) => setSelectedRound(e.target.value)}
-          className="h-9 rounded-full border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-800"
-        >
-          {uniqueRounds.map((r) => (
-            <option key={r} value={r}>
-              {r}
-            </option>
-          ))}
-        </select>
+          onChange={setSelectedRound}
+          options={uniqueRounds.map((r) => ({ value: r, label: r }))}
+          className="min-w-[140px]"
+        />
 
-        <select
-          value={points}
-          onChange={(e) => setPoints(Number(e.target.value) as 11 | 15 | 21)}
-          className="h-9 rounded-full border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-800"
-        >
-          <option value={11}>11 pts</option>
-          <option value={15}>15 pts</option>
-          <option value={21}>21 pts</option>
-        </select>
+        <Select
+          label="Points per set"
+          size="compact"
+          value={String(points)}
+          onChange={(v) => setPoints(Number(v) as 11 | 15 | 21)}
+          options={[
+            { value: "11", label: "11 pts" },
+            { value: "15", label: "15 pts" },
+            { value: "21", label: "21 pts" },
+          ]}
+          className="min-w-[100px]"
+        />
 
-        <select
-          value={sets}
-          onChange={(e) => setSets(Number(e.target.value) as 1 | 3)}
-          className="h-9 rounded-full border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-800"
-        >
-          <option value={1}>Best of 1</option>
-          <option value={3}>Best of 3</option>
-        </select>
+        <Select
+          label="Best of sets"
+          size="compact"
+          value={String(sets)}
+          onChange={(v) => setSets(Number(v) as 1 | 3)}
+          options={[
+            { value: "1", label: "Best of 1" },
+            { value: "3", label: "Best of 3" },
+          ]}
+          className="min-w-[115px]"
+        />
 
         <button
           type="button"

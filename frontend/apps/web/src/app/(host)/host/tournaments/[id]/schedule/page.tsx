@@ -185,7 +185,7 @@ export default function CourtsAndUmpiresPage() {
 
   return (
     <div className="cb-root min-h-screen overflow-x-hidden pb-28 lg:pb-16 print:bg-white print:pb-0">
-      <div className="mx-auto max-w-[1160px] px-4 sm:px-8">
+      <div className="w-full px-5 sm:px-8 lg:px-10">
         {/* Top bar + Hero */}
         <header className="cb-noprint pt-4">
           <div className="flex items-center justify-between gap-3">

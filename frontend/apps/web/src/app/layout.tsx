@@ -6,6 +6,7 @@ import "./globals.css";
 import { Navbar } from "@/components/layout/Navbar";
 import { ToastProvider } from "@/components/ui/toast";
 import { RealtimeNotificationsProvider } from "@/components/common/RealtimeNotificationsProvider";
+import { SupportChatWidget } from "@/features/support/SupportChatWidget";
 import { siteConfig } from "@/config/site";
 
 const spaceGrotesk = Space_Grotesk({
@@ -26,6 +27,7 @@ const shoulders = Big_Shoulders({
   weight: ["700", "800", "900"],
   variable: "--font-shoulders",
   display: "swap",
+  adjustFontFallback: false,
 });
 
 const instrument = Instrument_Sans({
@@ -158,6 +160,7 @@ export default function RootLayout({
       <body suppressHydrationWarning className="font-sans antialiased min-h-screen bg-navy text-white">
         <ToastProvider>
           <RealtimeNotificationsProvider />
+          <SupportChatWidget />
           <div className="flex min-h-screen flex-col bg-navy">
             <Suspense fallback={<div className="h-16 w-full" />}>
               <Navbar />

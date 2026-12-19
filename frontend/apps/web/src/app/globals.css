@@ -38,7 +38,7 @@
   --color-cta: #FF685B;
   --color-brand: #14212D;
 
-  --font-sans: var(--font-sans), var(--font-jakarta), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: var(--font-instrument), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-display: var(--font-rogenz), 'Rogenz', Impact, sans-serif;
   --font-rogenz: var(--font-rogenz), 'Rogenz', Impact, sans-serif;
   --font-harmond: var(--font-rogenz), 'Rogenz', Impact, sans-serif;
@@ -254,4 +254,42 @@
     max-height: none !important;
     box-shadow: none !important;
   }
+}
+
+/* Standard SaaS readability for ALL Host & Boss screens */
+.gelavu-console {
+  font-family: var(--font-instrument), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.gelavu-console .cb-display,
+.gelavu-console .font-rogenz {
+  font-family: var(--font-instrument), system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.02em;
+}
+.gelavu-console .text-\[9px\],
+.gelavu-console .text-\[10px\],
+.gelavu-console .text-\[11px\] {
+  font-size: 0.75rem; /* 12px minimum readable floor */
+  line-height: 1.35;
+}
+.gelavu-console .text-xs {
+  font-size: 0.8125rem; /* 13px */
+  line-height: 1.4;
+}
+.gelavu-console .text-sm {
+  font-size: 0.9375rem; /* 15px */
+  line-height: 1.45;
+}
+.gelavu-console .text-\[\#6B6B70\],
+.gelavu-console .text-\[\#A1A1AA\],
+.gelavu-console .text-slate-400,
+.gelavu-console .text-slate-500 {
+  color: #3f3f46;
+}
+.gelavu-console aside .text-slate-400,
+.gelavu-console .bg-\[\#0A0A0A\] .text-slate-400,
+.gelavu-console .bg-\[\#14212D\] .text-slate-400 {
+  color: #cbd5e1;
 }

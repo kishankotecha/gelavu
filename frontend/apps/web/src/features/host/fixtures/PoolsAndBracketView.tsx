@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Edit3, QrCode, Shield, Trophy, X } from "lucide-react";
+import { Shield, Trophy, X } from "lucide-react";
 import { BracketTreeView } from "./BracketTreeView";
 import { MatchQrModal } from "./MatchQrModal";
+import { Select } from "../courts/Select";
 
 export interface PoolGroup {
   name: string;
@@ -72,11 +73,6 @@ export function PoolsAndBracketView({
     () => matches.filter((m) => !m.poolName && !m.round.includes("League") && !m.round.includes("Swiss")),
     [matches]
   );
-
-  const rounds = useMemo(() => Array.from(new Set(groupMatches.map((m) => m.round))), [groupMatches]);
-  const [selectedRound, setSelectedRound] = useState<string>("ALL");
-  const activeRound = selectedRound === "ALL" || rounds.includes(selectedRound) ? selectedRound : "ALL";
-  const visibleRounds = activeRound === "ALL" ? rounds : [activeRound];
 
   // Compute live standings (P, W, L, Pts) per Pool/League
   const standingsByPool = useMemo(() => {
@@ -231,142 +227,21 @@ export function PoolsAndBracketView({
         </section>
       )}
 
-      {/* 2. Knockout Bracket Tree (Semi-Finals & Final / Full Bracket) */}
-      {knockoutMatches.length > 0 && (
+      {/* 2. Unified Bracket, Rounds & Courts View */}
+      {matches.length > 0 && (
         <section className="space-y-3">
           <h3 className="text-sm font-black text-[#0F172A] flex items-center gap-2">
             <Trophy className="w-4 h-4 text-[#059669]" />
-            Knockout Stage ({pools.length > 0 ? "Semi-Finals & Championship Final" : "Full Bracket Tree"})
+            {knockoutMatches.length > 0
+              ? `Knockout & Match Schedule (${pools.length > 0 ? "Pools, Semi-Finals & Final" : "Full Bracket Tree"})`
+              : "Match Schedule"}
           </h3>
           <BracketTreeView
-            matches={knockoutMatches}
+            matches={knockoutMatches.length > 0 ? knockoutMatches : matches}
+            allMatches={matches}
             onOpenQr={(m) => setQrMatchId(m.id)}
             onOpenEdit={openEditor}
           />
-        </section>
-      )}
-
-      {/* 3. Full Round-by-Round Group / League Schedule */}
-      {groupMatches.length > 0 && (
-        <section className="space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <h3 className="text-sm font-black text-[#0F172A]">
-              Full Round-by-Round Schedule ({groupMatches.length} Matches across {rounds.length} Rounds)
-            </h3>
-            <div className="flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                onClick={() => setSelectedRound("ALL")}
-                className={`rounded-full px-3 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
-                  activeRound === "ALL"
-                    ? "bg-[#0F1722] text-white"
-                    : "bg-white border border-[#E2E8E5] text-slate-600 hover:bg-slate-50"
-                }`}
-              >
-                All Rounds ({rounds.length})
-              </button>
-              {rounds.map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => setSelectedRound(r)}
-                  className={`rounded-full px-3 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
-                    activeRound === r
-                      ? "bg-[#0F1722] text-white"
-                      : "bg-white border border-[#E2E8E5] text-slate-600 hover:bg-slate-50"
-                  }`}
-                >
-                  {r}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            {visibleRounds.map((roundTitle) => {
-              const roundRows = groupMatches.filter((m) => m.round === roundTitle);
-              return (
-                <div key={roundTitle} className="rounded-2xl border border-[#E2E8E5] bg-white overflow-hidden shadow-xs">
-                  <div className="flex items-center justify-between px-4 py-2.5 bg-[#F5F7F6] border-b border-[#E2E8E5]">
-                    <span className="text-xs font-black text-[#0F172A]">{roundTitle}</span>
-                    <span className="text-[11px] font-semibold text-slate-500">{roundRows.length} Matches</span>
-                  </div>
-                  <div className="divide-y divide-[#E2E8E5]">
-                    {roundRows.map((m) => {
-                      const isDone = m.status === "COMPLETED";
-                      const isLive = m.status === "LIVE";
-                      return (
-                        <div key={m.id} className="p-3.5 sm:px-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 hover:bg-[#F5F7F6]/50">
-                          <div className="flex flex-wrap items-center gap-3 min-w-0">
-                            <span className="font-mono text-[11px] font-bold text-slate-400 w-10">M#{m.matchNumber}</span>
-                            <span className="rounded-full bg-[#F5F7F6] border border-[#E2E8E5] px-2.5 py-0.5 text-[10px] font-bold text-slate-600">
-                              {m.court}
-                            </span>
-                            {m.pointsPerSet && (
-                              <span className="rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">
-                                {m.pointsPerSet}×{m.bestOfSets || 3}
-                              </span>
-                            )}
-                            <div className="text-xs font-bold text-[#0F172A] flex flex-wrap items-center gap-1.5">
-                              <span className={m.winner === m.team1 ? "text-[#059669] underline underline-offset-2" : ""}>
-                                {m.team1}
-                              </span>
-                              <span className="text-slate-400 font-normal">vs</span>
-                              <span className={m.winner === m.team2 ? "text-[#059669] underline underline-offset-2" : ""}>
-                                {m.team2}
-                              </span>
-                            </div>
-                          </div>
-
-                          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                            <span
-                              className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                                isLive
-                                  ? "bg-[#10B981] text-white animate-pulse"
-                                  : isDone
-                                  ? "bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0]"
-                                  : "bg-slate-100 text-slate-600"
-                              }`}
-                            >
-                              {isLive ? "LIVE" : isDone ? `FINAL · ${m.score}` : "UPCOMING"}
-                            </span>
-
-                            <button
-                              type="button"
-                              onClick={() => setQrMatchId(m.id)}
-                              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold cursor-pointer ${
-                                m.qrExpired || isDone
-                                  ? "bg-slate-100 text-slate-400 border border-slate-200"
-                                  : "bg-[#0F1722] hover:bg-[#1E293B] text-white"
-                              }`}
-                            >
-                              <QrCode className="w-3 h-3 text-[#34D399]" />
-                              <span>
-                                {m.qrExpired || isDone
-                                  ? "QR Expired"
-                                  : m.assignedUmpireName
-                                  ? `QR · ${m.assignedUmpireName}`
-                                  : "Umpire QR"}
-                              </span>
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => openEditor(m)}
-                              className="inline-flex items-center gap-1 rounded-full border border-[#E2E8E5] bg-white hover:bg-slate-50 px-3 py-1 text-[11px] font-bold text-[#0F172A] cursor-pointer"
-                            >
-                              <Edit3 className="w-3 h-3" />
-                              <span>Override</span>
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
         </section>
       )}
 
@@ -422,14 +297,15 @@ export function PoolsAndBracketView({
               </div>
               <div>
                 <label className="text-[10px] font-black uppercase text-slate-500 block mb-1">Winner (Auto-Expires Umpire QR)</label>
-                <select
+                <Select
+                  label="Select match winner"
                   value={winnerInput}
-                  onChange={(e) => setWinnerInput(e.target.value)}
-                  className="w-full h-9 px-3 rounded-xl border border-[#E2E8E5] bg-white"
-                >
-                  <option value={editingMatch.team1}>{editingMatch.team1}</option>
-                  <option value={editingMatch.team2}>{editingMatch.team2}</option>
-                </select>
+                  onChange={setWinnerInput}
+                  options={[
+                    { value: editingMatch.team1, label: editingMatch.team1 },
+                    { value: editingMatch.team2, label: editingMatch.team2 },
+                  ]}
+                />
               </div>
             </div>
             <div className="flex justify-end gap-2 pt-1">

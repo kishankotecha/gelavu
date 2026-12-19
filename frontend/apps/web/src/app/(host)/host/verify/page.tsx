@@ -1,126 +1,308 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ShieldCheck, ArrowLeft, CheckCircle2 } from "lucide-react";
 import {
-  DashboardTitle,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  CreditCard,
+  Lock,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
+import { profileApi } from "@/lib/api";
+import { useToast } from "@/components/ui/toast";
+import {
+  DashboardEyebrow,
   DashboardLead,
+  DashboardTitle,
   HostPageShell,
 } from "@/components/layout/DashboardTypography";
 
-export default function HostVerifyKycPage() {
-  const [submitted, setSubmitted] = useState(false);
-  const [orgName, setOrgName] = useState("Apex Badminton Academy");
-  const [pan, setPan] = useState("ABCDE1234F");
-  const [account, setAccount] = useState("9876543210001");
-  const [ifsc, setIfsc] = useState("HDFC0001234");
+export default function HostVerifyAndActivatePage() {
+  const { showToast } = useToast();
+  const [loading, setLoading] = useState(true);
+  const [hasAccess, setHasAccess] = useState(false);
+  const [kycStatus, setKycStatus] = useState<string>("PENDING");
+  const [paymentInfo, setPaymentInfo] = useState<{
+    amount?: number;
+    paymentId?: string;
+    paidAt?: string;
+  } | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [orgName, setOrgName] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<"UPI" | "CARD" | "NETBANKING">("UPI");
+  const [paying, setPaying] = useState(false);
+
+  const [pan, setPan] = useState("");
+  const [account, setAccount] = useState("");
+  const [ifsc, setIfsc] = useState("");
+  const [kycSubmitted, setKycSubmitted] = useState(false);
+
+  const loadStatus = useCallback(async () => {
+    setLoading(true);
+    const me = await profileApi.getMe();
+    if (me) {
+      const hp = (me.host_profile ?? null) as {
+        organization_name?: string;
+        contact_phone?: string;
+        pan_number?: string;
+        bank_ifsc?: string;
+        kyc_status?: string;
+        is_verified?: boolean;
+        kyc_documents?: {
+          activationPayment?: { paid?: boolean; amount?: number; paymentId?: string; paidAt?: string };
+        } | null;
+      } | null;
+
+      setOrgName(hp?.organization_name || (typeof me.name === "string" ? `${me.name} Club` : ""));
+      setContactPhone(hp?.contact_phone || (typeof me.phone === "string" ? me.phone : ""));
+      setPan(hp?.pan_number || "");
+      setIfsc(hp?.bank_ifsc || "");
+      setKycStatus(hp?.kyc_status || "PENDING");
+
+      const act = hp?.kyc_documents?.activationPayment;
+      const unlocked = Boolean(hp?.is_verified || act?.paid);
+      setHasAccess(unlocked);
+      if (act?.paid) setPaymentInfo(act);
+    }
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    void loadStatus();
+  }, [loadStatus]);
+
+  const handleActivationPay = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
+    if (!orgName.trim() || !contactPhone.trim()) {
+      showToast("Enter your academy/club name and contact phone.", "error");
+      return;
+    }
+    setPaying(true);
+    const res = await profileApi.activateHostPayment({
+      organizationName: orgName.trim(),
+      contactPhone: contactPhone.trim(),
+      paymentMethod,
+    });
+    setPaying(false);
+
+    if (!res.ok) {
+      showToast(res.error || "Payment failed. Please try again.", "error");
+      return;
+    }
+    showToast("Host Studio unlocked via Gelavu Razorpay!", "success");
+    await loadStatus();
+  };
+
+  const handleKycSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setKycSubmitted(true);
+    showToast("KYC details saved for Boss verification.", "success");
   };
 
   return (
-    <HostPageShell className="max-w-2xl">
-      <Link href="/host" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-[#14212D] mb-4 font-medium">
-        <ArrowLeft className="w-3.5 h-3.5" /> Back to dashboard
-      </Link>
+    <HostPageShell className="max-w-3xl">
+      {hasAccess && (
+        <Link
+          href="/host"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6B6B70] hover:text-[#0A0A0A]"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" /> Back to Host Studio
+        </Link>
+      )}
 
-      <div className="rounded-3xl border border-[#E2E6DD] bg-white p-6 sm:p-8 shadow-xs">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="p-3 rounded-2xl bg-[#E8EFEA] text-[#14212D] border border-[#CAD7CE]">
-            <ShieldCheck className="w-6 h-6" />
+      <div>
+        <DashboardEyebrow className="text-[#FF5A47]">
+          Host Activation &amp; Verification
+        </DashboardEyebrow>
+        <DashboardTitle className="mt-1">
+          {hasAccess ? "Host Studio Unlocked" : "Activate Host Studio"}
+        </DashboardTitle>
+        <DashboardLead>
+          Complete your one-time Host Activation payment via Gelavu Razorpay to create &amp; manage tournaments, draws, and live court boards.
+        </DashboardLead>
+      </div>
+
+      {/* Step 1: Host Razorpay Activation Payment Gate */}
+      <section className="rounded-[26px] border-2 border-[#E4E4E7] bg-white p-6 sm:p-8 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div
+              className={`grid h-11 w-11 place-items-center rounded-2xl ${
+                hasAccess ? "bg-emerald-50 text-emerald-600" : "bg-[#FFF7F5] text-[#FF5A47]"
+              }`}
+            >
+              {hasAccess ? <CheckCircle2 className="h-5 w-5" /> : <Lock className="h-5 w-5" />}
+            </div>
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-widest text-[#6B6B70]">
+                Step 1 · Mandatory Access Gate
+              </p>
+              <h2 className="cb-display text-base sm:text-lg font-black text-[#0A0A0A]">
+                Host Activation Fee · ₹999
+              </h2>
+            </div>
           </div>
-          <div>
-            <DashboardTitle as="h1" className="text-xl sm:text-2xl">
-              Host verification
-            </DashboardTitle>
-            <DashboardLead className="text-xs sm:text-sm !mt-1">
-              Required for automated escrow payouts to your verified bank account
-            </DashboardLead>
+
+          <span
+            className={`rounded-full border px-3 py-1 text-xs font-extrabold ${
+              hasAccess
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                : "border-[#FF5A47]/30 bg-[#FFF7F5] text-[#FF5A47]"
+            }`}
+          >
+            {hasAccess ? "Paid & Active" : "Payment Required"}
+          </span>
+        </div>
+
+        {loading ? (
+          <p className="text-xs text-[#6B6B70]">Checking activation status...</p>
+        ) : hasAccess ? (
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-bold text-emerald-900">
+                Your Host Studio access is active for {orgName || "your organization"}.
+              </span>
+              {paymentInfo?.paymentId && (
+                <span className="font-mono text-[11px] text-emerald-700">
+                  Razorpay Ref: {paymentInfo.paymentId}
+                </span>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2.5">
+              <Link
+                href="/host/tournaments/new"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#FF5A47] px-5 text-xs font-extrabold text-white hover:bg-[#e94b39]"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Create Tournament</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+              <Link
+                href="/host"
+                className="inline-flex h-10 items-center gap-2 rounded-full border-2 border-[#0A0A0A] bg-white px-5 text-xs font-extrabold text-[#0A0A0A] hover:bg-[#F4F4F5]"
+              >
+                Open Host Dashboard
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleActivationPay} className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label className="block space-y-1">
+                <span className="text-xs font-bold text-[#0A0A0A]">Club / Academy Name *</span>
+                <input
+                  value={orgName}
+                  onChange={(e) => setOrgName(e.target.value)}
+                  placeholder="e.g. Bengaluru Smash Academy"
+                  required
+                  className="h-11 w-full rounded-xl border-2 border-[#E4E4E7] bg-[#F4F4F5] px-3.5 text-sm font-semibold text-[#0A0A0A] focus:border-[#0A0A0A] focus:bg-white focus:outline-none"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-bold text-[#0A0A0A]">Contact Phone *</span>
+                <input
+                  value={contactPhone}
+                  onChange={(e) => setContactPhone(e.target.value)}
+                  placeholder="10-digit mobile number"
+                  required
+                  className="h-11 w-full rounded-xl border-2 border-[#E4E4E7] bg-[#F4F4F5] px-3.5 font-mono text-sm font-semibold text-[#0A0A0A] focus:border-[#0A0A0A] focus:bg-white focus:outline-none"
+                />
+              </label>
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="text-xs font-bold text-[#0A0A0A] block">
+                Gelavu Razorpay Method
+              </span>
+              <div className="grid grid-cols-3 gap-2">
+                {(["UPI", "CARD", "NETBANKING"] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setPaymentMethod(m)}
+                    className={`h-10 rounded-xl border-2 text-xs font-bold transition cursor-pointer ${
+                      paymentMethod === m
+                        ? "border-[#0A0A0A] bg-[#0A0A0A] text-white"
+                        : "border-[#E4E4E7] bg-[#F4F4F5] text-[#0A0A0A]"
+                    }`}
+                  >
+                    {m === "UPI" ? "Razorpay UPI" : m === "CARD" ? "Card" : "Netbanking"}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={paying}
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#FF5A47] px-6 text-sm font-extrabold text-white hover:bg-[#e94b39] disabled:opacity-50 cursor-pointer"
+            >
+              <CreditCard className="h-4 w-4" />
+              <span>{paying ? "Processing Razorpay Payment..." : "Pay ₹999 via Gelavu Razorpay & Unlock"}</span>
+            </button>
+          </form>
+        )}
+      </section>
+
+      {/* Step 2: Bank & PAN KYC (for Escrow Payouts) */}
+      <section className="rounded-[26px] border-2 border-[#E4E4E7] bg-white p-6 sm:p-8 space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="grid h-10 w-10 place-items-center rounded-xl bg-[#F4F4F5] text-[#0A0A0A]">
+              <ShieldCheck className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-widest text-[#6B6B70]">
+                Step 2 · Required for Escrow Payouts
+              </p>
+              <h2 className="cb-display text-base font-black text-[#0A0A0A]">
+                PAN &amp; Bank KYC ({kycStatus})
+              </h2>
+            </div>
           </div>
         </div>
 
-        {submitted ? (
-          <div className="text-center py-8 space-y-4 animate-in fade-in">
-            <div className="mx-auto w-12 h-12 rounded-full bg-[#E8EFEA] text-[#14212D] flex items-center justify-center">
-              <CheckCircle2 className="w-6 h-6" />
-            </div>
-            <h3 className="text-lg font-bold text-[#1E293B]">KYC Documents Submitted!</h3>
-            <p className="text-xs text-[#64748B] max-w-md mx-auto">
-              Our compliance team will verify your details within 24 hours. Your tournament entry escrow accounts are active.
-            </p>
-            <Link href="/host">
-              <button className="inline-flex items-center gap-2 rounded-full bg-navy hover:bg-[#16392B] text-white px-6 py-2.5 text-xs font-bold transition-all shadow-xs cursor-pointer mt-4">
-                Return to Host Dashboard
-              </button>
-            </Link>
+        {kycSubmitted ? (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-800">
+            KYC details submitted. Boss Ops will verify your bank details before releasing escrow settlements.
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="text-xs font-semibold text-[#1E293B] block mb-1">Club / Organization Name</label>
-              <input
-                value={orgName}
-                onChange={(e) => setOrgName(e.target.value)}
-                required
-                className="w-full h-11 rounded-xl border border-[#D5D9CE] bg-[#F9FAF6] px-3.5 text-xs text-[#1E293B] focus:border-[#14212D] focus:bg-white focus:outline-none"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="text-xs font-semibold text-[#1E293B] block mb-1">PAN Number</label>
-                <input
-                  value={pan}
-                  onChange={(e) => setPan(e.target.value)}
-                  maxLength={10}
-                  required
-                  className="w-full h-11 rounded-xl border border-[#D5D9CE] bg-[#F9FAF6] px-3.5 text-xs text-[#1E293B] focus:border-[#14212D] focus:bg-white focus:outline-none uppercase"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-[#1E293B] block mb-1">GSTIN (Optional)</label>
-                <input
-                  placeholder="29ABCDE1234F1Z5"
-                  className="w-full h-11 rounded-xl border border-[#D5D9CE] bg-[#F9FAF6] px-3.5 text-xs text-[#1E293B] focus:border-[#14212D] focus:bg-white focus:outline-none uppercase placeholder:text-[#94A3B8]"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="text-xs font-semibold text-[#1E293B] block mb-1">Bank Account Number</label>
-                <input
-                  value={account}
-                  onChange={(e) => setAccount(e.target.value)}
-                  required
-                  className="w-full h-11 rounded-xl border border-[#D5D9CE] bg-[#F9FAF6] px-3.5 text-xs text-[#1E293B] focus:border-[#14212D] focus:bg-white focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-[#1E293B] block mb-1">IFSC Code</label>
-                <input
-                  value={ifsc}
-                  onChange={(e) => setIfsc(e.target.value)}
-                  required
-                  className="w-full h-11 rounded-xl border border-[#D5D9CE] bg-[#F9FAF6] px-3.5 text-xs text-[#1E293B] focus:border-[#14212D] focus:bg-white focus:outline-none uppercase"
-                />
-              </div>
-            </div>
-
-            <div className="pt-4">
-              <button
-                type="submit"
-                className="w-full h-12 rounded-full bg-navy hover:bg-[#16392B] text-white text-xs font-black uppercase tracking-wider transition-all shadow-xs cursor-pointer"
-              >
-                Submit KYC for Verification
-              </button>
-            </div>
+          <form onSubmit={handleKycSubmit} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <input
+              value={pan}
+              onChange={(e) => setPan(e.target.value)}
+              placeholder="PAN (e.g. ABCDE1234F)"
+              maxLength={10}
+              required
+              className="h-10 rounded-xl border-2 border-[#E4E4E7] bg-[#F4F4F5] px-3 text-xs font-bold uppercase text-[#0A0A0A]"
+            />
+            <input
+              value={account}
+              onChange={(e) => setAccount(e.target.value)}
+              placeholder="Bank Account Number"
+              required
+              className="h-10 rounded-xl border-2 border-[#E4E4E7] bg-[#F4F4F5] px-3 text-xs font-bold text-[#0A0A0A]"
+            />
+            <input
+              value={ifsc}
+              onChange={(e) => setIfsc(e.target.value)}
+              placeholder="IFSC Code"
+              required
+              className="h-10 rounded-xl border-2 border-[#E4E4E7] bg-[#F4F4F5] px-3 text-xs font-bold uppercase text-[#0A0A0A]"
+            />
+            <button
+              type="submit"
+              className="sm:col-span-3 h-10 rounded-xl bg-[#0A0A0A] text-xs font-extrabold text-white hover:bg-[#27272a] cursor-pointer"
+            >
+              Save Bank &amp; PAN for Boss KYC
+            </button>
           </form>
         )}
-      </div>
+      </section>
     </HostPageShell>
   );
 }

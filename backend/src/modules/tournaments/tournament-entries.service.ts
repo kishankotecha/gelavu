@@ -1,5 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { NotificationsService } from '../notifications/notifications.service';
 import { DataSource, EntityManager, Not, Repository } from 'typeorm';
 import { repoOf, runInTransaction } from '../../common/database';
 import {
@@ -8,6 +9,7 @@ import {
 } from '../../database/entities/registration.entity';
 import { Tournament } from '../../database/entities/tournament.entity';
 import {
+  FeeUnit,
   PartnerMode,
   TournamentCategory,
 } from '../../database/entities/tournament-category.entity';
@@ -39,6 +41,7 @@ export class TournamentEntriesService {
     @InjectRepository(User)
     private readonly userRepo: Repository<User>,
     private readonly dataSource: DataSource,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async listEntries(idOrSlug: string): Promise<MappedEntry[]> {
@@ -55,6 +58,111 @@ export class TournamentEntriesService {
     });
 
     return rows.map((r) => this.mapRegistration(r));
+  }
+
+  async getSlotSummary(idOrSlug: string) {
+    const tournament = await this.resolveTournament(idOrSlug);
+    if (!tournament) return { categories: [], slotRequests: [] };
+
+    const [categories, regs] = await Promise.all([
+      this.categoryRepo.find({
+        where: { tournament_id: tournament.id },
+        order: { name: 'ASC' },
+      }),
+      this.registrationRepo.find({
+        where: {
+          tournament_id: tournament.id,
+          status: Not(RegistrationStatus.CANCELLED),
+        },
+      }),
+    ]);
+
+    const summary = categories.map((cat) => {
+      const catRegs = regs.filter((r) => r.category_id === cat.id);
+      const activeRegs = catRegs.filter((r) => r.status !== RegistrationStatus.WAITLISTED);
+      const waitlistRegs = catRegs.filter((r) => r.status === RegistrationStatus.WAITLISTED);
+      const isTeams =
+        cat.category_type?.toUpperCase().includes('DOUBLES') ||
+        cat.fee_unit === FeeUnit.PER_TEAM;
+      const playersCount = activeRegs.reduce(
+        (sum, r) => sum + (isTeams && r.partner_name ? 2 : 1),
+        0,
+      );
+      const filledSlots = Math.max(cat.filled_slots, activeRegs.length);
+      return {
+        categoryId: cat.id,
+        categoryName: cat.name,
+        categoryType: cat.category_type,
+        slotUnit: isTeams ? ('TEAM' as const) : ('PLAYER' as const),
+        maxSlots: cat.max_slots,
+        filledSlots,
+        remainingSlots: Math.max(0, cat.max_slots - filledSlots),
+        waitlistCount: waitlistRegs.length,
+        playersCount,
+      };
+    });
+
+    const slotRequests = Array.isArray(tournament.prize_breakdown?.slotRequests)
+      ? tournament.prize_breakdown.slotRequests
+      : [];
+
+    return { categories: summary, slotRequests };
+  }
+
+  async requestSlotExpansion(
+    idOrSlug: string,
+    body: { categoryId: string; requestedMaxSlots: number; reason: string },
+  ) {
+    const tournament = await this.resolveTournament(idOrSlug);
+    if (!tournament) throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
+
+    const category = await this.categoryRepo.findOne({
+      where: { id: body.categoryId, tournament_id: tournament.id },
+    });
+    if (!category) throw new NotFoundException('Division not found');
+
+    const requestedMax = Math.round(Number(body.requestedMaxSlots));
+    if (!Number.isFinite(requestedMax) || requestedMax <= category.max_slots) {
+      throw new BadRequestException(
+        `Requested max slots must be greater than current limit (${category.max_slots}).`,
+      );
+    }
+
+    const isTeams =
+      category.category_type?.toUpperCase().includes('DOUBLES') ||
+      category.fee_unit === FeeUnit.PER_TEAM;
+
+    const existingList = Array.isArray(tournament.prize_breakdown?.slotRequests)
+      ? [...tournament.prize_breakdown.slotRequests]
+      : [];
+
+    const reqItem = {
+      id: `sr-${Date.now().toString(36)}`,
+      categoryId: category.id,
+      categoryName: category.name,
+      slotUnit: isTeams ? 'TEAM' : 'PLAYER',
+      currentMaxSlots: category.max_slots,
+      requestedMaxSlots: requestedMax,
+      reason: (body.reason || '').trim() || 'High player demand — requesting extra capacity',
+      status: 'PENDING',
+      requestedAt: new Date().toISOString(),
+    };
+
+    tournament.prize_breakdown = {
+      ...(tournament.prize_breakdown || {}),
+      slotRequests: [reqItem, ...existingList],
+    };
+    await this.tournamentRepo.save(tournament);
+
+    this.notifications.notifyRole('ADMIN', {
+      type: 'SLOT_EXPANSION_REQUESTED',
+      title: 'Host Slot Expansion Request',
+      message: `"${tournament.title}" · ${category.name} requested ${category.max_slots} → ${requestedMax} slots.`,
+      href: '/boss/tournaments',
+      tournamentId: tournament.id,
+    });
+
+    return { requested: true, request: reqItem };
   }
 
   /**
@@ -97,6 +205,17 @@ export class TournamentEntriesService {
         return this.mapRegistration(existing, dto);
       }
 
+      const toStatus = this.toDbStatus(dto.status);
+      const isTeams =
+        category.category_type?.toUpperCase().includes('DOUBLES') ||
+        category.fee_unit === 'PER_TEAM';
+      if (toStatus !== RegistrationStatus.WAITLISTED && category.filled_slots >= category.max_slots) {
+        const unitLabel = isTeams ? 'teams' : 'players';
+        throw new BadRequestException(
+          `Slot limit reached (${category.filled_slots}/${category.max_slots} ${unitLabel}) in ${category.name}. Add as Waitlist or request Boss slot expansion.`,
+        );
+      }
+
       const feeNum = dto.feeAmount ?? Number(category.entry_fee ?? 1200);
       const saved = await registrationRepo.save(
         registrationRepo.create({
@@ -105,13 +224,13 @@ export class TournamentEntriesService {
           player_id: player.id,
           partner_name: dto.partnerName?.trim() || null,
           partner_phone: dto.partnerPhone?.trim() || null,
-          status: this.toDbStatus(dto.status),
+          status: toStatus,
           is_host_added: dto.sourceBadge !== 'PUBLIC',
           total_amount: feeNum,
         }),
       );
 
-      if (category.filled_slots < category.max_slots) {
+      if (toStatus !== RegistrationStatus.WAITLISTED) {
         category.filled_slots += 1;
         await categoryRepo.save(category);
       }
@@ -257,6 +376,8 @@ export class TournamentEntriesService {
       return this.mapRegistration(existing, dto);
     }
 
+    const isFull = category.filled_slots >= category.max_slots;
+    const status = isFull ? RegistrationStatus.WAITLISTED : this.toDbStatus(dto.status);
     const feeNum = dto.feeAmount ?? Number(category.entry_fee ?? 1200);
     const saved = await registrationRepo.save(
       registrationRepo.create({
@@ -265,13 +386,13 @@ export class TournamentEntriesService {
         player_id: player.id,
         partner_name: dto.partnerName?.trim() || null,
         partner_phone: dto.partnerPhone?.trim() || null,
-        status: this.toDbStatus(dto.status),
+        status,
         is_host_added: dto.sourceBadge !== 'PUBLIC',
         total_amount: feeNum,
       }),
     );
 
-    if (category.filled_slots < category.max_slots) {
+    if (status !== RegistrationStatus.WAITLISTED) {
       category.filled_slots += 1;
       await categoryRepo.save(category);
     }

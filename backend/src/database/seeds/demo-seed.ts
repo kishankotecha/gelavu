@@ -32,6 +32,12 @@ import {
   PartnerRequest,
   PartnerRequestStatus,
 } from '../entities/partner-request.entity';
+import {
+  Payment,
+  PaymentShare,
+  PaymentStatus,
+} from '../entities/payment.entity';
+import { Payout, PayoutStatus } from '../entities/payout.entity';
 
 async function runDemoSeed() {
   await AppDataSource.initialize();
@@ -404,6 +410,103 @@ async function runDemoSeed() {
         expires_at: new Date(Date.now() + 15 * 60_000),
       }),
     );
+  }
+
+  // Second Host (PENDING KYC) so Boss Host Verification has live pending + verified hosts
+  const mysoreHost = await upsertUser(
+    'mysorehost@gelavu.com',
+    'Mysore Shuttle Club',
+    ['PLAYER', 'HOST'],
+    ActiveMode.HOST,
+  );
+  if (!(await hostRepo.findOne({ where: { user_id: mysoreHost.id } }))) {
+    await hostRepo.save(
+      hostRepo.create({
+        user_id: mysoreHost.id,
+        organization_name: 'Mysore Shuttle Club',
+        contact_phone: '9845012345',
+        city_id: city.id,
+        pan_number: 'ABCDE1234F',
+        bank_ifsc: 'HDFC0001234',
+        bank_beneficiary_name: 'Mysore Shuttle Club Trust',
+        kyc_status: KycStatus.PENDING,
+        is_verified: false,
+      }),
+    );
+  }
+
+  // Seed Razorpay Payments for every confirmed registration + 1 partial Payout settlement
+  const paymentRepo = AppDataSource.getRepository(Payment);
+  const payoutRepo = AppDataSource.getRepository(Payout);
+  const allRegs = await regRepo.find({
+    where: { status: RegistrationStatus.CONFIRMED },
+    relations: { player: true },
+  });
+
+  for (let i = 0; i < allRegs.length; i++) {
+    const r = allRegs[i];
+    const existingPay = await paymentRepo.findOne({ where: { registration_id: r.id } });
+    if (!existingPay) {
+      const amount = Number(r.total_amount || 1200);
+      const platformFee = Math.round(amount * 0.05);
+      const hostShare = amount - platformFee;
+      await paymentRepo.save(
+        paymentRepo.create({
+          registration_id: r.id,
+          payer_user_id: r.player_id,
+          gateway: 'RAZORPAY',
+          order_id: `order_demo_${r.id.slice(0, 8)}_${i}`,
+          payment_id: `pay_demo_${r.id.slice(0, 8)}_${i}`,
+          payment_share: PaymentShare.FULL,
+          amount,
+          currency: 'INR',
+          platform_fee: platformFee,
+          host_share: hostShare,
+          status: PaymentStatus.SUCCESS,
+        }),
+      );
+    }
+  }
+
+  const existingPayout = await payoutRepo.findOne({ where: { tournament_id: liveTour.id } });
+  if (!existingPayout) {
+    await payoutRepo.save(
+      payoutRepo.create({
+        host_id: host.id,
+        tournament_id: liveTour.id,
+        gross_amount: 2400,
+        platform_fee_total: 120,
+        refunds_total: 0,
+        net_amount: 2280,
+        reference_id: 'UTR2026121801',
+        status: PayoutStatus.PROCESSED,
+        processed_at: new Date(),
+      }),
+    );
+  }
+
+  // Seed 1 pending Host Slot Expansion Request on liveTour
+  const existingSlots = Array.isArray(liveTour.prize_breakdown?.slotRequests)
+    ? liveTour.prize_breakdown.slotRequests
+    : [];
+  if (existingSlots.length === 0) {
+    liveTour.prize_breakdown = {
+      ...(liveTour.prize_breakdown || {}),
+      slotRequests: [
+        {
+          id: 'sr-demo-1',
+          categoryId: liveCat.id,
+          categoryName: liveCat.name,
+          slotUnit: 'TEAM',
+          currentMaxSlots: liveCat.max_slots,
+          requestedMaxSlots: liveCat.max_slots + 8,
+          reason: 'High weekend demand — extra courts booked for Sunday',
+          status: 'PENDING',
+          requestedAt: new Date().toISOString(),
+        },
+      ],
+    };
+    await tourRepo.save(liveTour);
   }
 
   console.log('Full Demo Seed completed!');

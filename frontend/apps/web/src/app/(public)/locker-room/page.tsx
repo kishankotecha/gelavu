@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function LockerRoomPage() {
   return (
-    <main className="w-full min-h-screen bg-navy text-white py-8 sm:py-12">
+    <main className="w-full min-h-screen bg-[#F6F6F4] text-[#0A0A0A] py-6 sm:py-10">
       <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <LockerRoomHub />
       </div>

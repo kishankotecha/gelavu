@@ -47,36 +47,35 @@ export function TurfWarsMap({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-[28px] border border-white/10 bg-[#0E1520] shadow-2xl",
+        "relative overflow-hidden rounded-[24px] border border-[#E4E4E7] bg-white shadow-xs",
         className
       )}
     >
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255,104,91,0.18),transparent_45%),radial-gradient(circle_at_80%_70%,rgba(59,130,246,0.12),transparent_40%)]" />
-      <div
-        className="absolute inset-0 opacity-[0.07]"
-        style={{
-          backgroundImage:
-            "linear-gradient(rgba(255,255,255,.35) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.35) 1px, transparent 1px)",
-          backgroundSize: "36px 36px",
-        }}
-      />
-
-      <div className="relative z-10 p-4 sm:p-5 flex items-center justify-between gap-3 border-b border-white/10">
+      <div className="relative z-10 p-4 sm:p-5 flex items-center justify-between gap-3 border-b border-[#E4E4E7] bg-[#0A0A0A] text-white">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-coral">
-            Turf Wars · Live map
+          <p className="text-[11px] font-black uppercase tracking-[0.14em] text-[#3BF0B0]">
+            Turf Wars · Live City Map
           </p>
-          <h3 className="font-rogenz text-xl sm:text-2xl font-bold tracking-wide text-white mt-0.5">
+          <h3 className="text-lg sm:text-xl font-black text-white mt-0.5">
             Who holds the city
           </h3>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/5 border border-white/10 px-3 py-1 text-[11px] font-semibold text-cream/80">
-          <MapPin className="w-3.5 h-3.5 text-coral" />
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-bold text-white">
+          <MapPin className="w-3.5 h-3.5 text-[#FF5A47]" />
           {homeTurf ? `Home: ${homeTurf}` : "Pick a home turf"}
         </span>
       </div>
 
-      <div className="relative z-10 h-[320px] sm:h-[380px] mx-3 sm:mx-4 mb-3 rounded-2xl border border-white/10 bg-navy/40 overflow-hidden">
+      <div className="relative z-10 h-[300px] sm:h-[360px] m-3 sm:m-4 rounded-2xl border border-[#E4E4E7] bg-[#0E1520] overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255,90,71,0.22),transparent_45%),radial-gradient(circle_at_80%_70%,rgba(59,240,176,0.14),transparent_40%)]" />
+        <div
+          className="absolute inset-0 opacity-[0.08]"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(255,255,255,.35) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.35) 1px, transparent 1px)",
+            backgroundSize: "36px 36px",
+          }}
+        />
         {neighbourhoods.map((n) => {
           const { x, y } = project(n.lat, n.lng);
           const size = 56 + (n.points / maxPoints) * 52;
