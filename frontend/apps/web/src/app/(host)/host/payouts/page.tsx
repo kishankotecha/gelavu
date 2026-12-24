@@ -69,7 +69,7 @@ export default function HostPayoutsPage() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           { label: "Collected (Razorpay)", value: formatInr(summary?.grossCollected ?? 0), cls: "text-[#0A0A0A]" },
-          { label: "Platform Fee (5%)", value: formatInr(summary?.platformFees ?? 0), cls: "text-sky-600" },
+          { label: "Gelavu convenience fees", value: formatInr(summary?.platformFees ?? 0), cls: "text-sky-600" },
           { label: "Escrow Held", value: formatInr(summary?.escrowRemaining ?? 0), cls: "text-[#FF5A47]" },
           { label: "Settled to Bank", value: formatInr(summary?.settledAmount ?? 0), cls: "text-emerald-600" },
         ].map((s) => (

@@ -54,7 +54,7 @@ const QUICK_PROMPTS: Record<"PLAYER" | "HOST", string[]> = {
     "Tournament schedule or court delay",
   ],
   HOST: [
-    "How do I complete ₹999 activation & KYC?",
+    "How do Host Studio, Public Circuit and Private Room work?",
     "When do Razorpay escrow payouts settle?",
     "Offline umpire scoring & QR transfer",
     "Need extra team/player slots",
@@ -102,7 +102,7 @@ export function SupportChatWidget({
       sender: "BOT",
       text:
         roleSource === "HOST"
-          ? "Hi Host! Ask me about ₹999 activation, KYC, Razorpay escrow UTRs, or Court QRs — or escalate straight to Boss Support (no email needed)."
+          ? "Hi Host! Ask me about Host Studio, Public Circuit checkout, Private Room Pass, KYC, or Court QRs — or escalate straight to Boss Support (no email needed)."
           : "Hi! Ask me about Gelavu Wallet refunds, Split UPI, Court QRs, or matchday issues — or message a Tournament Host / Gelavu Support directly.",
     },
   ]);
@@ -347,7 +347,7 @@ export function SupportChatWidget({
             }`}
           />
         </span>
-        <span className="hidden sm:inline">Ask Gelavu AI</span>
+        <span className="hidden sm:inline">Ask Gelavu</span>
       </button>
 
       {open && (

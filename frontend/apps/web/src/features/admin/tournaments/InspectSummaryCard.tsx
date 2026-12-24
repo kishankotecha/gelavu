@@ -119,7 +119,7 @@ export function InspectSummaryCard({
             <Calendar className="w-3.5 h-3.5 text-coral shrink-0" />
             {data.startDate}
             {data.endDate && data.endDate !== data.startDate
-              ? ` â†’ ${data.endDate}`
+              ? ` → ${data.endDate}`
               : ""}
           </p>
         </div>

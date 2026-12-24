@@ -8,7 +8,13 @@ import { InfoTip } from "@/components/ui/InfoTip";
 interface Props {
   categoryName?: string;
   tournamentId?: string;
-  soloPlayers: Array<{ name: string; skillLevel?: string; style?: string }>;
+  soloPlayers: Array<{
+    name: string;
+    skillLevel?: string;
+    style?: string;
+    genuineScore?: number;
+    observed?: boolean;
+  }>;
   onApplyPairsToBracket?: (pairs: Array<{ name: string; players: string }>) => void;
 }
 
@@ -21,7 +27,8 @@ export function PickerWheelDraw({
   onApplyPairsToBracket,
 }: Props) {
   const [soloQueue, setSoloQueue] = useState(initialSoloPlayers);
-  const [pairedTeams, setPairedTeams] = useState<Array<{ name: string; players: string }>>([]);
+  const [pairedTeams, setPairedTeams] = useState<Array<{ name: string; players: string; skillNote?: string }>>([]);
+  const [pairingNote, setPairingNote] = useState<string | null>(null);
   const [isSpinning, setIsSpinning] = useState(false);
   const [currentRotation, setCurrentRotation] = useState(0);
   const [spotlightName, setSpotlightName] = useState<string | null>(null);
@@ -83,10 +90,20 @@ export function PickerWheelDraw({
       const pool = [...soloQueue];
       const idx1 = Math.floor(Math.random() * pool.length);
       const p1 = pool.splice(idx1, 1)[0];
-      const idx2 = Math.floor(Math.random() * pool.length);
-      const p2 = pool.splice(idx2, 1)[0];
+      const p1Score = Number(p1.genuineScore ?? 3);
+      const nearest = pool
+        .map((p, i) => ({ p, i, gap: Math.abs(Number(p.genuineScore ?? 3) - p1Score) }))
+        .sort((a, b) => a.gap - b.gap);
+      const close = nearest.filter((x) => x.gap <= 0.75);
+      const pickFrom = close.length > 0 ? close : nearest.slice(0, Math.min(3, nearest.length));
+      const chosen = pickFrom[Math.floor(Math.random() * pickFrom.length)];
+      const p2 = pool.splice(chosen.i, 1)[0];
 
-      const pair = { name: `${p1.name} & ${p2.name}`, players: `${p1.name} + ${p2.name}` };
+      const pair = {
+        name: `${p1.name} & ${p2.name}`,
+        players: `${p1.name} + ${p2.name}`,
+        skillNote: `${p1.skillLevel || "Unrated"} + ${p2.skillLevel || "Unrated"}`,
+      };
       setSoloQueue(pool);
       setPairedTeams((prev) => [pair, ...prev]);
       setSpotlightName(pair.name);
@@ -108,7 +125,8 @@ export function PickerWheelDraw({
       setPairedTeams((prev) => [...res.pairs, ...prev]);
       setSoloQueue([]);
       setProof({ seed: res.verifiableSeed, hash: res.proofHash });
-      setSpotlightName(`${res.pairs.length} fair pairs generated`);
+      setPairingNote(res.pairingNote || null);
+      setSpotlightName(`${res.pairs.length} skill-balanced pairs generated`);
     }
     setIsSpinning(false);
   };
@@ -119,7 +137,7 @@ export function PickerWheelDraw({
         <div className="space-y-1">
           <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-[#059669]">
             <Dices className="w-3.5 h-3.5 shrink-0" />
-            <span>Impartial Random Partner Draw</span>
+            <span>Skill-balanced random partner draw</span>
           </div>
           <h3 className="text-base font-black text-[#0F172A] flex items-center gap-1.5">
             <span>
@@ -127,7 +145,7 @@ export function PickerWheelDraw({
             </span>
             <InfoTip
               title="How Partner Wheel Works"
-              text="Put solo players in the wheel and spin! It picks partners randomly like pulling names out of a hat, so nobody can cheat or pick favorites."
+              text="Players are shuffled randomly inside a genuine skill band from host averages, then partner averages. Unrated players stay with other newcomers. Nobody can pick favourites, and Beginner + Pro accidents are avoided."
             />
           </h3>
         </div>
@@ -163,7 +181,7 @@ export function PickerWheelDraw({
                 <span className="font-bold uppercase tracking-wider text-[#34D399]">
                   Large Pool Mode ({soloQueue.length} Players)
                 </span>
-                <span>Zero-Bias Shuffle</span>
+                <span>Skill-band shuffle</span>
               </div>
               <div className={`grid grid-cols-2 gap-1.5 transition-opacity ${isSpinning ? "opacity-50 animate-pulse" : "opacity-100"}`}>
                 {soloQueue.slice(0, 12).map((p) => (
@@ -221,7 +239,7 @@ export function PickerWheelDraw({
 
           {pairedTeams.length === 0 ? (
             <div className="rounded-xl border border-dashed border-[#E2E8E5] bg-[#F5F7F6] p-6 text-center text-xs text-slate-500">
-              Click <strong>Spin 1 Pair</strong> or <strong>Fair-Pair All</strong> to pair solo players impartially.
+              Click <strong>Spin 1 Pair</strong> or <strong>Fair-Pair All</strong> to pair solo players randomly inside a genuine skill band.
             </div>
           ) : (
             <div className="max-h-60 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2 pr-1">
@@ -229,15 +247,23 @@ export function PickerWheelDraw({
                 <div key={`${pair.name}-${idx}`} className="rounded-xl border border-[#E2E8E5] bg-[#F5F7F6] px-3 py-2 text-xs">
                   <span className="text-[10px] font-bold text-[#059669] block">Pair #{idx + 1}</span>
                   <span className="font-bold text-[#0F172A] truncate block">{pair.name}</span>
+                  {pair.skillNote && (
+                    <span className="text-[10px] text-slate-500 block truncate">{pair.skillNote}</span>
+                  )}
                 </div>
               ))}
             </div>
           )}
 
           {proof && (
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-1 text-[11px] font-bold text-[#065F46]">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Fair Random Draw Verified</span>
+            <div className="space-y-2">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-1 text-[11px] font-bold text-[#065F46]">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Skill-banded random draw verified</span>
+              </div>
+              {pairingNote && (
+                <p className="text-[11px] text-slate-600 leading-relaxed">{pairingNote}</p>
+              )}
             </div>
           )}
         </div>

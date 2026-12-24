@@ -14,6 +14,7 @@ import {
   FeedbackTriggerButton,
   InlineStarFeedbackPrompt,
 } from "@/features/feedback/FeedbackModal";
+import { PartnerRatingPrompt } from "@/features/ratings/PartnerRatingPrompt";
 
 interface RegRow {
   id: string;
@@ -23,13 +24,14 @@ interface RegRow {
   tournamentStatus?: string;
   category: string;
   partnerName?: string;
+  partnerId?: string | null;
   status: string;
   amount: number;
   createdAt: string;
 }
 
 export default function MyGamesPage() {
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const [tab, setTab] = useState<"matches" | "entries">("matches");
   const [loading, setLoading] = useState(true);
   const [matches, setMatches] = useState<Array<ScorecardMatch & { didWin?: boolean }>>([]);
@@ -40,6 +42,7 @@ export default function MyGamesPage() {
 
   useEffect(() => {
     let active = true;
+    if (authLoading) return;
     if (!user) {
       setLoading(false);
       return;
@@ -63,7 +66,7 @@ export default function MyGamesPage() {
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [user, authLoading]);
 
   const markRated = (tournamentId?: string | null) => {
     if (!tournamentId) return;
@@ -102,6 +105,8 @@ export default function MyGamesPage() {
 
         <LiveCourtAlertsBanner />
 
+        <PartnerRatingPrompt registrations={registrations} />
+
         {pendingReviewReg && pendingReviewReg.tournamentId && (
           <InlineStarFeedbackPrompt
             roleSource="PLAYER"
@@ -137,7 +142,7 @@ export default function MyGamesPage() {
           </button>
         </div>
 
-        {loading ? (
+        {loading || authLoading ? (
           <div className="py-12 flex items-center justify-center gap-2 text-xs font-bold text-slate-500">
             <Loader2 className="w-4 h-4 animate-spin text-coral" />
             <span>Loading your match history...</span>

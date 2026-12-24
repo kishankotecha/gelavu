@@ -20,6 +20,8 @@ import { SubmitHostKycDto } from './dto/submit-host-kyc.dto';
 import { serializeUser } from './user.serializer';
 import type { SerializedUser } from './users.types';
 import { NotificationsService } from '../notifications/notifications.service';
+import { PricingService } from '../pricing/pricing.service';
+import { verifyRazorpayPayment } from '../../common/razorpay-verify';
 
 /** Drops keys whose value is undefined so omitted DTO fields never overwrite stored data. */
 function definedFields<T extends object>(dto: T): Partial<T> {
@@ -44,6 +46,7 @@ export class UsersService {
     @InjectRepository(Fixture)
     private readonly fixtureRepository: Repository<Fixture>,
     private readonly notifications: NotificationsService,
+    private readonly pricing: PricingService,
   ) {}
 
   async getMyMatches(userId: string) {
@@ -165,8 +168,11 @@ export class UsersService {
       contactPhone?: string;
       paymentMethod?: string;
       razorpayPaymentId?: string;
+      razorpayOrderId?: string;
+      razorpaySignature?: string;
     },
   ) {
+    const verified = verifyRazorpayPayment(body);
     const user = await this.loadUser(userId);
     if (!user.roles?.includes('HOST')) {
       user.roles = [...(user.roles || ['PLAYER']), 'HOST'];
@@ -188,14 +194,18 @@ export class UsersService {
       host.contact_phone = body.contactPhone.trim();
     }
 
+    const quote = await this.pricing.hostPlanQuote({ product: 'HOST_STUDIO' });
     host.kyc_documents = {
       ...(host.kyc_documents || {}),
       activationPayment: {
         paid: true,
-        amount: 999,
+        amount: quote.payable,
+        listPrice: quote.listPrice,
+        discount: quote.discount,
+        offerBadge: quote.offer?.badgeLabel ?? null,
         gateway: 'RAZORPAY',
         paymentMethod: body.paymentMethod || 'UPI',
-        paymentId: body.razorpayPaymentId?.trim() || `pay_rzp_${Date.now()}`,
+        paymentId: verified.paymentId,
         paidAt: new Date().toISOString(),
       },
     };

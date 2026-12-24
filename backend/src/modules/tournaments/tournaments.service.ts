@@ -1,5 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { randomUUID } from 'crypto';
+import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Not, Repository } from 'typeorm';
 import { repoOf, runInTransaction } from '../../common/database';
@@ -24,7 +23,16 @@ import {
   ensureDefaultSport,
   listQueryForMode,
 } from './tournaments.helpers';
+import {
+  PRIVATE_ROOM_PASS_RUPEES,
+  isPrivateRoom,
+  normalizeCommercialMode,
+} from './commercial.helper';
 import { NotificationsService } from '../notifications/notifications.service';
+import { PricingService } from '../pricing/pricing.service';
+import { User as AuthUser } from '../../database/entities/user.entity';
+import { assertHostOrAdmin } from './access.helper';
+import { verifyRazorpayPayment } from '../../common/razorpay-verify';
 
 @Injectable()
 export class TournamentsService {
@@ -39,14 +47,23 @@ export class TournamentsService {
     private readonly userRepo: Repository<User>,
     private readonly dataSource: DataSource,
     private readonly notifications: NotificationsService,
+    private readonly pricing: PricingService,
   ) {}
 
-  async list(mode: 'public' | 'archived' | 'admin' | 'host' = 'public') {
+  async list(
+    mode: 'public' | 'archived' | 'admin' | 'host' = 'public',
+    hostUserId?: string,
+    isAdmin = false,
+  ) {
     const query = listQueryForMode(mode);
-    return this.tournamentRepo.find({
+    const rows = await this.tournamentRepo.find({
       ...query,
+      ...(mode === 'host' && hostUserId && !isAdmin
+        ? { where: { ...(query.where as object), host_id: hostUserId } }
+        : {}),
       relations: { city: true, categories: true },
     });
+    return this.pricing.attachPublicOffers(rows);
   }
 
   async getByIdOrSlug(idOrSlug: string) {
@@ -58,7 +75,8 @@ export class TournamentsService {
       relations: { city: true, categories: true },
     });
     if (!found) throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
-    return found;
+    const [withOffer] = await this.pricing.attachPublicOffers([found]);
+    return withOffer;
   }
 
   /**
@@ -66,12 +84,13 @@ export class TournamentsService {
    * in one transaction so partial seed rows are never left behind.
    */
   async create(dto: CreateTournamentDto, hostUserId?: string) {
-    const fallbackUser = hostUserId
-      ? await this.userRepo.findOne({
-          where: { id: hostUserId },
-          relations: { host_profile: true },
-        })
-      : await this.userRepo.findOne({ where: {} });
+    if (!hostUserId) {
+      throw new UnauthorizedException('Sign in as a host to create a tournament.');
+    }
+    const fallbackUser = await this.userRepo.findOne({
+      where: { id: hostUserId },
+      relations: { host_profile: true },
+    });
 
     if (
       hostUserId &&
@@ -86,23 +105,7 @@ export class TournamentsService {
     }
 
     if (!fallbackUser) {
-      const slug = await buildUniqueSlug(this.tournamentRepo, dto.title);
-      return {
-        id: randomUUID(),
-        slug,
-        title: dto.title,
-        series: dto.tier ?? null,
-        venue_name: dto.venueName,
-        address: dto.address,
-        area: dto.area ?? null,
-        latitude: dto.lat ?? 12.9716,
-        longitude: dto.lng ?? 77.5946,
-        starts_at: dto.startDate,
-        ends_at: dto.endDate,
-        prize_pool: dto.prizePool,
-        prize_breakdown: dto.prizeBreakdown ?? null,
-        status: TournamentStatus.DRAFT,
-      };
+      throw new NotFoundException('Host account not found.');
     }
 
     return runInTransaction(this.dataSource, async (manager) => {
@@ -140,6 +143,8 @@ export class TournamentsService {
           prize_pool: dto.prizePool,
           prize_breakdown: dto.prizeBreakdown ?? null,
           status: TournamentStatus.DRAFT,
+          commercial_mode: normalizeCommercialMode(dto.commercialMode),
+          room_pass_paid: false,
         }),
       );
       this.notifications.notifyRole('ADMIN', {
@@ -153,21 +158,24 @@ export class TournamentsService {
     });
   }
 
-  async updateById(id: string, dto: UpdateTournamentDto) {
+  async updateById(id: string, dto: UpdateTournamentDto, user: AuthUser) {
     const existing = await this.getByIdOrSlug(id);
+    assertHostOrAdmin(user, existing);
     applyTournamentUpdates(existing, dto);
     return this.tournamentRepo.save(existing);
   }
 
-  async softDeleteById(id: string) {
+  async softDeleteById(id: string, user: AuthUser) {
     const existing = await this.getByIdOrSlug(id);
+    assertHostOrAdmin(user, existing);
     return this.setSuspensionState(existing, TournamentStatus.CANCELLED, true, 'SOFT_DELETED', {
       deleted: true,
     });
   }
 
-  async restoreById(id: string) {
+  async restoreById(id: string, user: AuthUser) {
     const existing = await this.findStrictById(id);
+    assertHostOrAdmin(user, existing);
     return this.setSuspensionState(existing, TournamentStatus.REGISTRATION_OPEN, false, null, {
       restored: true,
     });
@@ -175,24 +183,72 @@ export class TournamentsService {
 
   async approveById(id: string) {
     const existing = await this.findStrictById(id);
+    if (isPrivateRoom(existing) && !existing.room_pass_paid) {
+      throw new BadRequestException(
+        `Private Room Pass (₹${PRIVATE_ROOM_PASS_RUPEES}) must be paid before "${existing.title}" can go live.`,
+      );
+    }
     const res = await this.setSuspensionState(existing, TournamentStatus.REGISTRATION_OPEN, false, null, {
       approved: true,
     });
     this.notifications.notifyUser(existing.host_id, {
       type: 'TOURNAMENT_APPROVED',
-      title: 'Tournament approved & live!',
-      message: `${existing.title} is now live for player registrations.`,
+      title: isPrivateRoom(existing)
+        ? 'Private Room approved'
+        : 'Tournament approved & live!',
+      message: isPrivateRoom(existing)
+        ? `${existing.title} is ready as an invite-only Private Room.`
+        : `${existing.title} is now live for player registrations.`,
       href: `/host/tournaments/${existing.id}`,
       tournamentId: existing.id,
     });
-    this.notifications.notifyRole('PLAYER', {
-      type: 'TOURNAMENT_APPROVED',
-      title: 'New tournament open!',
-      message: `${existing.title} just opened for registration.`,
-      href: `/tournaments/${existing.slug}`,
-      tournamentId: existing.id,
-    });
+    if (!isPrivateRoom(existing)) {
+      this.notifications.notifyRole('PLAYER', {
+        type: 'TOURNAMENT_APPROVED',
+        title: 'New tournament open!',
+        message: `${existing.title} just opened for registration.`,
+        href: `/tournaments/${existing.slug}`,
+        tournamentId: existing.id,
+      });
+    }
     return res;
+  }
+
+  async payRoomPass(
+    id: string,
+    user: AuthUser,
+    body?: {
+      paymentMethod?: string;
+      razorpayPaymentId?: string;
+      razorpayOrderId?: string;
+      razorpaySignature?: string;
+    },
+  ) {
+    const existing = await this.findStrictById(id);
+    assertHostOrAdmin(user, existing);
+    if (!isPrivateRoom(existing)) {
+      throw new BadRequestException(
+        'Room Pass applies only to Private Room events.',
+      );
+    }
+    const verified = verifyRazorpayPayment(body || {});
+    if (!existing.room_pass_paid) {
+      existing.room_pass_paid = true;
+      existing.room_pass_payment_id = verified.paymentId;
+      existing.room_pass_paid_at = new Date();
+      await this.tournamentRepo.save(existing);
+    }
+    return {
+      id: existing.id,
+      commercial_mode: existing.commercial_mode,
+      room_pass_paid: existing.room_pass_paid,
+      room_pass_payment_id: existing.room_pass_payment_id,
+      amount: (await this.pricing.hostPlanQuote({
+        product: 'PRIVATE_ROOM_PASS',
+        tournamentId: existing.id,
+      })).payable,
+      paymentMethod: body?.paymentMethod || 'UPI',
+    };
   }
 
   async rejectById(id: string, reason?: string) {
@@ -212,13 +268,13 @@ export class TournamentsService {
     return res;
   }
 
-  async getHostPayouts(hostUserId?: string) {
+  async getHostPayouts(hostUserId: string, isAdmin = false) {
     const tourRepo = this.tournamentRepo;
     const paymentRepo = tourRepo.manager.getRepository(Payment);
     const payoutRepo = tourRepo.manager.getRepository(Payout);
 
     const tournaments = await tourRepo.find({
-      where: hostUserId ? { host_id: hostUserId } : {},
+      where: isAdmin ? {} : { host_id: hostUserId },
       order: { created_at: 'DESC' },
     });
     const tourIds = tournaments.map((t) => t.id);

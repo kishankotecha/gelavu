@@ -1,4 +1,13 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { User as AuthUser } from '../../database/entities/user.entity';
+import { TournamentStatus } from '../../database/entities/tournament.entity';
+import { Payment, PaymentShare, PaymentStatus } from '../../database/entities/payment.entity';
+import { PricingService } from '../pricing/pricing.service';
+import { assertHostOrAdmin } from './access.helper';
+import { isPrivateRoom } from './commercial.helper';
+import { verifyRazorpayPayment } from '../../common/razorpay-verify';
+import { PlayerRegisterDto } from './dto/player-register.dto';
+import { WalletTransaction, WalletTxType } from '../../database/entities/wallet-transaction.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { NotificationsService } from '../notifications/notifications.service';
 import { DataSource, EntityManager, Not, Repository } from 'typeorm';
@@ -15,6 +24,11 @@ import {
 } from '../../database/entities/tournament-category.entity';
 import { User } from '../../database/entities/user.entity';
 import {
+  PlayerProfile,
+  PlayingLevel,
+} from '../../database/entities/player-profile.entity';
+import { snapshotFromProfile } from '../ratings/skill-rating.helpers';
+import {
   CreateTournamentEntryDto,
   UpdateTournamentEntryDto,
 } from './dto/entries.dto';
@@ -26,6 +40,7 @@ import type {
   MappedEntry,
 } from './entries.types';
 import { UUID_RE } from './tournaments.helpers';
+import { assertHostCanAddPlayers } from './commercial.helper';
 
 export type { MappedEntry } from './entries.types';
 
@@ -42,22 +57,54 @@ export class TournamentEntriesService {
     private readonly userRepo: Repository<User>,
     private readonly dataSource: DataSource,
     private readonly notifications: NotificationsService,
+    @InjectRepository(Payment)
+    private readonly paymentRepo: Repository<Payment>,
+    private readonly pricing: PricingService,
   ) {}
 
-  async listEntries(idOrSlug: string): Promise<MappedEntry[]> {
+  async listEntries(idOrSlug: string, user: AuthUser): Promise<MappedEntry[]> {
     const tournament = await this.resolveTournament(idOrSlug);
     if (!tournament) return [];
+    assertHostOrAdmin(user, tournament);
 
     const rows = await this.registrationRepo.find({
       where: {
         tournament_id: tournament.id,
         status: Not(RegistrationStatus.CANCELLED),
       },
-      relations: { player: true, category: true },
+      relations: {
+        player: { player_profile: true },
+        partner: { player_profile: true },
+        category: true,
+      },
       order: { created_at: 'DESC' },
     });
 
+    for (const row of rows) {
+      await this.attachKnownPartner(row);
+    }
+
     return rows.map((r) => this.mapRegistration(r));
+  }
+
+  async listPublicRoster(idOrSlug: string) {
+    const tournament = await this.resolveTournament(idOrSlug);
+    if (!tournament) return [];
+    const rows = await this.registrationRepo.find({
+      where: {
+        tournament_id: tournament.id,
+        status: RegistrationStatus.CONFIRMED,
+      },
+      relations: { player: true, partner: true, category: true },
+      order: { created_at: 'ASC' },
+      take: 200,
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.player?.name || 'Player',
+      partnerName: row.partner?.name || row.partner_name || null,
+      category: row.category?.name || 'Open',
+    }));
   }
 
   async getSlotSummary(idOrSlug: string) {
@@ -112,9 +159,11 @@ export class TournamentEntriesService {
   async requestSlotExpansion(
     idOrSlug: string,
     body: { categoryId: string; requestedMaxSlots: number; reason: string },
+    user: AuthUser,
   ) {
     const tournament = await this.resolveTournament(idOrSlug);
     if (!tournament) throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
+    assertHostOrAdmin(user, tournament);
 
     const category = await this.categoryRepo.findOne({
       where: { id: body.categoryId, tournament_id: tournament.id },
@@ -171,18 +220,23 @@ export class TournamentEntriesService {
   async addEntry(
     idOrSlug: string,
     dto: CreateTournamentEntryDto,
+    user: AuthUser,
   ): Promise<MappedEntry> {
     const tournament = await this.resolveTournament(idOrSlug);
     if (!tournament) {
       throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
     }
+    assertHostOrAdmin(user, tournament);
+    assertHostCanAddPlayers(tournament);
 
     return runInTransaction(this.dataSource, async (manager) => {
       const player = await this.findOrCreatePlayerWith(
         manager,
         dto.name,
         dto.phone,
+        dto.skillLevel,
       );
+      const partner = await this.resolvePartnerWith(manager, dto, player.id);
       const category = await this.findOrCreateCategoryWith(
         manager,
         tournament.id,
@@ -202,7 +256,12 @@ export class TournamentEntriesService {
         relations: { player: true, category: true },
       });
       if (existing) {
-        return this.mapRegistration(existing, dto);
+        if (!existing.partner_id && partner) {
+          existing.partner_id = partner.id;
+          existing.partner_name = partner.name;
+          await registrationRepo.save(existing);
+        }
+        return this.reloadMappedEntry(manager, existing.id, dto);
       }
 
       const toStatus = this.toDbStatus(dto.status);
@@ -222,8 +281,9 @@ export class TournamentEntriesService {
           tournament_id: tournament.id,
           category_id: category.id,
           player_id: player.id,
-          partner_name: dto.partnerName?.trim() || null,
-          partner_phone: dto.partnerPhone?.trim() || null,
+          partner_id: partner?.id ?? null,
+          partner_name: dto.partnerName?.trim() || partner?.name || null,
+          partner_phone: dto.partnerPhone?.trim() || partner?.phone || null,
           status: toStatus,
           is_host_added: dto.sourceBadge !== 'PUBLIC',
           total_amount: feeNum,
@@ -235,9 +295,7 @@ export class TournamentEntriesService {
         await categoryRepo.save(category);
       }
 
-      saved.player = player;
-      saved.category = category;
-      return this.mapRegistration(saved, dto);
+      return this.reloadMappedEntry(manager, saved.id, dto);
     });
   }
 
@@ -245,11 +303,14 @@ export class TournamentEntriesService {
   async addBulkEntries(
     idOrSlug: string,
     items: CreateTournamentEntryDto[],
+    user: AuthUser,
   ): Promise<MappedEntry[]> {
     const tournament = await this.resolveTournament(idOrSlug);
     if (!tournament) {
       throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
     }
+    assertHostOrAdmin(user, tournament);
+    assertHostCanAddPlayers(tournament);
 
     return runInTransaction(this.dataSource, async (manager) => {
       const results: MappedEntry[] = [];
@@ -265,11 +326,13 @@ export class TournamentEntriesService {
     idOrSlug: string,
     entryId: string,
     dto: UpdateTournamentEntryDto,
+    user: AuthUser,
   ): Promise<MappedEntry> {
     const tournament = await this.resolveTournament(idOrSlug);
     if (!tournament) {
       throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
     }
+    assertHostOrAdmin(user, tournament);
     const existing = await this.registrationRepo.findOne({
       where: { id: entryId, tournament_id: tournament.id },
       relations: { player: true, category: true },
@@ -290,11 +353,13 @@ export class TournamentEntriesService {
   async removeEntry(
     idOrSlug: string,
     entryId: string,
+    user: AuthUser,
   ): Promise<EntryDeleteResult> {
     const tournament = await this.resolveTournament(idOrSlug);
     if (!tournament) {
       throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
     }
+    assertHostOrAdmin(user, tournament);
 
     return runInTransaction(this.dataSource, async (manager) => {
       const registrationRepo = repoOf(manager, Registration);
@@ -321,9 +386,10 @@ export class TournamentEntriesService {
   }
 
   /** Cancel all open entries and zero slot counters atomically. */
-  async resetEntries(idOrSlug: string): Promise<EntryResetResult> {
+  async resetEntries(idOrSlug: string, user: AuthUser): Promise<EntryResetResult> {
     const tournament = await this.resolveTournament(idOrSlug);
     if (!tournament) return { reset: true, count: 0 };
+    assertHostOrAdmin(user, tournament);
 
     return runInTransaction(this.dataSource, async (manager) => {
       const registrationRepo = repoOf(manager, Registration);
@@ -344,6 +410,172 @@ export class TournamentEntriesService {
     });
   }
 
+  async registerPaidPlayer(idOrSlug: string, user: AuthUser, dto: PlayerRegisterDto) {
+    const tournament = await this.resolveTournament(idOrSlug);
+    if (!tournament) throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
+    if (isPrivateRoom(tournament)) {
+      throw new BadRequestException(
+        'This is a Private Room. The host adds players after buying the Room Pass.',
+      );
+    }
+    if (
+      tournament.status !== TournamentStatus.REGISTRATION_OPEN &&
+      tournament.status !== TournamentStatus.UPCOMING &&
+      tournament.status !== TournamentStatus.LIVE
+    ) {
+      throw new BadRequestException('Registration is closed for this tournament.');
+    }
+
+    const quote = await this.pricing.quote({
+      tournamentId: tournament.id,
+      category: dto.category,
+      playerUserId: user.id,
+      playerEmail: user.email,
+    });
+    if (quote.lockedPaidAmount != null) {
+      const existing = await this.registrationRepo.findOne({
+        where: {
+          tournament_id: tournament.id,
+          player_id: user.id,
+          status: RegistrationStatus.CONFIRMED,
+        },
+        relations: { category: true, player: true },
+      });
+      return {
+        registered: true,
+        alreadyRegistered: true,
+        registrationId: existing?.id ?? null,
+        quotedTotal: quote.lockedPaidAmount,
+      };
+    }
+
+    let gateway = 'RAZORPAY';
+    let orderId = '';
+    let paymentId: string | null = null;
+    let signature: string | null = dto.razorpaySignature?.trim() || null;
+
+    if (quote.total <= 0) {
+      gateway = 'COMP';
+      orderId = `COMP-${tournament.id}-${user.id}`;
+      paymentId = orderId;
+    } else if (dto.paymentMethod === 'RAZORPAY') {
+      const verified = verifyRazorpayPayment(dto);
+      gateway = 'RAZORPAY';
+      orderId = verified.orderId;
+      paymentId = verified.paymentId;
+    } else {
+      if (!dto.walletTransactionId?.trim()) {
+        throw new BadRequestException('Wallet payment is missing a transaction reference.');
+      }
+      const walletTx = await this.dataSource.getRepository(WalletTransaction).findOne({
+        where: {
+          id: dto.walletTransactionId,
+          user_id: user.id,
+          type: WalletTxType.ENTRY_DEBIT,
+        },
+      });
+      if (!walletTx || Number(walletTx.amount) + 0.001 < quote.total) {
+        throw new BadRequestException('Wallet payment could not be matched to this entry.');
+      }
+      gateway = 'WALLET';
+      orderId = walletTx.reference_id || walletTx.id;
+      paymentId = walletTx.id;
+    }
+
+    const saved = await runInTransaction(this.dataSource, async (manager) => {
+      const categoryRepo = repoOf(manager, TournamentCategory);
+      const registrationRepo = repoOf(manager, Registration);
+      const paymentRepo = repoOf(manager, Payment);
+
+      const category =
+        (await categoryRepo.findOne({
+          where: { tournament_id: tournament.id, name: dto.category },
+        })) ||
+        (await categoryRepo
+          .createQueryBuilder('c')
+          .where('c.tournament_id = :tid', { tid: tournament.id })
+          .andWhere('LOWER(c.name) LIKE :name', { name: `%${dto.category.toLowerCase()}%` })
+          .getOne());
+      if (!category) throw new NotFoundException('Category not found for this tournament.');
+
+      const existing = await registrationRepo.findOne({
+        where: {
+          category_id: category.id,
+          player_id: user.id,
+          status: Not(RegistrationStatus.CANCELLED),
+        },
+      });
+      if (existing?.status === RegistrationStatus.CONFIRMED) {
+        return existing;
+      }
+
+      const waitlist = category.filled_slots >= category.max_slots;
+      const registration = existing
+        ? existing
+        : registrationRepo.create({
+            tournament_id: tournament.id,
+            category_id: category.id,
+            player_id: user.id,
+            partner_name: dto.partnerName?.trim() || null,
+            partner_phone: dto.partnerPhone?.trim() || null,
+            is_host_added: false,
+            total_amount: quote.total,
+          });
+      registration.status = waitlist ? RegistrationStatus.WAITLISTED : RegistrationStatus.CONFIRMED;
+      registration.total_amount = quote.total;
+      registration.partner_name = dto.partnerName?.trim() || registration.partner_name;
+      registration.partner_phone = dto.partnerPhone?.trim() || registration.partner_phone;
+      const stored = await registrationRepo.save(registration);
+
+      if (!waitlist && !existing) {
+        category.filled_slots += 1;
+        await categoryRepo.save(category);
+      }
+
+      const alreadyPaid = await paymentRepo.findOne({
+        where: { gateway, order_id: orderId },
+      });
+      if (!alreadyPaid) {
+        await paymentRepo.save(
+          paymentRepo.create({
+            registration_id: stored.id,
+            payer_user_id: user.id,
+            gateway,
+            order_id: orderId,
+            payment_id: paymentId,
+            signature,
+            payment_share: PaymentShare.FULL,
+            amount: quote.total,
+            platform_fee: quote.platformFee,
+            host_share: quote.hostShare,
+            status: PaymentStatus.SUCCESS,
+          }),
+        );
+      }
+
+      return stored;
+    });
+
+    this.notifications.notifyUser(user.id, {
+      type: 'TOURNAMENT_APPROVED',
+      title: saved.status === RegistrationStatus.WAITLISTED ? 'You are on the waitlist' : 'Entry confirmed',
+      message:
+        saved.status === RegistrationStatus.WAITLISTED
+          ? `${tournament.title} is full. Your payment is held and you are on the waitlist.`
+          : `${tournament.title}: your entry is confirmed.`,
+      href: '/my-games',
+      tournamentId: tournament.id,
+    });
+
+    return {
+      registered: true,
+      alreadyRegistered: false,
+      registrationId: saved.id,
+      status: saved.status,
+      quotedTotal: quote.total,
+    };
+  }
+
   private async addEntryInTx(
     manager: EntityManager,
     tournament: Tournament,
@@ -353,7 +585,9 @@ export class TournamentEntriesService {
       manager,
       dto.name,
       dto.phone,
+      dto.skillLevel,
     );
+    const partner = await this.resolvePartnerWith(manager, dto, player.id);
     const category = await this.findOrCreateCategoryWith(
       manager,
       tournament.id,
@@ -373,7 +607,12 @@ export class TournamentEntriesService {
       relations: { player: true, category: true },
     });
     if (existing) {
-      return this.mapRegistration(existing, dto);
+      if (!existing.partner_id && partner) {
+        existing.partner_id = partner.id;
+        existing.partner_name = partner.name;
+        await registrationRepo.save(existing);
+      }
+      return this.reloadMappedEntry(manager, existing.id, dto);
     }
 
     const isFull = category.filled_slots >= category.max_slots;
@@ -384,8 +623,9 @@ export class TournamentEntriesService {
         tournament_id: tournament.id,
         category_id: category.id,
         player_id: player.id,
-        partner_name: dto.partnerName?.trim() || null,
-        partner_phone: dto.partnerPhone?.trim() || null,
+        partner_id: partner?.id ?? null,
+        partner_name: dto.partnerName?.trim() || partner?.name || null,
+        partner_phone: dto.partnerPhone?.trim() || partner?.phone || null,
         status,
         is_host_added: dto.sourceBadge !== 'PUBLIC',
         total_amount: feeNum,
@@ -397,9 +637,7 @@ export class TournamentEntriesService {
       await categoryRepo.save(category);
     }
 
-    saved.player = player;
-    saved.category = category;
-    return this.mapRegistration(saved, dto);
+    return this.reloadMappedEntry(manager, saved.id, dto);
   }
 
   private async resolveTournament(idOrSlug: string) {
@@ -423,20 +661,131 @@ export class TournamentEntriesService {
     manager: EntityManager,
     name: string,
     rawPhone?: string,
+    skillHint?: string,
   ): Promise<User> {
     const userRepo = repoOf(manager, User);
     const cleanPhone =
       rawPhone?.trim() ||
       `+91 98${Math.floor(10000000 + Math.random() * 89999999)}`;
-    const existing = await userRepo.findOne({ where: { phone: cleanPhone } });
-    if (existing) return existing;
-    return userRepo.save(
+    const existing = await userRepo.findOne({
+      where: { phone: cleanPhone },
+      relations: { player_profile: true },
+    });
+    if (existing) {
+      await this.ensurePlayerProfile(manager, existing, skillHint);
+      return existing;
+    }
+    const created = await userRepo.save(
       userRepo.create({
         name: name.trim(),
         phone: cleanPhone,
         roles: ['PLAYER'],
       }),
     );
+    await this.ensurePlayerProfile(manager, created, skillHint);
+    return created;
+  }
+
+  private async ensurePlayerProfile(
+    manager: EntityManager,
+    user: User,
+    skillHint?: string,
+  ) {
+    const profileRepo = repoOf(manager, PlayerProfile);
+    let profile =
+      user.player_profile ??
+      (await profileRepo.findOne({ where: { user_id: user.id } }));
+    if (!profile) {
+      profile = await profileRepo.save(
+        profileRepo.create({
+          user_id: user.id,
+          playing_level: this.playingLevelFromHint(skillHint),
+        }),
+      );
+    }
+    user.player_profile = profile;
+  }
+
+  private playingLevelFromHint(skillHint?: string): PlayingLevel {
+    const key = String(skillHint || '')
+      .trim()
+      .toUpperCase();
+    if (key === 'AMATEUR') return PlayingLevel.AMATEUR;
+    if (key === 'INTERMEDIATE') return PlayingLevel.INTERMEDIATE;
+    if (key === 'ADVANCED') return PlayingLevel.ADVANCED;
+    if (key === 'PRO' || key === 'PROFESSIONAL') return PlayingLevel.PRO;
+    return PlayingLevel.BEGINNER;
+  }
+
+  private async resolvePartnerWith(
+    manager: EntityManager,
+    dto: CreateTournamentEntryDto,
+    playerId: string,
+  ): Promise<User | null> {
+    const partnerName = dto.partnerName?.trim();
+    const partnerPhone = dto.partnerPhone?.trim();
+    if (!partnerName && !partnerPhone) return null;
+
+    const userRepo = repoOf(manager, User);
+    let partner: User | null = null;
+    if (partnerPhone) {
+      partner = await this.findOrCreatePlayerWith(
+        manager,
+        partnerName || 'Partner',
+        partnerPhone,
+      );
+    } else if (partnerName) {
+      const matches = await userRepo.find({
+        where: { name: partnerName },
+        relations: { player_profile: true },
+        take: 2,
+      });
+      if (matches.length === 1) partner = matches[0];
+    }
+
+    if (!partner || partner.id === playerId) return null;
+    await this.ensurePlayerProfile(manager, partner);
+    return partner;
+  }
+
+  private async attachKnownPartner(row: Registration) {
+    if (row.partner_id) return;
+    let partner: User | null = null;
+    if (row.partner_phone?.trim()) {
+      partner = await this.userRepo.findOne({
+        where: { phone: row.partner_phone.trim() },
+        relations: { player_profile: true },
+      });
+    }
+    if (!partner && row.partner_name?.trim()) {
+      const matches = await this.userRepo.find({
+        where: { name: row.partner_name.trim() },
+        relations: { player_profile: true },
+        take: 2,
+      });
+      if (matches.length === 1) partner = matches[0];
+    }
+    if (!partner || partner.id === row.player_id) return;
+    row.partner_id = partner.id;
+    row.partner = partner;
+    await this.registrationRepo.save(row);
+  }
+
+  private async reloadMappedEntry(
+    manager: EntityManager,
+    registrationId: string,
+    dto: CreateTournamentEntryDto,
+  ) {
+    const registrationRepo = repoOf(manager, Registration);
+    const full = await registrationRepo.findOne({
+      where: { id: registrationId },
+      relations: {
+        player: { player_profile: true },
+        partner: { player_profile: true },
+        category: true,
+      },
+    });
+    return this.mapRegistration(full as Registration, dto);
   }
 
   private async findOrCreateCategoryWith(
@@ -488,6 +837,10 @@ export class TournamentEntriesService {
 
     const sourceBadge: EntrySourceBadge =
       hint?.sourceBadge ?? (r.is_host_added ? 'HOST_MANUAL' : 'PUBLIC');
+    const snap = snapshotFromProfile(r.player?.player_profile);
+    const partnerSnap = r.partner
+      ? snapshotFromProfile(r.partner.player_profile)
+      : null;
 
     return {
       id: r.id,
@@ -495,8 +848,20 @@ export class TournamentEntriesService {
       phone: r.player?.phone ?? hint?.phone ?? '',
       email: r.player?.email ?? undefined,
       category: r.category?.name ?? hint?.category ?? "Men's Doubles",
-      partnerName: r.partner_name ?? undefined,
-      skillLevel: hint?.skillLevel ?? 'Intermediate',
+      partnerName: r.partner?.name ?? r.partner_name ?? undefined,
+      playerId: r.player_id,
+      partnerId: r.partner_id ?? undefined,
+      skillLevel: snap.label,
+      hostSkillAvg: snap.hostAvg,
+      hostSkillCount: snap.hostCount,
+      partnerSkillAvg: snap.partnerAvg,
+      partnerSkillLevel: partnerSnap?.label,
+      partnerHostSkillAvg: partnerSnap?.hostAvg ?? null,
+      partnerHostSkillCount: partnerSnap?.hostCount ?? 0,
+      partnerGenuineSkillScore: partnerSnap?.score ?? null,
+      partnerGenuineSkillSource: partnerSnap?.source,
+      genuineSkillScore: snap.score,
+      genuineSkillSource: snap.source,
       badges:
         sourceBadge === 'EXCEL_IMPORT'
           ? ['Bulk Import']

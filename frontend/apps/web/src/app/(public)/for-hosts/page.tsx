@@ -10,15 +10,17 @@ import {
   Trophy,
   Smartphone,
   Wallet,
-  Sparkles,
 } from "lucide-react";
 import {
   FEATURED,
   HOST_FAQ,
   HOST_STEPS,
-  LISTING_TIERS,
+  HOST_STUDIO,
+  PRIVATE_ROOM,
+  PUBLIC_CIRCUIT,
   WHO_DOES_WHAT,
 } from "@/config/host-process";
+import { HostPlanPrice } from "@/features/host/HostPlanPrice";
 
 export const metadata: Metadata = {
   title: "Badminton Tournament Management Software & Bracket Platform | Gelavu",
@@ -123,30 +125,28 @@ export default function ForHostsPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <div className="min-h-screen bg-navy text-white pb-24 selection:bg-coral selection:text-navy">
+      <div className="min-h-screen bg-navy pb-24 text-white selection:bg-[#FF685B] selection:text-black">
         <div className="mx-auto w-full max-w-5xl space-y-20 px-4 py-12 sm:px-6 sm:py-20">
           
           {/* Hero Section */}
           <header className="space-y-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-coral/30 text-coral text-xs font-black uppercase tracking-wider shadow-sm">
-              <Sparkles className="w-3.5 h-3.5 text-coral" />
-              <span>Badminton Tournament Management SaaS</span>
-            </div>
-            
-            <h1 className="text-balance text-4xl font-extrabold leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-6xl">
-              Run your tournament. Zero spreadsheets. <span className="underline decoration-coral decoration-wavy decoration-2 underline-offset-8">100% on-time payouts.</span>
+            <p className="text-xs font-black uppercase tracking-wider text-coral">For hosts</p>
+            <h1 className="text-balance text-4xl font-black tracking-tight leading-tight text-white sm:text-6xl">
+              Run your tournament.
+              <br />
+              Keep the payout.
             </h1>
 
             <p className="max-w-2xl text-lg leading-relaxed text-slate-300 font-medium">
-              Players register and pay securely via UPI, you get automated seeded brackets and live QR umpire scoring, and you receive 100% of entry fees via direct bank transfer.
+              Activate Host Studio once, then choose Public Circuit for marketplace play or Private Room when you want to add players and collect cash yourself.
             </p>
 
             <div className="flex flex-wrap items-center gap-4 pt-2">
               <Link
-                href="/host/tournaments/new"
-                className="inline-flex h-13 items-center gap-2 rounded-full bg-coral px-8 text-sm font-black text-navy transition hover:brightness-105 shadow-md hover:shadow-lg hover:-translate-y-0.5 transform transition-all cursor-pointer"
+                href="/host/verify"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-coral px-5 py-3 text-sm font-bold text-navy cursor-pointer"
               >
-                Launch tournament free <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                Activate Host Studio <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <a
                 href="#comparison"
@@ -185,7 +185,7 @@ export default function ForHostsPage() {
           >
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <div className="rounded-2xl border-2 border-navy/10 bg-white p-6 shadow-xl hover:border-coral/50 transition-all text-navy">
-                <div className="h-11 w-11 rounded-xl bg-navy text-coral flex items-center justify-center font-black mb-4">
+                <div className="h-11 w-11 rounded-xl bg-coral text-navy flex items-center justify-center font-black mb-4">
                   <Zap className="h-5 w-5" />
                 </div>
                 <h3 className="text-lg font-bold text-navy">Automated Seeded Brackets</h3>
@@ -195,7 +195,7 @@ export default function ForHostsPage() {
               </div>
 
               <div className="rounded-2xl border-2 border-navy/10 bg-white p-6 shadow-xl hover:border-coral/50 transition-all text-navy">
-                <div className="h-11 w-11 rounded-xl bg-navy text-coral flex items-center justify-center font-black mb-4">
+                <div className="h-11 w-11 rounded-xl bg-coral text-navy flex items-center justify-center font-black mb-4">
                   <QrCode className="h-5 w-5" />
                 </div>
                 <h3 className="text-lg font-bold text-navy">Mobile QR Umpire Scoring</h3>
@@ -205,7 +205,7 @@ export default function ForHostsPage() {
               </div>
 
               <div className="rounded-2xl border-2 border-navy/10 bg-white p-6 shadow-xl hover:border-coral/50 transition-all text-navy">
-                <div className="h-11 w-11 rounded-xl bg-navy text-coral flex items-center justify-center font-black mb-4">
+                <div className="h-11 w-11 rounded-xl bg-coral text-navy flex items-center justify-center font-black mb-4">
                   <ShieldCheck className="h-5 w-5" />
                 </div>
                 <h3 className="text-lg font-bold text-navy">100% Escrow Protection</h3>
@@ -215,7 +215,7 @@ export default function ForHostsPage() {
               </div>
 
               <div className="rounded-2xl border-2 border-navy/10 bg-white p-6 shadow-xl hover:border-coral/50 transition-all text-navy">
-                <div className="h-11 w-11 rounded-xl bg-navy text-coral flex items-center justify-center font-black mb-4">
+                <div className="h-11 w-11 rounded-xl bg-coral text-navy flex items-center justify-center font-black mb-4">
                   <Smartphone className="h-5 w-5" />
                 </div>
                 <h3 className="text-lg font-bold text-navy">Instant WhatsApp Match Calls</h3>
@@ -225,7 +225,7 @@ export default function ForHostsPage() {
               </div>
 
               <div className="rounded-2xl border-2 border-navy/10 bg-white p-6 shadow-xl hover:border-coral/50 transition-all text-navy">
-                <div className="h-11 w-11 rounded-xl bg-navy text-coral flex items-center justify-center font-black mb-4">
+                <div className="h-11 w-11 rounded-xl bg-coral text-navy flex items-center justify-center font-black mb-4">
                   <Trophy className="h-5 w-5" />
                 </div>
                 <h3 className="text-lg font-bold text-navy">Official Circuit Elo Sync</h3>
@@ -235,7 +235,7 @@ export default function ForHostsPage() {
               </div>
 
               <div className="rounded-2xl border-2 border-navy/10 bg-white p-6 shadow-xl hover:border-coral/50 transition-all text-navy">
-                <div className="h-11 w-11 rounded-xl bg-navy text-coral flex items-center justify-center font-black mb-4">
+                <div className="h-11 w-11 rounded-xl bg-coral text-navy flex items-center justify-center font-black mb-4">
                   <Wallet className="h-5 w-5" />
                 </div>
                 <h3 className="text-lg font-bold text-navy">Instant Winner Posters</h3>
@@ -262,53 +262,53 @@ export default function ForHostsPage() {
 
             <div className="overflow-x-auto rounded-3xl border-2 border-navy/10 bg-white shadow-2xl">
               <table className="w-full text-left text-sm">
-                <thead className="bg-[#EFECE3] border-b border-navy/10 text-xs uppercase font-black text-navy">
+                <thead className="bg-cream border-b border-navy/10 text-xs uppercase font-black text-navy">
                   <tr>
                     <th className="p-4 sm:p-5">Feature</th>
-                    <th className="p-4 sm:p-5 text-slate-600">Google Forms + WhatsApp</th>
-                    <th className="p-4 sm:p-5 text-slate-600">Legacy Desktop Software</th>
+                    <th className="p-4 sm:p-5 text-navy/60">Google Forms + WhatsApp</th>
+                    <th className="p-4 sm:p-5 text-navy/60">Legacy Desktop Software</th>
                     <th className="p-4 sm:p-5 bg-navy text-white font-black border-l border-navy">
                       Gelavu Tournament SaaS
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-navy/10 text-navy bg-white">
+                <tbody className="divide-y divide-navy/10 text-navy">
                   <tr className="hover:bg-cream/40 transition-colors">
                     <td className="p-4 sm:p-5 font-bold">Player Registration &amp; UPI Payments</td>
-                    <td className="p-4 sm:p-5 text-slate-600">Manual screenshot chasing, fake UPI proofs, chaotic reconciliation</td>
-                    <td className="p-4 sm:p-5 text-slate-600">No Indian payment gateways, cash on the day</td>
+                    <td className="p-4 sm:p-5 text-navy/60">Manual screenshot chasing, fake UPI proofs, chaotic reconciliation</td>
+                    <td className="p-4 sm:p-5 text-navy/60">No Indian payment gateways, cash on the day</td>
                     <td className="p-4 sm:p-5 bg-coral/10 font-black text-navy border-l border-coral/30">
                       ⚡ 10-sec UPI &amp; card checkout, automated waitlists &amp; escrow security
                     </td>
                   </tr>
                   <tr className="hover:bg-cream/40 transition-colors">
                     <td className="p-4 sm:p-5 font-bold">Brackets &amp; Fixture Draws</td>
-                    <td className="p-4 sm:p-5 text-slate-600">Manual paper/Excel draws with seed disputes and scheduling chaos</td>
-                    <td className="p-4 sm:p-5 text-slate-600">Complex 90s desktop UI, slow bye calculations</td>
+                    <td className="p-4 sm:p-5 text-navy/60">Manual paper/Excel draws with seed disputes and scheduling chaos</td>
+                    <td className="p-4 sm:p-5 text-navy/60">Complex 90s desktop UI, slow bye calculations</td>
                     <td className="p-4 sm:p-5 bg-coral/10 font-black text-navy border-l border-coral/30">
                       🎯 1-click automated seeded brackets with court-by-court scheduling matrix
                     </td>
                   </tr>
                   <tr className="hover:bg-cream/40 transition-colors">
                     <td className="p-4 sm:p-5 font-bold">Court Umpire Scoring</td>
-                    <td className="p-4 sm:p-5 text-slate-600">Paper scorecards, shouting names across courts</td>
-                    <td className="p-4 sm:p-5 text-slate-600">Requires dedicated laptops at each court table</td>
+                    <td className="p-4 sm:p-5 text-navy/60">Paper scorecards, shouting names across courts</td>
+                    <td className="p-4 sm:p-5 text-navy/60">Requires dedicated laptops at each court table</td>
                     <td className="p-4 sm:p-5 bg-coral/10 font-black text-navy border-l border-coral/30">
                       📱 Mobile QR scan—no app install needed. Live point-by-point telemetry
                     </td>
                   </tr>
                   <tr className="hover:bg-cream/40 transition-colors">
                     <td className="p-4 sm:p-5 font-bold">Match Calls &amp; Player Updates</td>
-                    <td className="p-4 sm:p-5 text-slate-600">Chaotic WhatsApp spam, players missing their slots</td>
-                    <td className="p-4 sm:p-5 text-slate-600">Only printed noticeboard charts</td>
+                    <td className="p-4 sm:p-5 text-navy/60">Chaotic WhatsApp spam, players missing their slots</td>
+                    <td className="p-4 sm:p-5 text-navy/60">Only printed noticeboard charts</td>
                     <td className="p-4 sm:p-5 bg-coral/10 font-black text-navy border-l border-coral/30">
                       💬 Automated WhatsApp notifications when courts free up
                     </td>
                   </tr>
                   <tr className="hover:bg-cream/40 transition-colors">
                     <td className="p-4 sm:p-5 font-bold">Winner Posters &amp; Social Fame</td>
-                    <td className="p-4 sm:p-5 text-slate-600">Hours spent editing templates on Canva after a 12-hour day</td>
-                    <td className="p-4 sm:p-5 text-slate-600">Basic plain-text results export</td>
+                    <td className="p-4 sm:p-5 text-navy/60">Hours spent editing templates on Canva after a 12-hour day</td>
+                    <td className="p-4 sm:p-5 text-navy/60">Basic plain-text results export</td>
                     <td className="p-4 sm:p-5 bg-coral/10 font-black text-navy border-l border-coral/30">
                       🏆 1-click high-res branded winner cards ready for Instagram &amp; WhatsApp
                     </td>
@@ -326,12 +326,12 @@ export default function ForHostsPage() {
                   key={s.title}
                   className="flex gap-4 rounded-2xl border-2 border-navy/10 bg-white p-5 shadow-xl text-navy"
                 >
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-navy text-sm font-extrabold text-coral">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-coral text-sm font-extrabold text-navy">
                     {i + 1}
                   </span>
                   <div>
                     <h3 className="text-base font-bold text-navy">{s.title}</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-slate-600">{s.text}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-navy/60">{s.text}</p>
                   </div>
                 </li>
               ))}
@@ -343,16 +343,16 @@ export default function ForHostsPage() {
             badge="Transparent Financials"
             id="money"
             title="How the money works"
-            sub="Simple, transparent, and the same for every tournament."
+            sub="Public Circuit uses player checkout and escrow. Private Room is a paid host lobby with offline cash collection."
           >
             <div className="grid items-stretch gap-3 md:grid-cols-[1fr_auto_1fr_auto_1fr]">
               {[
-                ["Player", "Pays the entry fee plus a small Gelavu fee online via UPI or Card."],
+                ["Public Circuit player", "Pays the entry fee plus a small Gelavu fee online via UPI or Card."],
                 [
                   "Gelavu Escrow",
-                  "Receives the payment, keeps its platform fee, and securely holds the entry fees until your event completes.",
+                  "On Public Circuit, Gelavu holds entry fees and releases 100% to the host after the event.",
                 ],
-                ["You (The Host)", "Receive 100% of the tournament entry fees directly in your bank account within 5 working days."],
+                ["Private Room host", "Pays the Room Pass, adds players, and collects cash offline. Entry money stays with the host."],
               ].map(([who, text], i) => (
                 <div key={who} className="contents">
                   {i > 0 && (
@@ -363,7 +363,7 @@ export default function ForHostsPage() {
                   )}
                   <div className="rounded-2xl border-2 border-navy/10 bg-white p-5 shadow-xl text-navy">
                     <h3 className="text-base font-extrabold text-navy">{who}</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-slate-600">{text}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-navy/60">{text}</p>
                   </div>
                 </div>
               ))}
@@ -372,45 +372,78 @@ export default function ForHostsPage() {
 
           {/* Pricing */}
           <Section
-            badge="Predictable Pricing"
+            badge="Clean product pricing"
             id="pricing"
-            title="Transparent listing fees"
-            sub="You pay a listing fee based on your number of slots. Players pay Gelavu's small fee on top of the entry fee. Prices include GST."
+            title="Two event products. One Host Studio."
+            sub="Player-count listing fees are gone. Public Circuit earns from player checkout. Private Room is a paid custom lobby for hosts who add players and collect cash themselves. Prices include GST."
           >
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 md:grid-cols-3">
               <div className="rounded-2xl border-2 border-navy/10 bg-white p-6 shadow-xl text-navy">
-                <h3 className="text-lg font-extrabold text-navy">Standard listing</h3>
-                <p className="text-xs text-slate-500 mt-1 mb-4">Complete bracket engine, umpire QR scoring, and direct payouts.</p>
-                <ul className="divide-y divide-navy/10 text-sm">
-                  {LISTING_TIERS.map((t) => (
-                    <li key={t.label} className="flex items-center justify-between py-2.5">
-                      <span className="text-slate-700 font-medium">{t.label}</span>
-                      <strong className="text-navy font-bold">{t.price}</strong>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="rounded-2xl border-2 border-coral bg-white p-6 shadow-xl text-navy relative overflow-hidden">
-                <div className="absolute top-0 right-0 bg-coral text-navy text-[10px] font-black uppercase px-3 py-1 rounded-bl-lg">
-                  Most Popular
-                </div>
-                <h3 className="flex items-baseline justify-between text-lg font-extrabold text-navy">
-                  <span>Featured listing add-on</span>
-                  <span className="text-coral font-black text-xl">+ {FEATURED.price}</span>
+                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{HOST_STUDIO.period}</p>
+                <h3 className="mt-1 flex items-baseline justify-between text-lg font-extrabold text-navy">
+                  <span>{HOST_STUDIO.name}</span>
+                  <HostPlanPrice product="HOST_STUDIO" fallback={HOST_STUDIO.price} />
                 </h3>
-                <p className="text-xs text-slate-500 mt-1 mb-4">Maximum exposure across the city circuit homepage and WhatsApp alerts.</p>
+                <p className="text-xs text-slate-500 mt-1 mb-4">Identity, KYC and the full organiser toolkit.</p>
                 <ul className="space-y-2.5 text-sm text-slate-700 font-medium">
-                  {FEATURED.points.map((p) => (
+                  {HOST_STUDIO.points.map((p) => (
                     <li key={p} className="flex items-start gap-2">
-                      <Check
-                        className="mt-0.5 h-4 w-4 shrink-0 text-coral"
-                        aria-hidden="true"
-                      />
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-navy" aria-hidden="true" />
                       {p}
                     </li>
                   ))}
                 </ul>
               </div>
+              <div className="rounded-2xl border-2 border-coral bg-white p-6 shadow-xl text-navy relative overflow-hidden">
+                <div className="absolute top-0 right-0 bg-coral text-white text-[10px] font-black uppercase px-3 py-1 rounded-bl-lg">
+                  Marketplace
+                </div>
+                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{PUBLIC_CIRCUIT.period}</p>
+                <h3 className="mt-1 flex items-baseline justify-between text-lg font-extrabold text-navy">
+                  <span>{PUBLIC_CIRCUIT.name}</span>
+                  <span className="text-coral font-black text-xl">{PUBLIC_CIRCUIT.price}</span>
+                </h3>
+                <p className="text-xs text-slate-500 mt-1 mb-4">Players discover the event and pay online. You keep 100% of entry fees.</p>
+                <ul className="space-y-2.5 text-sm text-slate-700 font-medium">
+                  {PUBLIC_CIRCUIT.points.map((p) => (
+                    <li key={p} className="flex items-start gap-2">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-coral" aria-hidden="true" />
+                      {p}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="rounded-2xl border-2 border-navy/10 bg-white p-6 shadow-xl text-navy">
+                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{PRIVATE_ROOM.period}</p>
+                <h3 className="mt-1 flex items-baseline justify-between text-lg font-extrabold text-navy">
+                  <span>{PRIVATE_ROOM.name}</span>
+                  <HostPlanPrice product="PRIVATE_ROOM_PASS" fallback={PRIVATE_ROOM.price} />
+                </h3>
+                <p className="text-xs text-slate-500 mt-1 mb-4">Custom lobby for academies that already have their own players and cash desk.</p>
+                <ul className="space-y-2.5 text-sm text-slate-700 font-medium">
+                  {PRIVATE_ROOM.points.map((p) => (
+                    <li key={p} className="flex items-start gap-2">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-navy" aria-hidden="true" />
+                      {p}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            <div className="rounded-2xl border-2 border-navy/10 bg-white p-6 shadow-xl text-navy">
+              <h3 className="flex items-baseline justify-between text-lg font-extrabold text-navy">
+                <span>Featured listing add-on</span>
+                <HostPlanPrice product="FEATURED_LISTING" fallback={FEATURED.price} prefix="+ " />
+              </h3>
+              <p className="text-xs text-slate-500 mt-1 mb-4">Optional Public Circuit boost for city homepage placement.</p>
+              <ul className="grid gap-2.5 sm:grid-cols-2 text-sm text-slate-700 font-medium">
+                {FEATURED.points.map((p) => (
+                  <li key={p} className="flex items-start gap-2">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-coral" aria-hidden="true" />
+                    {p}
+                  </li>
+                ))}
+              </ul>
             </div>
           </Section>
 
@@ -475,7 +508,7 @@ export default function ForHostsPage() {
 
           {/* FAQ */}
           <Section badge="Questions & Answers" id="faq" title="Frequently asked host questions">
-            <div className="divide-y divide-navy/10 overflow-hidden rounded-2xl border-2 border-navy/10 bg-white shadow-xl text-navy">
+            <div className="divide-y divide-navy/10 overflow-hidden rounded-3xl border-2 border-navy/10 bg-white shadow-xl text-navy">
               {HOST_FAQ.map((f) => (
                 <details key={f.q} className="group p-5">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-bold text-navy">
@@ -487,7 +520,7 @@ export default function ForHostsPage() {
                       +
                     </span>
                   </summary>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-600">{f.a}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-navy/60">{f.a}</p>
                 </details>
               ))}
             </div>
@@ -503,14 +536,14 @@ export default function ForHostsPage() {
                 Ready to host your next badminton tournament?
               </h2>
               <p className="text-sm text-slate-300 leading-relaxed max-w-lg mx-auto">
-                Get verified once, launch your tournament with automated brackets, and receive 100% of player entry fees directly in your bank account.
+                Activate Host Studio, pick Public Circuit or Private Room, and run the event with automated brackets and live scoring.
               </p>
               <div className="pt-2">
                 <Link
-                  href="/host/tournaments/new"
-                  className="inline-flex h-13 items-center gap-2 rounded-full bg-coral px-8 text-sm font-black text-navy transition hover:brightness-105 shadow-md hover:shadow-xl hover:-translate-y-0.5 transform cursor-pointer"
+                  href="/host/verify"
+                  className="inline-flex h-13 items-center gap-2 rounded-full bg-coral px-8 text-sm font-black text-white transition hover:brightness-105 shadow-md hover:shadow-xl hover:-translate-y-0.5 transform cursor-pointer"
                 >
-                  Launch tournament free <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  Activate Host Studio <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </div>
             </div>

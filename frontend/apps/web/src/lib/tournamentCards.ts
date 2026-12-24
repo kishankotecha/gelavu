@@ -11,7 +11,7 @@ export type ApiTournamentRow = {
   venueName?: string;
   address?: string;
   area?: string | null;
-  city?: string;
+  city?: string | { name?: string };
   start_date?: string;
   end_date?: string;
   starts_at?: string;
@@ -29,13 +29,23 @@ export type ApiTournamentRow = {
   status?: string;
   host_name?: string;
   hostName?: string;
-  categories?: string[];
+  categories?: Array<string | { name?: string; entry_fee?: number }>;
+  min_entry_fee?: number;
+  public_offer?: {
+    badgeLabel: string;
+    badgeTone: string;
+    startsAt: string;
+    endsAt: string;
+    name: string;
+  } | null;
 };
 
-function categoryLabels(raw?: string[]): Category[] {
+function categoryLabels(raw?: Array<string | { name?: string }>): Category[] {
   if (!raw?.length) return ["Doubles"];
   const out: Category[] = [];
-  for (const c of raw) {
+  for (const item of raw) {
+    const c = typeof item === "string" ? item : item.name || "";
+    if (!c) continue;
     const lower = c.toLowerCase();
     if (lower.includes("mixed") && !out.includes("Mixed")) out.push("Mixed");
     else if (lower.includes("single") && !out.includes("Singles")) out.push("Singles");
@@ -104,7 +114,20 @@ export function apiTournamentToCard(t: ApiTournamentRow): TournamentCardData {
     t.starts_at || t.start_date || t.startDate || undefined
   );
   const venue = t.venue_name || t.venueName || t.address || "Venue TBA";
-  const fee = t.entry_fee ?? t.entryFee ?? 0;
+  const categoryFees = (t.categories || [])
+    .map((item) => (typeof item === "string" ? 0 : Number(item.entry_fee) || 0))
+    .filter((value) => value > 0);
+  const fee =
+    t.min_entry_fee ??
+    t.entry_fee ??
+    t.entryFee ??
+    (categoryFees.length ? Math.min(...categoryFees) : 0);
+  const offerUntil = t.public_offer?.endsAt
+    ? new Date(t.public_offer.endsAt).toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+      })
+    : undefined;
   const prize = t.prize_pool ?? t.prizePool;
   const total = t.max_entries ?? t.maxEntries ?? 32;
   const filled = t.registered_count ?? t.registeredCount ?? 0;
@@ -117,9 +140,11 @@ export function apiTournamentToCard(t: ApiTournamentRow): TournamentCardData {
     title: t.title,
     series: t.series || t.host_name || t.hostName || "Gelavu Circuit",
     categories,
-    tagLabel: "Open registration",
+    tagLabel: t.public_offer?.badgeLabel || "Open registration",
+    offerBadge: t.public_offer?.badgeLabel,
+    offerUntil,
     venueLabel: venue,
-    city: t.city || "Bengaluru",
+    city: typeof t.city === "string" ? t.city : t.city?.name || "Bengaluru",
     hostName: t.host_name || t.hostName || "Verified Host",
     imageUrl: "/images/placeholder-poster.svg",
     fillPercent: Math.round((filled / Math.max(total, 1)) * 100),

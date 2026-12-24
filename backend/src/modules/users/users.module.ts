@@ -8,9 +8,13 @@ import { Fixture } from '../../database/entities/fixture.entity';
 import { Registration } from '../../database/entities/registration.entity';
 import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
+import { PricingModule } from '../pricing/pricing.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([User, PlayerProfile, HostProfile, City, Registration, Fixture])],
+  imports: [
+    PricingModule,
+    TypeOrmModule.forFeature([User, PlayerProfile, HostProfile, City, Registration, Fixture]),
+  ],
   controllers: [UsersController],
   providers: [UsersService],
 })

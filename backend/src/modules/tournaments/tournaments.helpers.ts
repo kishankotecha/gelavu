@@ -119,9 +119,21 @@ export function listQueryForMode(
   }
   return {
     where: [
-      { status: TournamentStatus.REGISTRATION_OPEN, is_suspended: false },
-      { status: TournamentStatus.LIVE, is_suspended: false },
-      { status: TournamentStatus.UPCOMING, is_suspended: false },
+      {
+        status: TournamentStatus.REGISTRATION_OPEN,
+        is_suspended: false,
+        commercial_mode: 'PUBLIC_CIRCUIT',
+      },
+      {
+        status: TournamentStatus.LIVE,
+        is_suspended: false,
+        commercial_mode: 'PUBLIC_CIRCUIT',
+      },
+      {
+        status: TournamentStatus.UPCOMING,
+        is_suspended: false,
+        commercial_mode: 'PUBLIC_CIRCUIT',
+      },
     ],
     order: { created_at: 'DESC' as const },
     take: 50,

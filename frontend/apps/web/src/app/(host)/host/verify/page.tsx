@@ -11,7 +11,8 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import { profileApi } from "@/lib/api";
+import { pricingApi, profileApi, walletApi, type HostPlanQuote } from "@/lib/api";
+import { openRazorpayCheckout } from "@/lib/razorpay";
 import { useToast } from "@/components/ui/toast";
 import {
   DashboardEyebrow,
@@ -35,6 +36,7 @@ export default function HostVerifyAndActivatePage() {
   const [contactPhone, setContactPhone] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"UPI" | "CARD" | "NETBANKING">("UPI");
   const [paying, setPaying] = useState(false);
+  const [studioQuote, setStudioQuote] = useState<HostPlanQuote | null>(null);
 
   const [pan, setPan] = useState("");
   const [account, setAccount] = useState("");
@@ -73,6 +75,9 @@ export default function HostVerifyAndActivatePage() {
 
   useEffect(() => {
     void loadStatus();
+    void pricingApi.hostQuote({ product: "HOST_STUDIO" }).then((quote) => {
+      if (quote) setStudioQuote(quote);
+    });
   }, [loadStatus]);
 
   const handleActivationPay = async (e: React.FormEvent) => {
@@ -82,19 +87,51 @@ export default function HostVerifyAndActivatePage() {
       return;
     }
     setPaying(true);
-    const res = await profileApi.activateHostPayment({
-      organizationName: orgName.trim(),
-      contactPhone: contactPhone.trim(),
-      paymentMethod,
-    });
-    setPaying(false);
-
-    if (!res.ok) {
-      showToast(res.error || "Payment failed. Please try again.", "error");
-      return;
+    const payable = studioQuote?.payable ?? 999;
+    try {
+      await openRazorpayCheckout({
+        amount: Math.round(payable * 100),
+        currency: "INR",
+        name: "Gelavu Host Studio",
+        description: "Host Studio activation",
+        handler: async (response) => {
+          const verified = await walletApi.verifyRazorpay({
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_order_id: response.razorpay_order_id,
+            razorpay_signature: response.razorpay_signature,
+          });
+          if (!verified.ok || !verified.data?.verified) {
+            setPaying(false);
+            showToast(verified.error || "Payment verification failed.", "error");
+            return;
+          }
+          const res = await profileApi.activateHostPayment({
+            organizationName: orgName.trim(),
+            contactPhone: contactPhone.trim(),
+            paymentMethod,
+            razorpayPaymentId: response.razorpay_payment_id,
+            razorpayOrderId: response.razorpay_order_id,
+            razorpaySignature: response.razorpay_signature,
+          });
+          setPaying(false);
+          if (!res.ok) {
+            showToast(res.error || "Payment succeeded, but Host Studio could not be unlocked.", "error");
+            return;
+          }
+          showToast("Host Studio unlocked via Gelavu Razorpay.", "success");
+          await loadStatus();
+        },
+        modal: {
+          ondismiss: () => {
+            setPaying(false);
+            showToast("Payment cancelled. No money was deducted.", "info");
+          },
+        },
+      });
+    } catch (err) {
+      setPaying(false);
+      showToast(err instanceof Error ? err.message : "Could not open Razorpay.", "error");
     }
-    showToast("Host Studio unlocked via Gelavu Razorpay!", "success");
-    await loadStatus();
   };
 
   const handleKycSubmit = (e: React.FormEvent) => {
@@ -122,7 +159,7 @@ export default function HostVerifyAndActivatePage() {
           {hasAccess ? "Host Studio Unlocked" : "Activate Host Studio"}
         </DashboardTitle>
         <DashboardLead>
-          Complete your one-time Host Activation payment via Gelavu Razorpay to create &amp; manage tournaments, draws, and live court boards.
+          Pay the one-time ₹999 Host Studio fee to create Public Circuit events or Private Rooms. Private Rooms then need a ₹1,499 Room Pass before you add players and collect cash.
         </DashboardLead>
       </div>
 
@@ -142,7 +179,7 @@ export default function HostVerifyAndActivatePage() {
                 Step 1 · Mandatory Access Gate
               </p>
               <h2 className="cb-display text-base sm:text-lg font-black text-[#0A0A0A]">
-                Host Activation Fee · ₹999
+                Host Activation Fee · ₹{(studioQuote?.payable ?? 999).toLocaleString("en-IN")}
               </h2>
             </div>
           </div>
@@ -242,7 +279,11 @@ export default function HostVerifyAndActivatePage() {
               className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#FF5A47] px-6 text-sm font-extrabold text-white hover:bg-[#e94b39] disabled:opacity-50 cursor-pointer"
             >
               <CreditCard className="h-4 w-4" />
-              <span>{paying ? "Processing Razorpay Payment..." : "Pay ₹999 via Gelavu Razorpay & Unlock"}</span>
+              <span>
+                {paying
+                  ? "Processing Razorpay Payment..."
+                  : `Pay ₹${(studioQuote?.payable ?? 999).toLocaleString("en-IN")} via Gelavu Razorpay & Unlock`}
+              </span>
             </button>
           </form>
         )}

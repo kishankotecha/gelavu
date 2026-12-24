@@ -16,7 +16,7 @@ async function apiRequest<T>(path: string, init?: RequestInit): Promise<T | null
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(init?.headers ?? {}),
       },
-      signal: AbortSignal.timeout(6000),
+      signal: init?.signal ?? AbortSignal.timeout(6000),
     });
     if (!res.ok) return null;
     return (await res.json()) as T;
@@ -154,6 +154,8 @@ export const profileApi = {
     contactPhone: string;
     paymentMethod?: string;
     razorpayPaymentId?: string;
+    razorpayOrderId?: string;
+    razorpaySignature?: string;
   }) =>
     authRequest<Record<string, unknown>>("/users/me/host-profile/activate-payment", {
       method: "POST",
@@ -166,7 +168,9 @@ export const partnerFinderApi = {
     const qs = new URLSearchParams();
     if (tournamentId) qs.set("tournamentId", tournamentId);
     if (category) qs.set("category", category);
-    return apiRequest<Record<string, unknown>>(`/partner-finder/matches?${qs.toString()}`);
+    return apiRequest<Record<string, unknown>>(`/partner-finder/matches?${qs.toString()}`, {
+      signal: AbortSignal.timeout(14000),
+    });
   },
 
   listRequests: () =>
@@ -267,10 +271,58 @@ export const backendApi = {
   getTournament: (idOrSlug: string) =>
     apiRequest<Record<string, unknown>>(`/tournaments/${encodeURIComponent(idOrSlug)}`),
 
+  getPublicRoster: (idOrSlug: string) =>
+    apiRequest<Array<{ id: string; name: string; partnerName?: string | null; category: string }>>(
+      `/tournaments/${encodeURIComponent(idOrSlug)}/entries/public-roster`,
+    ),
+
+  confirmPlayerRegistration: (
+    idOrSlug: string,
+    payload: {
+      category: string;
+      partnerName?: string;
+      partnerPhone?: string;
+      paymentMethod: "RAZORPAY" | "WALLET";
+      razorpayPaymentId?: string;
+      razorpayOrderId?: string;
+      razorpaySignature?: string;
+      walletTransactionId?: string;
+    },
+  ) =>
+    authRequest<{
+      registered: boolean;
+      registrationId: string | null;
+      status?: string;
+      quotedTotal: number;
+    }>(`/tournaments/${encodeURIComponent(idOrSlug)}/register`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
   createTournament: (payload: Record<string, unknown>) =>
     apiRequest<{ id: string; slug: string }>("/tournaments", {
       method: "POST",
       body: JSON.stringify(payload),
+    }),
+
+  payRoomPass: (
+    id: string,
+    payload?: {
+      paymentMethod?: string;
+      razorpayPaymentId?: string;
+      razorpayOrderId?: string;
+      razorpaySignature?: string;
+    },
+  ) =>
+    authRequest<{
+      id: string;
+      commercial_mode: string;
+      room_pass_paid: boolean;
+      room_pass_payment_id: string | null;
+      amount: number;
+    }>(`/tournaments/${encodeURIComponent(id)}/room-pass`, {
+      method: "POST",
+      body: JSON.stringify(payload ?? { paymentMethod: "UPI" }),
     }),
 
   updateTournament: (id: string, payload: Record<string, unknown>) =>
@@ -333,7 +385,7 @@ export const backendApi = {
     ),
 
   addTournamentEntry: (idOrSlug: string, payload: Record<string, unknown>) =>
-    apiRequest<Record<string, unknown>>(
+    authRequest<Record<string, unknown>>(
       `/tournaments/${encodeURIComponent(idOrSlug)}/entries`,
       { method: "POST", body: JSON.stringify(payload) }
     ),
@@ -342,7 +394,7 @@ export const backendApi = {
     idOrSlug: string,
     entries: Array<Record<string, unknown>>
   ) =>
-    apiRequest<Array<Record<string, unknown>>>(
+    authRequest<Array<Record<string, unknown>>>(
       `/tournaments/${encodeURIComponent(idOrSlug)}/entries/bulk`,
       { method: "POST", body: JSON.stringify({ entries }) }
     ),
@@ -376,12 +428,16 @@ export const backendApi = {
 
   runPickerWheelDraw: (idOrSlug: string, payload: Record<string, unknown>) =>
     apiRequest<{
-      pairs: Array<{ id: string; name: string; players: string }>;
+      pairs: Array<{ id: string; name: string; players: string; skillNote?: string }>;
       verifiableSeed: string;
       proofHash: string;
+      pairingMode?: string;
+      pairingNote?: string;
+      llmUsed?: boolean;
     }>(`/tournaments/${encodeURIComponent(idOrSlug)}/fixtures/picker-wheel`, {
       method: "POST",
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(14000),
     }),
 
   generateTournamentFixtures: (idOrSlug: string, payload: Record<string, unknown>) =>
@@ -852,6 +908,183 @@ export const bossApi = {
       `/boss/wallets/${encodeURIComponent(userId)}/adjust`,
       { method: "POST", body: JSON.stringify(payload) }
     ),
+
+  getPricingSettings: () =>
+    authRequest<BossPricingSettings>("/boss/pricing/settings"),
+
+  updatePricingSettings: (payload: Partial<BossPricingSettings>) =>
+    authRequest<BossPricingSettings>("/boss/pricing/settings", {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+
+  listPricingTournaments: () =>
+    authRequest<BossPricingTournament[]>("/boss/pricing/tournaments"),
+
+  updatePricingTournament: (
+    id: string,
+    payload: { playerFeeOverride?: number | null; categories?: Array<{ id: string; entryFee: number }> }
+  ) =>
+    authRequest<BossPricingTournament>(`/boss/pricing/tournaments/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+
+  listPricingOffers: () => authRequest<BossPricingOffer[]>("/boss/pricing/offers"),
+
+  createPricingOffer: (payload: Partial<BossPricingOffer>) =>
+    authRequest<BossPricingOffer>("/boss/pricing/offers", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  updatePricingOffer: (id: string, payload: Partial<BossPricingOffer>) =>
+    authRequest<BossPricingOffer>(`/boss/pricing/offers/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+
+  listPricingExceptions: (tournamentId?: string) =>
+    authRequest<BossPricingException[]>(
+      `/boss/pricing/exceptions${tournamentId ? `?tournamentId=${encodeURIComponent(tournamentId)}` : ""}`
+    ),
+
+  createPricingException: (payload: Partial<BossPricingException>) =>
+    authRequest<BossPricingException>("/boss/pricing/exceptions", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  updatePricingException: (id: string, payload: Partial<BossPricingException>) =>
+    authRequest<BossPricingException>(`/boss/pricing/exceptions/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+
+  getPricingCases: () => authRequest<BossPricingCases>("/boss/pricing/cases"),
+
+  previewPricingQuote: (query: { slug?: string; category?: string; email?: string }) => {
+    const params = new URLSearchParams();
+    if (query.slug) params.set("slug", query.slug);
+    if (query.category) params.set("category", query.category);
+    if (query.email) params.set("email", query.email);
+    return authRequest<PlayerPriceQuote>(`/boss/pricing/quote?${params.toString()}`);
+  },
+};
+
+export interface PlayerPriceQuote {
+  entryFee: number;
+  platformFee: number;
+  discount: number;
+  total: number;
+  hostShare: number;
+  offer: {
+    id: string;
+    name: string;
+    badgeLabel: string;
+    badgeTone: string;
+    startsAt: string;
+    endsAt: string;
+  } | null;
+  exceptionApplied: boolean;
+  lockedPaidAmount: number | null;
+  notes: string[];
+}
+
+export interface BossPricingSettings {
+  id: string;
+  band1_max_entry: number;
+  band1_fee: number;
+  band2_max_entry: number;
+  band2_fee: number;
+  band3_fee: number;
+  host_studio_fee: number;
+  private_room_pass: number;
+  featured_listing: number;
+}
+
+export interface BossPricingTournament {
+  id: string;
+  title: string;
+  slug: string;
+  status: string;
+  commercial_mode: string;
+  player_fee_override: number | null;
+  default_platform_fee: number;
+  categories: Array<{ id: string; name: string; entry_fee: number; platform_fee: number }>;
+}
+
+export interface BossPricingOffer {
+  id: string;
+  name: string;
+  badge_label: string;
+  badge_tone: string;
+  scope: "PLATFORM" | "TOURNAMENT";
+  tournament_id: string | null;
+  product: "HOST_STUDIO" | "PRIVATE_ROOM_PASS" | "FEATURED_LISTING" | "ALL_GELAVU_PLANS";
+  discount_type: string;
+  discount_value: number;
+  starts_at: string;
+  ends_at: string;
+  status: "DRAFT" | "LIVE" | "PAUSED" | "EXPIRED";
+  internal_note: string | null;
+}
+
+export interface BossPricingException {
+  id: string;
+  tournament_id: string;
+  player_user_id: string | null;
+  player_email: string | null;
+  exception_type: "COMP" | "WAIVE_PLATFORM_FEE" | "CUSTOM_TOTAL" | "PERCENT_OFF";
+  amount: number;
+  reason: string;
+  expires_at: string | null;
+  is_active: boolean;
+}
+
+export interface BossPricingCases {
+  playbook: Array<{ case: string; handling: string }>;
+  incidents: {
+    expiredOffers: number;
+    pausedOffers: number;
+    overlappingTournaments: Array<{ tournamentId: string; title: string; liveCount: number }>;
+    activeExceptions: number;
+    privateRooms: number;
+  };
+}
+
+export interface HostPlanQuote {
+  product: "HOST_STUDIO" | "PRIVATE_ROOM_PASS" | "FEATURED_LISTING";
+  listPrice: number;
+  discount: number;
+  payable: number;
+  offer: {
+    id: string;
+    name: string;
+    badgeLabel: string;
+    badgeTone: string;
+    startsAt: string;
+    endsAt: string;
+  } | null;
+}
+
+export const pricingApi = {
+  quote: (query: { slug?: string; tournamentId?: string; category?: string }) => {
+    const params = new URLSearchParams();
+    if (query.slug) params.set("slug", query.slug);
+    if (query.tournamentId) params.set("tournamentId", query.tournamentId);
+    if (query.category) params.set("category", query.category);
+    return apiRequest<PlayerPriceQuote>(`/pricing/quote?${params.toString()}`);
+  },
+  hostQuote: (query: {
+    product: HostPlanQuote["product"];
+    tournamentId?: string;
+  }) => {
+    const params = new URLSearchParams();
+    params.set("product", query.product);
+    if (query.tournamentId) params.set("tournamentId", query.tournamentId);
+    return apiRequest<HostPlanQuote>(`/pricing/host-quote?${params.toString()}`);
+  },
 };
 
 export interface WalletTxItem {
@@ -894,12 +1127,17 @@ export const walletApi = {
     amount: number;
     tournamentSlug: string;
     category?: string;
+    partnerName?: string;
+    partnerPhone?: string;
     idempotencyKey?: string;
   }) =>
-    authRequest<{ debited: boolean; duplicate?: boolean; transactionId: string; balance: number }>(
-      "/wallet/pay-entry",
-      { method: "POST", body: JSON.stringify(payload) }
-    ),
+    authRequest<{
+      debited: boolean;
+      duplicate?: boolean;
+      transactionId: string;
+      balance: number;
+      registrationId?: string | null;
+    }>("/wallet/pay-entry", { method: "POST", body: JSON.stringify(payload) }),
   verifyRazorpay: (payload: {
     razorpay_payment_id: string;
     razorpay_order_id?: string;
@@ -1081,6 +1319,69 @@ export interface BossFeedbackResponse {
     hostAvgRating: number;
   };
 }
+
+export const ratingsApi = {
+  hostBoard: (idOrSlug: string) =>
+    authRequest<{
+      canRate: boolean;
+      prompt: { show: boolean; title: string; body: string };
+      ratedCount: number;
+      playerCount: number;
+      players: Array<{
+        userId: string;
+        name: string;
+        category: string;
+        hostAvg: number | null;
+        hostCount: number;
+        skillLabel: string;
+        myScore: number | null;
+      }>;
+    }>(`/tournaments/${encodeURIComponent(idOrSlug)}/ratings/board`),
+
+  submitHost: (
+    idOrSlug: string,
+    ratings: Array<{ subjectUserId: string; skillScore: number }>,
+  ) =>
+    authRequest<{
+      canRate: boolean;
+      prompt: { show: boolean; title: string; body: string };
+      ratedCount: number;
+      playerCount: number;
+      players: Array<{
+        userId: string;
+        name: string;
+        category: string;
+        hostAvg: number | null;
+        hostCount: number;
+        skillLabel: string;
+        myScore: number | null;
+      }>;
+    }>(`/tournaments/${encodeURIComponent(idOrSlug)}/ratings/host`, {
+      method: "POST",
+      body: JSON.stringify({ ratings }),
+    }),
+
+  partnerBoard: (idOrSlug: string) =>
+    authRequest<{
+      eligible: boolean;
+      canRate?: boolean;
+      partner: { userId: string; name: string } | null;
+      myScore: number | null;
+      prompt: { show: boolean; body: string };
+    }>(`/tournaments/${encodeURIComponent(idOrSlug)}/ratings/partner-board`),
+
+  submitPartner: (
+    idOrSlug: string,
+    payload: { subjectUserId: string; skillScore: number; pairScore?: number },
+  ) =>
+    authRequest<Record<string, unknown>>(
+      `/tournaments/${encodeURIComponent(idOrSlug)}/ratings/partner`,
+      { method: "POST", body: JSON.stringify(payload) },
+    ),
+
+  aiStatus: () =>
+    apiRequest<{ configured: boolean; provider: string; model: string }>("/ai/status"),
+};
 
 export const feedbackApi = {
   submit: (payload: {

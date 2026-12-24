@@ -65,6 +65,8 @@ export interface TournamentCardData {
   prizeLabel?: string;
   featured?: boolean;
   area?: string;
+  offerBadge?: string;
+  offerUntil?: string;
 }
 
 export interface FeaturedData {

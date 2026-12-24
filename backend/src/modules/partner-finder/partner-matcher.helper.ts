@@ -1,5 +1,9 @@
 import type { PlayerProfile } from '../../database/entities/player-profile.entity';
 import type { User } from '../../database/entities/user.entity';
+import {
+  labelFromScore,
+  snapshotFromProfile,
+} from '../ratings/skill-rating.helpers';
 
 export type VerifiedTier =
   | 'UNRATED'
@@ -17,11 +21,41 @@ export interface VerifiedSkillState {
   matchesPlayed: number;
 }
 
+const TIER_INDEX: Record<VerifiedTier, number> = {
+  UNRATED: -1,
+  BEGINNER: 0,
+  AMATEUR: 1,
+  INTERMEDIATE: 2,
+  ADVANCED: 3,
+  PRO: 4,
+};
+
+function tierFromGenuineLabel(label: string): VerifiedTier {
+  if (label === 'Professional') return 'PRO';
+  if (label === 'Advanced') return 'ADVANCED';
+  if (label === 'Intermediate') return 'INTERMEDIATE';
+  if (label === 'Amateur') return 'AMATEUR';
+  return 'BEGINNER';
+}
+
 export function getVerifiedSkillState(
   profile?: PlayerProfile | null,
 ): VerifiedSkillState {
   const matchesPlayed = profile?.matches_played ?? 0;
   const rating = profile?.rating ?? 1200;
+  const genuine = snapshotFromProfile(profile);
+
+  if (genuine.isObserved) {
+    const verifiedTier = tierFromGenuineLabel(labelFromScore(genuine.score));
+    return {
+      isRatingVerified: true,
+      verifiedTier,
+      tierIndex: TIER_INDEX[verifiedTier],
+      rating,
+      matchesPlayed,
+    };
+  }
+
   const isRatingVerified = matchesPlayed > 0 || Boolean(profile?.is_verified);
 
   if (!isRatingVerified) {
@@ -49,15 +83,58 @@ function isControlStyle(style?: string | null) {
   return /net|control|defen|rally|drop|all[- ]?round|decept/i.test(style || '');
 }
 
+export function categoryFits(
+  preferred: string[] | null | undefined,
+  wanted?: string,
+): boolean {
+  if (!wanted?.trim()) return true;
+  if (!preferred || preferred.length === 0) return true;
+  const needle = wanted.toLowerCase().replace(/\(.*?\)/g, '').trim();
+  return preferred.some((item) => {
+    const hay = item.toLowerCase();
+    return hay.includes(needle) || needle.includes(hay);
+  });
+}
+
 export function evaluateCompatibility(
   me: User,
   candidate: User,
+  category?: string,
 ): { compatible: boolean; blockReason?: string; score: number; reasons: string[] } {
   const mySkill = getVerifiedSkillState(me.player_profile);
   const candSkill = getVerifiedSkillState(candidate.player_profile);
+  const myGenuine = snapshotFromProfile(me.player_profile);
+  const candGenuine = snapshotFromProfile(candidate.player_profile);
 
-  // 1. Strict Anti-Mismatch & Verified-Play Guardrail
-  if (!mySkill.isRatingVerified) {
+  if (!categoryFits(candidate.player_profile?.preferred_categories, category)) {
+    return {
+      compatible: false,
+      blockReason: 'This player is not looking for that doubles category.',
+      score: 0,
+      reasons: [],
+    };
+  }
+
+  if (myGenuine.isObserved || candGenuine.isObserved) {
+    if (!myGenuine.isObserved || !candGenuine.isObserved) {
+      return {
+        compatible: false,
+        blockReason:
+          'Career-rated players are suggested only with other career-rated partners.',
+        score: 0,
+        reasons: [],
+      };
+    }
+    const careerGap = Math.abs(myGenuine.score - candGenuine.score);
+    if (careerGap > 0.6) {
+      return {
+        compatible: false,
+        blockReason: `Career skill gap too wide (${myGenuine.label} vs ${candGenuine.label}).`,
+        score: 0,
+        reasons: [],
+      };
+    }
+  } else if (!mySkill.isRatingVerified) {
     if (candSkill.isRatingVerified && candSkill.tierIndex >= 2) {
       return {
         compatible: false,
@@ -88,34 +165,45 @@ export function evaluateCompatibility(
     }
   }
 
-  let score = 40;
+  let score = 28;
   const reasons: string[] = [];
 
   if (me.city_id && candidate.city_id && me.city_id === candidate.city_id) {
-    score += 22;
+    score += 10;
     reasons.push('Same city');
   }
 
   const myArea = (me.player_profile?.area || '').trim().toLowerCase();
   const candArea = (candidate.player_profile?.area || '').trim().toLowerCase();
   if (myArea && candArea && (myArea === candArea || myArea.includes(candArea) || candArea.includes(myArea))) {
-    score += 18;
+    score += 12;
     reasons.push(`Nearby (${candidate.player_profile?.area})`);
   }
 
-  if (mySkill.isRatingVerified && candSkill.isRatingVerified) {
+  if (myGenuine.isObserved && candGenuine.isObserved) {
+    const gap = Math.abs(myGenuine.score - candGenuine.score);
+    score += Math.max(0, Math.round(28 * (1 - gap / 0.6)));
+    reasons.push(
+      `Host/partner level ${myGenuine.label} ↔ ${candGenuine.label}`,
+    );
+  } else if (mySkill.isRatingVerified && candSkill.isRatingVerified) {
     const eloDiff = Math.abs(mySkill.rating - candSkill.rating);
-    score += Math.max(0, 15 - Math.round(eloDiff / 12));
+    score += Math.max(0, 18 - Math.round(eloDiff / 10));
     reasons.push(`Verified ELO Δ${eloDiff}`);
   } else if (!mySkill.isRatingVerified && !candSkill.isRatingVerified) {
-    score += 10;
+    score += 8;
     reasons.push('Both newcomer-matched (0 platform matches)');
+  }
+
+  if (categoryFits(candidate.player_profile?.preferred_categories, category) && category) {
+    score += 6;
+    reasons.push(`Both open to ${category}`);
   }
 
   const myHand = me.player_profile?.dominant_hand;
   const candHand = candidate.player_profile?.dominant_hand;
   if (myHand && candHand && myHand !== candHand) {
-    score += 8;
+    score += 5;
     reasons.push('Left + Right hand court coverage');
   }
 
@@ -125,19 +213,19 @@ export function evaluateCompatibility(
     (isAggressiveStyle(myStyle) && isControlStyle(candStyle)) ||
     (isControlStyle(myStyle) && isAggressiveStyle(candStyle))
   ) {
-    score += 7;
+    score += 5;
     reasons.push('Smasher + Net control synergy');
   }
 
   const rel = Number(candidate.player_profile?.reliability_score ?? 100);
   if (rel >= 95 && candSkill.matchesPlayed >= 1) {
-    score += 4;
+    score += 3;
     reasons.push(`${rel.toFixed(0)}% reliable`);
   }
 
   return {
     compatible: true,
-    score: Math.min(99, score),
+    score: Math.min(94, score),
     reasons,
   };
 }

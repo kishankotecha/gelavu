@@ -18,6 +18,10 @@ interface ProfileSkillCardProps {
   onChangePlayStyle: (val: string) => void;
   preferredCategories: string[];
   onToggleCategory: (cat: string) => void;
+  hostSkillAvg?: number | null;
+  hostSkillCount?: number;
+  partnerSkillAvg?: number | null;
+  partnerSkillCount?: number;
 }
 
 export function ProfileSkillCard({
@@ -29,6 +33,10 @@ export function ProfileSkillCard({
   onChangePlayStyle,
   preferredCategories,
   onToggleCategory,
+  hostSkillAvg,
+  hostSkillCount = 0,
+  partnerSkillAvg,
+  partnerSkillCount = 0,
 }: ProfileSkillCardProps) {
   return (
     <section className="rounded-3xl bg-white border border-slate-200/80 p-5 sm:p-7 shadow-xs space-y-5">
@@ -40,6 +48,16 @@ export function ProfileSkillCard({
         <h2 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight mt-0.5">
           Competitive Profile
         </h2>
+        <p className="text-xs text-slate-500 mt-1">
+          {hostSkillCount > 0 && hostSkillAvg != null
+            ? `Career host average ${Number(hostSkillAvg).toFixed(1)} / 5 across ${hostSkillCount} rating${hostSkillCount === 1 ? "" : "s"}. This follows you into every later tournament.`
+            : partnerSkillCount > 0 && partnerSkillAvg != null
+              ? `Career partner average ${Number(partnerSkillAvg).toFixed(1)} / 5. This follows you into every later tournament.`
+              : "Your self-assessed tier is a starting hint. After events, host averages become the career rating used in every later tournament."}
+          {hostSkillCount > 0 && partnerSkillCount > 0 && partnerSkillAvg != null
+            ? ` Doubles partners average ${Number(partnerSkillAvg).toFixed(1)} / 5.`
+            : ""}
+        </p>
       </div>
 
       <div>

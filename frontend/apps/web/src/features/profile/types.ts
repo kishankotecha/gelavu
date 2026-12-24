@@ -30,6 +30,12 @@ export interface BackendPlayerProfile {
   reliability_score: string | number;
   bio: string | null;
   is_verified: boolean;
+  host_skill_avg?: number | null;
+  host_skill_count?: number;
+  partner_skill_avg?: number | null;
+  partner_skill_count?: number;
+  genuine_skill_score?: number | null;
+  genuine_skill_source?: string;
 }
 
 export interface BackendUserProfile {

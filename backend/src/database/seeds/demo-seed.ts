@@ -192,6 +192,7 @@ async function runDemoSeed() {
         registration_closes_at: new Date(Date.now() + 6 * 86400_000),
         prize_pool: 50000,
         status: TournamentStatus.REGISTRATION_OPEN,
+        commercial_mode: 'PUBLIC_CIRCUIT',
       }),
     );
   }
@@ -216,6 +217,8 @@ async function runDemoSeed() {
         registration_closes_at: new Date(Date.now() + 13 * 86400_000),
         prize_pool: 25000,
         status: TournamentStatus.DRAFT,
+        commercial_mode: 'PRIVATE_ROOM',
+        room_pass_paid: false,
       }),
     );
   }

@@ -76,6 +76,7 @@ export async function loadPlayerMatchesAndRegistrations(
       category: r.category?.name || 'Doubles',
       partnerName:
         r.player_id === user.id ? r.partner_name || r.partner?.name : r.player?.name,
+      partnerId: r.player_id === user.id ? r.partner_id : r.player_id,
       status: r.status,
       amount: r.total_amount,
       createdAt: r.created_at,

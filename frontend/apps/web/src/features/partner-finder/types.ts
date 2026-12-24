@@ -12,6 +12,10 @@ export interface PartnerMatchCandidate {
   matchesPlayed: number;
   verifiedTier: string;
   isRatingVerified: boolean;
+  hostSkillAvg?: number | null;
+  hostSkillCount?: number;
+  genuineSkillLabel?: string;
+  genuineSkillSource?: string;
   compatibilityScore: number;
   aiReasons: string[];
   pendingRequestId?: string | null;

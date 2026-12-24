@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from '../../../database/entities/user.entity';
+import { requiredSecret } from '../../../common/jwt-secret';
 
 export interface JwtPayload {
   sub: string;
@@ -23,10 +24,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: configService.get<string>(
-        'JWT_SECRET',
-        'gelavu_super_secret_jwt_key_2026_sports',
-      ),
+      secretOrKey: requiredSecret(configService, 'JWT_SECRET'),
     });
   }
 

@@ -28,6 +28,8 @@ interface StepDetailsProps {
   setPlayerCheckIn: (v: string) => void;
   firstMatch: string;
   setFirstMatch: (v: string) => void;
+  commercialMode?: "PUBLIC_CIRCUIT" | "PRIVATE_ROOM";
+  setCommercialMode?: (v: "PUBLIC_CIRCUIT" | "PRIVATE_ROOM") => void;
 }
 
 export function StepDetails(props: StepDetailsProps) {
@@ -36,6 +38,7 @@ export function StepDetails(props: StepDetailsProps) {
     extraTiers, setExtraTiers, isMultiDay, setIsMultiDay, startDate, setStartDate,
     endDate, setEndDate, registrationDeadline, setRegistrationDeadline,
     playerCheckIn, setPlayerCheckIn, firstMatch, setFirstMatch,
+    commercialMode = "PUBLIC_CIRCUIT", setCommercialMode,
   } = props;
 
   const commitCustomTier = () => {
@@ -48,6 +51,46 @@ export function StepDetails(props: StepDetailsProps) {
 
   return (
     <div className="space-y-5 animate-[fade-up_0.25s_ease-out]">
+      {setCommercialMode && (
+        <section className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs space-y-4">
+          <div>
+            <h2 className="text-sm font-bold text-slate-900 leading-tight">Event product</h2>
+            <p className="text-[11px] text-slate-400">Choose how this event collects players and money.</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setCommercialMode("PUBLIC_CIRCUIT")}
+              className={`rounded-2xl border-2 p-4 text-left transition ${
+                commercialMode === "PUBLIC_CIRCUIT"
+                  ? "border-navy bg-slate-950 text-white"
+                  : "border-slate-200 bg-white text-slate-800 hover:border-slate-300"
+              }`}
+            >
+              <p className="text-xs font-black uppercase tracking-wider">Public Circuit</p>
+              <p className={`mt-1 text-[11px] leading-relaxed ${commercialMode === "PUBLIC_CIRCUIT" ? "text-white/75" : "text-slate-500"}`}>
+                Listed for nearby players. Online checkout. Host keeps 100% of entry fees. Cash host-adds stay locked.
+              </p>
+              <p className="mt-3 text-sm font-black">Included</p>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCommercialMode("PRIVATE_ROOM")}
+              className={`rounded-2xl border-2 p-4 text-left transition ${
+                commercialMode === "PRIVATE_ROOM"
+                  ? "border-coral bg-[#FFF7F5] text-slate-900"
+                  : "border-slate-200 bg-white text-slate-800 hover:border-slate-300"
+              }`}
+            >
+              <p className="text-xs font-black uppercase tracking-wider">Private Room</p>
+              <p className={`mt-1 text-[11px] leading-relaxed ${commercialMode === "PRIVATE_ROOM" ? "text-slate-600" : "text-slate-500"}`}>
+                Invite-only lobby. You add players and collect cash after buying the Room Pass.
+              </p>
+              <p className="mt-3 text-sm font-black">₹1,499 / event</p>
+            </button>
+          </div>
+        </section>
+      )}
       <section className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs space-y-4">
         <div className="flex items-center gap-3">
           <div className="w-7 h-7 rounded-lg bg-slate-950 text-white font-bold text-xs flex items-center justify-center shrink-0">

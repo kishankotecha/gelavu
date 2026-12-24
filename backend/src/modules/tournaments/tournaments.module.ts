@@ -10,6 +10,11 @@ import { CourtAccessToken } from '../../database/entities/court-access-token.ent
 import { City } from '../../database/entities/city.entity';
 import { Sport } from '../../database/entities/sport.entity';
 import { User } from '../../database/entities/user.entity';
+import { PlayerProfile } from '../../database/entities/player-profile.entity';
+import { Payment } from '../../database/entities/payment.entity';
+import { WalletTransaction } from '../../database/entities/wallet-transaction.entity';
+import { RatingsModule } from '../ratings/ratings.module';
+import { PricingModule } from '../pricing/pricing.module';
 import { TournamentsController } from './tournaments.controller';
 import { TournamentsService } from './tournaments.service';
 import { TournamentEntriesController } from './tournament-entries.controller';
@@ -21,6 +26,8 @@ import { TournamentCourtsService } from './tournament-courts.service';
 
 @Module({
   imports: [
+    RatingsModule,
+    PricingModule,
     TypeOrmModule.forFeature([
       Tournament,
       TournamentCategory,
@@ -32,6 +39,9 @@ import { TournamentCourtsService } from './tournament-courts.service';
       City,
       Sport,
       User,
+      PlayerProfile,
+      Payment,
+      WalletTransaction,
     ]),
   ],
   controllers: [

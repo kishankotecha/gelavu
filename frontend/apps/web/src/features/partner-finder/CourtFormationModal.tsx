@@ -53,7 +53,7 @@ export function CourtFormationModal({
               Team up with {candidate.name}
             </h3>
             <p className="text-[11px] text-slate-500">
-              {category} • Combined Duo ELO {combinedElo} • {candidate.compatibilityScore}% AI Fit
+              {category} • Combined Duo ELO {combinedElo} • {candidate.compatibilityScore}% Fit
             </p>
           </div>
           <button

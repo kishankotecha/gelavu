@@ -16,6 +16,7 @@ import {
   BarChart3,
   MessageSquareHeart,
   LifeBuoy,
+  BadgePercent,
 } from "lucide-react";
 import { GelavuLogo } from "@/components/common/GelavuLogo";
 import { NotificationBell } from "@/components/layout/NotificationBell";
@@ -31,6 +32,7 @@ const ADMIN_NAV = [
   { title: "Players Control", href: "/boss/players", icon: UserCheck },
   { title: "Host Verification", href: "/boss/hosts", icon: Users },
   { title: "Escrow & Payouts", href: "/boss/payments", icon: CreditCard },
+  { title: "Pricing & Offers", href: "/boss/pricing", icon: BadgePercent },
   { title: "Disputes & Appeals", href: "/boss/disputes", icon: AlertTriangle },
 ];
 
@@ -41,15 +43,16 @@ export default function AdminLayout({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, logout } = useAuth();
+  const { user, logout, isLoading } = useAuth();
   const { showToast } = useToast();
   const isAuthorized = user?.role === "ADMIN";
 
   useEffect(() => {
+    if (isLoading) return;
     if (!isAuthorized) {
       router.replace("/boss/login");
     }
-  }, [isAuthorized, router]);
+  }, [isLoading, isAuthorized, router]);
 
   const handleLogout = () => {
     logout();
@@ -57,7 +60,7 @@ export default function AdminLayout({
     router.push("/boss/login");
   };
 
-  if (!isAuthorized) {
+  if (isLoading || !isAuthorized) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F4F4F5] text-xs font-semibold text-[#6B6B70]">
         Redirecting to Boss login...

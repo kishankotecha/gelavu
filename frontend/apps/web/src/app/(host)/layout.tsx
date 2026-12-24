@@ -13,7 +13,7 @@ export default function HostLayout({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
   const [mounted, setMounted] = useState(false);
   const [checkingPayment, setCheckingPayment] = useState(true);
   const [hasHostAccess, setHasHostAccess] = useState(false);
@@ -24,18 +24,19 @@ export default function HostLayout({
 
   const isAuthorized =
     mounted &&
+    !isLoading &&
     !!user &&
     (user.role === "HOST" ||
       user.role === "ADMIN" ||
       user.roles?.includes("HOST") === true);
 
   useEffect(() => {
-    if (!mounted) return;
+    if (!mounted || isLoading) return;
     if (!isAuthorized) {
       const target = pathname && pathname.startsWith("/host") ? pathname : "/host";
       router.replace(`/login?role=host&next=${encodeURIComponent(target)}`);
     }
-  }, [mounted, isAuthorized, pathname, router]);
+  }, [mounted, isLoading, isAuthorized, pathname, router]);
 
   useEffect(() => {
     if (!isAuthorized) return;
@@ -65,7 +66,7 @@ export default function HostLayout({
     };
   }, [isAuthorized, user?.role, pathname, router]);
 
-  if (!mounted) {
+  if (!mounted || isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F4F4F5] text-xs font-semibold text-[#6B6B70]">
         Loading Host Studio...

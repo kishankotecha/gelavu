@@ -27,10 +27,11 @@ import {
 import { useToast } from "@/components/ui/toast";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import { saveTournamentEntries } from "@/lib/tournamentStore";
-import { backendApi } from "@/lib/api";
+import { backendApi, pricingApi } from "@/lib/api";
 import { getRealtimeSocket } from "@/lib/realtime";
 import { EntriesFilterPopover } from "@/features/host/EntriesFilterPopover";
 import { PlayoSkillBadge } from "@/components/common/PlayoSkillBadge";
+import { HostPlayerRatingBoard } from "@/features/ratings/HostPlayerRatingBoard";
 import {
   DashboardEyebrow,
   DashboardTitle,
@@ -47,7 +48,18 @@ export interface TournamentEntry {
   email?: string;
   category: string;
   partnerName?: string;
+  playerId?: string;
+  partnerId?: string;
   skillLevel?: PlayoSkillLevel;
+  hostSkillAvg?: number | null;
+  hostSkillCount?: number;
+  partnerSkillLevel?: PlayoSkillLevel;
+  partnerHostSkillAvg?: number | null;
+  partnerHostSkillCount?: number;
+  partnerGenuineSkillScore?: number | null;
+  partnerGenuineSkillSource?: string;
+  genuineSkillScore?: number | null;
+  genuineSkillSource?: string;
   badges?: string[];
   status: "CONFIRMED" | "PENDING_PAYMENT" | "WAITLIST";
   fee: string;
@@ -68,6 +80,12 @@ export function PlayerEntriesManager({
 
   // Entrants list loaded live from backend API
   const [entries, setEntries] = useState<TournamentEntry[]>([]);
+  const [commercialMode, setCommercialMode] = useState<"PUBLIC_CIRCUIT" | "PRIVATE_ROOM">("PUBLIC_CIRCUIT");
+  const [roomPassPaid, setRoomPassPaid] = useState(false);
+  const [payingRoomPass, setPayingRoomPass] = useState(false);
+  const [roomPassPrice, setRoomPassPrice] = useState(1499);
+  const [roomPassOffer, setRoomPassOffer] = useState<string | null>(null);
+  const canHostAdd = commercialMode === "PRIVATE_ROOM" && roomPassPaid;
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [slotCategories, setSlotCategories] = useState<
     Array<{
@@ -115,6 +133,27 @@ export function PlayerEntriesManager({
   useEffect(() => {
     void loadSlots();
   }, [loadSlots]);
+
+  useEffect(() => {
+    let cancelled = false;
+    backendApi.getTournament(tournamentId).then((remote) => {
+      if (cancelled || !remote) return;
+      const mode = remote.commercial_mode === "PRIVATE_ROOM" ? "PRIVATE_ROOM" : "PUBLIC_CIRCUIT";
+      setCommercialMode(mode);
+      setRoomPassPaid(Boolean(remote.room_pass_paid));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [tournamentId]);
+
+  useEffect(() => {
+    void pricingApi.hostQuote({ product: "PRIVATE_ROOM_PASS", tournamentId }).then((quote) => {
+      if (!quote) return;
+      setRoomPassPrice(quote.payable);
+      setRoomPassOffer(quote.offer?.badgeLabel ?? null);
+    });
+  }, [tournamentId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -267,8 +306,65 @@ export function PlayerEntriesManager({
   };
 
   // Manual Add Form Submission
+  const handlePayRoomPass = async () => {
+    setPayingRoomPass(true);
+    try {
+      const { openRazorpayCheckout } = await import("@/lib/razorpay");
+      const { walletApi } = await import("@/lib/api");
+      await openRazorpayCheckout({
+        amount: Math.round(roomPassPrice * 100),
+        currency: "INR",
+        name: "Gelavu Private Room",
+        description: "Private Room Pass",
+        handler: async (response) => {
+          const verified = await walletApi.verifyRazorpay({
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_order_id: response.razorpay_order_id,
+            razorpay_signature: response.razorpay_signature,
+          });
+          if (!verified.ok || !verified.data?.verified) {
+            setPayingRoomPass(false);
+            showToast(verified.error || "Room Pass payment verification failed.", "error");
+            return;
+          }
+          const res = await backendApi.payRoomPass(tournamentId, {
+            paymentMethod: "UPI",
+            razorpayPaymentId: response.razorpay_payment_id,
+            razorpayOrderId: response.razorpay_order_id,
+            razorpaySignature: response.razorpay_signature,
+          });
+          setPayingRoomPass(false);
+          if (!res.ok || !res.data?.room_pass_paid) {
+            showToast(res.error || "Payment succeeded, but the Room Pass could not be unlocked.", "error");
+            return;
+          }
+          setRoomPassPaid(true);
+          showToast("Private Room Pass unlocked. You can add players now.", "success");
+        },
+        modal: {
+          ondismiss: () => {
+            setPayingRoomPass(false);
+            showToast("Payment cancelled. No money was deducted.", "info");
+          },
+        },
+      });
+    } catch (err) {
+      setPayingRoomPass(false);
+      showToast(err instanceof Error ? err.message : "Could not open Razorpay.", "error");
+    }
+  };
+
   const handleAddManual = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canHostAdd) {
+      showToast(
+        commercialMode === "PRIVATE_ROOM"
+          ? "Pay the ₹1,499 Room Pass before adding players."
+          : "Public Circuit players must register and pay online.",
+        "error",
+      );
+      return;
+    }
     if (!manualName.trim()) return;
 
     const payload = {
@@ -284,21 +380,11 @@ export function PlayerEntriesManager({
     };
 
     const saved = await backendApi.addTournamentEntry(tournamentId, payload);
-    const newEntry: TournamentEntry = saved
-      ? (saved as unknown as TournamentEntry)
-      : {
-          id: `e-manual-${Date.now()}`,
-          name: payload.name,
-          phone: payload.phone,
-          category: payload.category,
-          partnerName: payload.partnerName,
-          skillLevel: manualSkillLevel,
-          badges: ["Direct Host Pass"],
-          status: "CONFIRMED",
-          fee: `₹${payload.feeAmount.toLocaleString("en-IN")}`,
-          method: "Cash (Manual)",
-          sourceBadge: "HOST_MANUAL",
-        };
+    if (!saved.ok || !saved.data) {
+      showToast(saved.error || "Could not add this player.", "error");
+      return;
+    }
+    const newEntry = saved.data as unknown as TournamentEntry;
 
     updateEntries((prev) => [newEntry, ...prev]);
     setManualName("");
@@ -474,6 +560,10 @@ export function PlayerEntriesManager({
   };
 
   const handleConfirmExcelImport = async () => {
+    if (!canHostAdd) {
+      showToast("Host-added imports are available only on a paid Private Room.", "error");
+      return;
+    }
     const bulkPayload = parsedExcelRows.map((r) => ({
       name: r.name,
       phone: r.phone,
@@ -487,22 +577,11 @@ export function PlayerEntriesManager({
     }));
 
     const remoteSaved = await backendApi.bulkAddTournamentEntries(tournamentId, bulkPayload);
-    const newItems: TournamentEntry[] =
-      Array.isArray(remoteSaved) && remoteSaved.length > 0
-        ? (remoteSaved as unknown as TournamentEntry[])
-        : parsedExcelRows.map((r, idx) => ({
-            id: `e-xl-${Date.now()}-${idx}`,
-            name: r.name,
-            phone: r.phone,
-            category: r.category,
-            partnerName: r.partnerName || undefined,
-            skillLevel: r.skillLevel,
-            badges: ["Imported Entrant"],
-            status: "CONFIRMED",
-            fee: "₹1,200",
-            method: "Excel Bulk Import",
-            sourceBadge: "EXCEL_IMPORT",
-          }));
+    if (!remoteSaved.ok || !Array.isArray(remoteSaved.data) || remoteSaved.data.length === 0) {
+      showToast(remoteSaved.error || "Could not import Excel entries.", "error");
+      return;
+    }
+    const newItems = remoteSaved.data as unknown as TournamentEntry[];
 
     updateEntries((prev) => [...newItems, ...prev]);
     setParsedExcelRows([]);
@@ -544,6 +623,10 @@ export function PlayerEntriesManager({
   }, [showToast]);
 
   const handleConfirmAiOcrImport = async () => {
+    if (!canHostAdd) {
+      showToast("Host-added imports are available only on a paid Private Room.", "error");
+      return;
+    }
     const bulkPayload = ocrResults.map((r) => ({
       name: r.name,
       phone: r.phone,
@@ -561,22 +644,11 @@ export function PlayerEntriesManager({
     }));
 
     const remoteSaved = await backendApi.bulkAddTournamentEntries(tournamentId, bulkPayload);
-    const newItems: TournamentEntry[] =
-      Array.isArray(remoteSaved) && remoteSaved.length > 0
-        ? (remoteSaved as unknown as TournamentEntry[])
-        : ocrResults.map((r, idx) => ({
-            id: `e-ocr-${Date.now()}-${idx}`,
-            name: r.name,
-            phone: r.phone,
-            category: r.category,
-            partnerName: r.partnerName || undefined,
-            skillLevel: "Intermediate",
-            badges: ["AI Scanned"],
-            status: r.paymentStatus === "WAITLIST" ? "WAITLIST" : r.paymentStatus === "PENDING" ? "PENDING_PAYMENT" : "CONFIRMED",
-            fee: r.category.includes("Singles") ? "₹699" : "₹1,200",
-            method: "AI OCR Scan",
-            sourceBadge: "AI_OCR",
-          }));
+    if (!remoteSaved.ok || !Array.isArray(remoteSaved.data) || remoteSaved.data.length === 0) {
+      showToast(remoteSaved.error || "Could not import scanned entries.", "error");
+      return;
+    }
+    const newItems = remoteSaved.data as unknown as TournamentEntry[];
 
     updateEntries((prev) => [...newItems, ...prev]);
     setOcrResults([]);
@@ -640,6 +712,7 @@ export function PlayerEntriesManager({
       {/* 2. MAIN CONTAINER (Fluid Workspace Width, Zero Awkward Gutters) */}
       {/* ============================================================ */}
       <main className="w-full px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-5 sm:space-y-6">
+        <HostPlayerRatingBoard tournamentId={tournamentId} compact />
 
         {/* ============================================================ */}
         {/* HERO CARD: REGISTRATIONS (1:1 Reference Match)               */}
@@ -649,9 +722,40 @@ export function PlayerEntriesManager({
             <DashboardEyebrow>Tournament roster</DashboardEyebrow>
             <DashboardSectionTitle className="mt-1">Registrations</DashboardSectionTitle>
             <DashboardLead className="text-xs sm:text-sm mt-1">
-              Collect entries from public sign-ups, spreadsheets, or a camera scan of a paper sheet.
+              {commercialMode === "PRIVATE_ROOM"
+                ? "Private Room: add your own roster after the Room Pass is paid."
+                : "Public Circuit: players register and pay online. Host cash-adds stay locked."}
             </DashboardLead>
           </div>
+
+          {commercialMode === "PUBLIC_CIRCUIT" && (
+            <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
+              This event is on Public Circuit. Share the player page for online checkout. To collect cash and add players yourself, create a Private Room and buy the ₹1,499 Room Pass.
+            </div>
+          )}
+
+          {commercialMode === "PRIVATE_ROOM" && !roomPassPaid && (
+            <div className="rounded-xl border border-coral/30 bg-[#FFF7F5] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p className="text-xs text-slate-700">
+                Private Room is created. Pay ₹{roomPassPrice.toLocaleString("en-IN")} to unlock host-added players, Excel import and cash collection.
+                {roomPassOffer ? ` ${roomPassOffer} is live on this Gelavu Room Pass.` : ""}
+              </p>
+              <button
+                type="button"
+                onClick={() => void handlePayRoomPass()}
+                disabled={payingRoomPass}
+                className="shrink-0 px-4 py-2 rounded-full bg-coral text-slate-950 text-xs font-black cursor-pointer disabled:opacity-50"
+              >
+                {payingRoomPass ? "Processing..." : `Pay ₹${roomPassPrice.toLocaleString("en-IN")} Room Pass`}
+              </button>
+            </div>
+          )}
+
+          {commercialMode === "PRIVATE_ROOM" && roomPassPaid && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800">
+              Room Pass active. You can add players and collect cash offline for this invite-only event.
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center gap-2 pt-1.5">
             <button
@@ -665,8 +769,23 @@ export function PlayerEntriesManager({
 
             <button
               type="button"
-              onClick={() => setIsManualModalOpen(true)}
-              className="px-3.5 py-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
+              onClick={() => {
+                if (!canHostAdd) {
+                  showToast(
+                    commercialMode === "PRIVATE_ROOM"
+                      ? "Pay the ₹1,499 Room Pass before adding players."
+                      : "Public Circuit players must register and pay online.",
+                    "error",
+                  );
+                  return;
+                }
+                setIsManualModalOpen(true);
+              }}
+              className={`px-3.5 py-1.5 rounded-full border text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer ${
+                canHostAdd
+                  ? "border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
+                  : "border-slate-200 bg-slate-100 text-slate-400"
+              }`}
             >
               <UserPlus className="w-3.5 h-3.5 text-slate-500" />
               <span>Add player</span>
@@ -674,20 +793,37 @@ export function PlayerEntriesManager({
 
             <button
               type="button"
-              onClick={() => setIsExcelModalOpen(true)}
-              className="px-3.5 py-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
+              onClick={() => {
+                if (!canHostAdd) {
+                  showToast("Excel import is available only on a paid Private Room.", "error");
+                  return;
+                }
+                setIsExcelModalOpen(true);
+              }}
+              className={`px-3.5 py-1.5 rounded-full border text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer ${
+                canHostAdd
+                  ? "border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
+                  : "border-slate-200 bg-slate-100 text-slate-400"
+              }`}
             >
               <FileSpreadsheet className="w-3.5 h-3.5 text-coral" />
               <span>Upload Excel / CSV</span>
             </button>
 
-            {/* AI Photo Scan: Championship Amber-Gold Accent (No Neon Green) */}
             <button
               type="button"
-              onClick={() => setIsAiOcrModalOpen(true)}
-              className="px-4 py-1.5 rounded-full bg-coral hover:bg-coral text-slate-950 text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
+              onClick={() => {
+                if (!canHostAdd) {
+                  showToast("Paper scan import is available only on a paid Private Room.", "error");
+                  return;
+                }
+                setIsAiOcrModalOpen(true);
+              }}
+              className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs cursor-pointer ${
+                canHostAdd ? "bg-coral hover:bg-coral text-slate-950" : "bg-slate-200 text-slate-500"
+              }`}
             >
-              <Camera className="w-3.5 h-3.5 text-slate-950" />
+              <Camera className="w-3.5 h-3.5" />
               <span>AI photo scan</span>
             </button>
           </div>
@@ -1203,20 +1339,40 @@ export function PlayerEntriesManager({
                         </div>
                       </div>
                       <div className="flex items-center justify-between pt-1">
-                        <PlayoSkillBadge
-                          level={e.skillLevel || "Beginner"}
-                          progress={
-                            e.skillLevel === "Amateur"
-                              ? 45
-                              : e.skillLevel === "Intermediate"
-                              ? 65
-                              : e.skillLevel === "Advanced"
-                              ? 82
-                              : e.skillLevel === "Professional"
-                              ? 95
-                              : 30
-                          }
-                        />
+                        <div className="flex flex-col items-end gap-1">
+                          <PlayoSkillBadge
+                            level={e.skillLevel || "Beginner"}
+                            progress={
+                              e.skillLevel === "Amateur"
+                                ? 45
+                                : e.skillLevel === "Intermediate"
+                                ? 65
+                                : e.skillLevel === "Advanced"
+                                ? 82
+                                : e.skillLevel === "Professional"
+                                ? 95
+                                : 30
+                            }
+                          />
+                          {e.hostSkillCount && e.hostSkillCount > 0 && e.hostSkillAvg != null ? (
+                            <span className="text-[10px] font-bold text-emerald-700">
+                              Career host avg {Number(e.hostSkillAvg).toFixed(1)} · {e.hostSkillCount}
+                            </span>
+                          ) : e.genuineSkillSource && e.genuineSkillSource !== "SELF" && e.genuineSkillScore != null ? (
+                            <span className="text-[10px] font-bold text-emerald-700">
+                              Career rating {Number(e.genuineSkillScore).toFixed(1)} · carried in
+                            </span>
+                          ) : (
+                            <span className="text-[10px] font-semibold text-slate-400">
+                              Self-assessed until a host rates
+                            </span>
+                          )}
+                          {e.partnerName && e.partnerGenuineSkillSource && e.partnerGenuineSkillSource !== "SELF" && e.partnerGenuineSkillScore != null ? (
+                            <span className="text-[10px] font-bold text-emerald-700">
+                              {e.partnerName}: career {Number(e.partnerGenuineSkillScore).toFixed(1)}
+                            </span>
+                          ) : null}
+                        </div>
                         <button
                           type="button"
                           onClick={() => handleDeleteEntry(e.id)}
@@ -1304,6 +1460,24 @@ export function PlayerEntriesManager({
                                   : 30
                               }
                             />
+                            {e.hostSkillCount && e.hostSkillCount > 0 && e.hostSkillAvg != null ? (
+                              <span className="mt-0.5 block text-[10px] font-bold text-emerald-700">
+                                Career host avg {Number(e.hostSkillAvg).toFixed(1)} · {e.hostSkillCount}
+                              </span>
+                            ) : e.genuineSkillSource && e.genuineSkillSource !== "SELF" && e.genuineSkillScore != null ? (
+                              <span className="mt-0.5 block text-[10px] font-bold text-emerald-700">
+                                Career rating {Number(e.genuineSkillScore).toFixed(1)} · carried in
+                              </span>
+                            ) : (
+                              <span className="mt-0.5 block text-[10px] font-semibold text-slate-400">
+                                Self-assessed until a host rates
+                              </span>
+                            )}
+                            {e.partnerName && e.partnerGenuineSkillSource && e.partnerGenuineSkillSource !== "SELF" && e.partnerGenuineSkillScore != null ? (
+                              <span className="mt-0.5 block text-[10px] font-bold text-emerald-700">
+                                {e.partnerName}: career {Number(e.partnerGenuineSkillScore).toFixed(1)}
+                              </span>
+                            ) : null}
                           </div>
                         </td>
 
@@ -1409,6 +1583,18 @@ export function PlayerEntriesManager({
                                 </p>
                                 <p className="mt-0.5 text-xs font-bold text-slate-900">
                                   {e.skillLevel || "Beginner"}
+                                </p>
+                                <p className="mt-0.5 text-[11px] text-slate-500">
+                                  {e.hostSkillCount && e.hostSkillCount > 0 && e.hostSkillAvg != null
+                                    ? `Career host avg ${Number(e.hostSkillAvg).toFixed(1)} from ${e.hostSkillCount} rating${e.hostSkillCount === 1 ? "" : "s"}`
+                                    : e.genuineSkillSource && e.genuineSkillSource !== "SELF" && e.genuineSkillScore != null
+                                      ? `Career rating ${Number(e.genuineSkillScore).toFixed(1)} carried from earlier play`
+                                      : "Self-assessed until a host rates"}
+                                  {e.partnerName
+                                    ? e.partnerGenuineSkillSource && e.partnerGenuineSkillSource !== "SELF" && e.partnerGenuineSkillScore != null
+                                      ? ` · ${e.partnerName} career ${Number(e.partnerGenuineSkillScore).toFixed(1)}`
+                                      : ` · ${e.partnerName} not host-rated yet`
+                                    : ""}
                                 </p>
                                 <p className="mt-0.5 text-[11px] text-slate-500">
                                   {e.sourceBadge === "HOST_MANUAL"

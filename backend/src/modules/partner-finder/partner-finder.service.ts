@@ -16,6 +16,8 @@ import { PlayerProfile } from '../../database/entities/player-profile.entity';
 import { Tournament } from '../../database/entities/tournament.entity';
 import { TournamentCategory } from '../../database/entities/tournament-category.entity';
 import { User } from '../../database/entities/user.entity';
+import { LlmService } from '../ai/llm.service';
+import { snapshotFromProfile } from '../ratings/skill-rating.helpers';
 import { NotificationsService } from '../notifications/notifications.service';
 import { WalletService } from '../wallet/wallet.service';
 import { WalletTxType } from '../../database/entities/wallet-transaction.entity';
@@ -41,6 +43,7 @@ export class PartnerFinderService {
     private readonly dataSource: DataSource,
     private readonly notifications: NotificationsService,
     private readonly walletService: WalletService,
+    private readonly llm: LlmService,
   ) {}
 
   async findCompatiblePartners(
@@ -72,9 +75,10 @@ export class PartnerFinderService {
     const matches = candidates
       .filter((u) => u.roles.includes('PLAYER') && u.player_profile)
       .map((u) => {
-        const evalRes = evaluateCompatibility(me, u);
+        const evalRes = evaluateCompatibility(me, u, query.category);
         if (!evalRes.compatible) return null;
         const skill = getVerifiedSkillState(u.player_profile);
+        const genuine = snapshotFromProfile(u.player_profile);
         return {
           id: u.id,
           name: u.name,
@@ -89,6 +93,10 @@ export class PartnerFinderService {
           matchesPlayed: skill.matchesPlayed,
           verifiedTier: skill.verifiedTier,
           isRatingVerified: skill.isRatingVerified,
+          hostSkillAvg: genuine.hostAvg,
+          hostSkillCount: genuine.hostCount,
+          genuineSkillLabel: genuine.label,
+          genuineSkillSource: genuine.source,
           compatibilityScore: evalRes.score,
           aiReasons: evalRes.reasons,
           pendingRequestId: pendingToMap.get(u.id) || null,
@@ -97,14 +105,71 @@ export class PartnerFinderService {
       .filter((x): x is NonNullable<typeof x> => x !== null)
       .sort((a, b) => b.compatibilityScore - a.compatibilityScore);
 
+    const llmEnabled = this.llm.isConfigured();
+    if (llmEnabled && matches.length > 0) {
+      await this.enrichMatchReasonsWithLlm(me.name, matches);
+    }
+
     return {
-      mySkill,
+      mySkill: {
+        ...mySkill,
+        genuine: snapshotFromProfile(me.player_profile),
+      },
       myCity: me.city?.name || null,
       myArea: me.player_profile?.area || null,
       tournamentId: query.tournamentId || null,
       category: query.category || "Men's Doubles",
+      matchingMode: llmEnabled ? 'RULES_PLUS_LLM' : 'SKILL_RULES',
+      llmEnabled,
+      suggestedCount: Math.min(3, matches.length),
       matches,
     };
+  }
+
+  private async enrichMatchReasonsWithLlm(
+    myName: string,
+    matches: Array<{ name: string; compatibilityScore: number; aiReasons: string[] }>,
+  ) {
+    const top = matches.slice(0, 8);
+    const llmText = await this.llm.complete(
+      [
+        {
+          role: 'system',
+          content:
+            'You write one short doubles-partner reason per player. Use only the facts given. No hype. Return JSON array of strings in the same order.',
+        },
+        {
+          role: 'user',
+          content: JSON.stringify({
+            me: myName,
+            candidates: top.map((m) => ({
+              name: m.name,
+              fit: m.compatibilityScore,
+              facts: m.aiReasons,
+            })),
+          }),
+        },
+      ],
+      { maxTokens: 420 },
+    );
+    if (!llmText) return;
+    try {
+      const cleaned = llmText.replace(/```json|```/g, '').trim();
+      const start = cleaned.indexOf('[');
+      const end = cleaned.lastIndexOf(']');
+      const jsonText =
+        start >= 0 && end > start ? cleaned.slice(start, end + 1) : cleaned;
+      const parsed = JSON.parse(jsonText) as unknown;
+      if (!Array.isArray(parsed)) return;
+      top.forEach((m, i) => {
+        const line = parsed[i];
+        if (typeof line === 'string' && line.trim()) {
+          m.aiReasons = [line.trim(), ...m.aiReasons].slice(0, 4);
+        }
+      });
+    } catch {
+      // Keep deterministic reasons if the model does not return JSON.
+    }
   }
 
   async sendRequest(
@@ -126,7 +191,7 @@ export class PartnerFinderService {
     ]);
     if (!sender || !recipient) throw new NotFoundException('Player not found');
 
-    const evalRes = evaluateCompatibility(sender, recipient);
+    const evalRes = evaluateCompatibility(sender, recipient, dto.category);
     if (!evalRes.compatible) {
       throw new BadRequestException(evalRes.blockReason || 'Players are not in a compatible verified skill band');
     }
@@ -143,6 +208,11 @@ export class PartnerFinderService {
     if (dto.tournamentId) {
       const tour = await this.tournamentRepo.findOne({ where: { id: dto.tournamentId } });
       if (tour) {
+        if (tour.commercial_mode === 'PRIVATE_ROOM') {
+          throw new BadRequestException(
+            'Private Room events are host-managed. Ask the organiser to add you to the roster.',
+          );
+        }
         tournamentTitle = tour.title;
         const cat = await this.categoryRepo.findOne({ where: { tournament_id: tour.id, name: category } });
         if (cat?.entry_fee) entryFee = Number(cat.entry_fee);
@@ -172,7 +242,7 @@ export class PartnerFinderService {
 
     this.notifications.notifyUser(dto.recipientId, {
       type: 'PARTNER_REQUEST',
-      title: `Court Challenge (${evalRes.score}% AI Fit)`,
+      title: `Court Challenge (${evalRes.score}% Fit)`,
       message: `${sender.name} (${areaLabel}) challenged you for ${category} in ${tournamentTitle}.`,
       href: '/partner-finder?tab=requests',
       tournamentId: dto.tournamentId,

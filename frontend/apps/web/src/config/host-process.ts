@@ -1,20 +1,49 @@
 export const HOST_STEPS = [
-  { title: "Create your account", text: "Sign up and choose Host. It takes a few minutes." },
-  { title: "Get verified", text: "Share your ID, PAN, payout bank account and proof of your venue or club. We review it so players can trust every organiser." },
-  { title: "Create your tournament", text: "Set the categories, rules, slots, entry fee, dates and venue. Pay the listing fee for your slot size." },
-  { title: "We review and publish", text: "Once approved, your tournament goes live for players near you." },
-  { title: "Players register and pay", text: "Everyone pays online, so you never chase money. Watch confirmed players appear live." },
+  { title: "Activate Host Studio", text: "Pay the one-time ₹999 Host Studio fee, then complete KYC so players can trust the organiser." },
+  { title: "Choose the event product", text: "Public Circuit lists the event for online player checkout. Private Room is invite-only and lets you add players yourself after buying a Room Pass." },
+  { title: "Create your tournament", text: "Set categories, rules, slots, entry fee, dates and venue. Player-count listing fees are gone." },
+  { title: "We review and publish", text: "Once approved, Public Circuit events go live for nearby players. Private Rooms stay off the public catalogue." },
+  { title: "Collect entries the right way", text: "Public Circuit players pay online. Private Room hosts add their own roster and collect cash off-platform after the Room Pass is paid." },
   { title: "Set up your event", text: "Generate fixtures and invite your own umpires by email." },
   { title: "Run the day", text: "Your umpires score live. Results, brackets and winner posters update automatically." },
-  { title: "Get paid", text: "After a 48-hour complaint window, you receive 100% of the entry fees within 5 working days." },
+  { title: "Get paid", text: "Public Circuit hosts receive 100% of entry fees after the complaint window. Private Room entry money stays with the host." },
 ] as const;
 
-export const LISTING_TIERS = [
-  { label: "Up to 60 players", price: "₹499" },
-  { label: "61 to 120 players", price: "₹999" },
-  { label: "121 to 250 players", price: "₹1,499" },
-  { label: "Over 250 players", price: "Custom quote" },
-] as const;
+export const HOST_STUDIO = {
+  name: "Host Studio",
+  price: "₹999",
+  period: "one-time",
+  points: [
+    "Verified organiser identity and payout KYC",
+    "Create Public Circuit and Private Room events",
+    "Draws, live scoring, court QR and winner posters",
+    "Required before any tournament can be created",
+  ],
+} as const;
+
+export const PUBLIC_CIRCUIT = {
+  name: "Public Circuit",
+  price: "Included",
+  period: "with Host Studio",
+  points: [
+    "Listed on Gelavu discovery for nearby players",
+    "Players pay entry plus the Gelavu fee online",
+    "Host receives 100% of the entry fee",
+    "Host-added cash entries stay locked on this product",
+  ],
+} as const;
+
+export const PRIVATE_ROOM = {
+  name: "Private Room",
+  price: "₹1,499",
+  period: "per event",
+  points: [
+    "Invite-only room, like a custom match lobby",
+    "Host adds players by hand, Excel or paper scan",
+    "Cash and offline collection stay with the host",
+    "Full draw, scoring and poster tools after Room Pass",
+  ],
+} as const;
 
 export const FEATURED = {
   price: "₹1,499",
@@ -28,50 +57,58 @@ export const FEATURED = {
 
 export const WHO_DOES_WHAT = {
   gelavu: [
-    "Your tournament page and registrations",
-    "Online payments and refunds",
+    "Public tournament pages and online registrations",
+    "Online payments, escrow and refunds on Public Circuit",
+    "Private Room access after the Room Pass is paid",
     "Fixtures and live scoring tools",
     "Email updates to your players",
     "Results and winner posters",
-    "Support for payment questions",
   ],
   host: [
     "The venue, courts and shuttles",
     "Your umpires and officials",
     "Rules and fair play on the day",
     "Prize money and presentation",
-    "Safety and first aid",
+    "Offline cash collection on Private Room events",
     "Permissions and taxes for your event",
   ],
 } as const;
 
 export const HOST_FAQ = [
   {
-    q: "Who pays the entry fee, and who gets it?",
-    a: "Players pay the entry fee plus a small Gelavu fee online. You receive 100% of the entry fees. The Gelavu fee is paid only by players.",
+    q: "Why is pricing no longer based on player count?",
+    a: "A 60-player cap made no sense for academies that grow, and it invited hosts to add cash players off-platform. Gelavu now sells two clean event products: Public Circuit for marketplace play, and Private Room for host-managed offline events.",
   },
   {
-    q: "When do I get my money?",
+    q: "Who pays the entry fee on Public Circuit?",
+    a: "Players pay the entry fee plus a small Gelavu fee online. You receive 100% of the entry fees. The Gelavu fee is paid by players.",
+  },
+  {
+    q: "When do I get my Public Circuit money?",
     a: "After your tournament ends and a 48-hour complaint window passes with no open dispute, you are paid within 5 working days.",
   },
   {
+    q: "Can I add players myself and collect cash?",
+    a: "Yes, on a Private Room. Buy the ₹1,499 Room Pass for that event, add your own roster, and collect cash offline. Public Circuit events keep cash host-adds locked so marketplace fees stay intact.",
+  },
+  {
+    q: "Does a Private Room appear in public listings?",
+    a: "No. Private Rooms stay invite-only. Share the room link with your players. Gelavu does not escrow Private Room entry money.",
+  },
+  {
     q: "Who pays the prize money and venue costs?",
-    a: "You do, from your own funds on the day. You receive the entry fees after the event, so plan your costs before you list.",
+    a: "You do, from your own funds on the day. Public Circuit entry fees arrive after the event, so plan your costs before you list.",
   },
   {
     q: "Who provides umpires?",
     a: "You do. Umpires are appointed and managed by you. Gelavu gives you the scoring tools and an email invite link for each umpire, but we do not recruit, train or certify umpires.",
   },
   {
-    q: "Can I accept cash or walk-ins on the day?",
-    a: "Every player pays through Gelavu, including walk-ins, who can pay in the app on the day. This keeps payments safe and refunds simple.",
-  },
-  {
     q: "What if I have to cancel?",
-    a: "Every registered player is refunded in full, including the Gelavu fee. Your listing fee is not refunded once a tournament is published.",
+    a: "Public Circuit players are refunded in full, including the Gelavu fee. Room Pass and Host Studio fees stay with the published product once access is used.",
   },
   {
     q: "What do I need to become a host?",
-    a: "Your ID, PAN, a bank account for payouts and proof of your venue or club. We review every host before they can publish.",
+    a: "Your ID, PAN, a bank account for payouts and proof of your venue or club. Host Studio activation unlocks creation. KYC unlocks Public Circuit escrow payouts.",
   },
 ] as const;

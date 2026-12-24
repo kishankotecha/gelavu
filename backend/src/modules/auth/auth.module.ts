@@ -11,6 +11,7 @@ import { PlayerProfile } from '../../database/entities/player-profile.entity';
 import { HostProfile } from '../../database/entities/host-profile.entity';
 import { AuthOtp } from '../../database/entities/auth-otp.entity';
 import { AuthSession } from '../../database/entities/auth-session.entity';
+import { requiredSecret } from '../../common/jwt-secret';
 
 @Module({
   imports: [
@@ -19,10 +20,7 @@ import { AuthSession } from '../../database/entities/auth-session.entity';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: async (configService: ConfigService) => ({
-        secret: configService.get<string>(
-          'JWT_SECRET',
-          'gelavu_super_secret_jwt_key_2026_sports',
-        ),
+        secret: requiredSecret(configService, 'JWT_SECRET'),
         signOptions: {
           expiresIn: configService.get<string>('JWT_EXPIRATION', '7d') as any,
         },

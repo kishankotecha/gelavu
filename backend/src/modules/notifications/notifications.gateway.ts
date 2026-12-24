@@ -43,7 +43,13 @@ export interface GelavuNotification {
 
 @WebSocketGateway({
   namespace: '/realtime',
-  cors: { origin: '*', credentials: true },
+  cors: {
+    origin: (process.env.CORS_ORIGINS || 'http://localhost:3000')
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+    credentials: true,
+  },
 })
 export class NotificationsGateway implements OnGatewayConnection {
   @WebSocketServer()
@@ -73,11 +79,6 @@ export class NotificationsGateway implements OnGatewayConnection {
       } catch {
         // Guest / expired token: still allowed in public tournament rooms
       }
-    }
-
-    const roleHint = client.handshake.query?.role as string | undefined;
-    if (roleHint) {
-      void client.join(`role:${roleHint.toUpperCase()}`);
     }
   }
 

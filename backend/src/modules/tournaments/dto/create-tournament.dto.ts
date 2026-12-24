@@ -1,6 +1,7 @@
 import {
   IsArray,
   IsBoolean,
+  IsIn,
   IsNumber,
   IsObject,
   IsOptional,
@@ -134,6 +135,11 @@ export class CreateTournamentDto {
   @IsOptional()
   @IsObject()
   prizeBreakdown?: Record<string, number>;
+
+  @ApiPropertyOptional({ enum: ['PUBLIC_CIRCUIT', 'PRIVATE_ROOM'] })
+  @IsOptional()
+  @IsIn(['PUBLIC_CIRCUIT', 'PRIVATE_ROOM'])
+  commercialMode?: 'PUBLIC_CIRCUIT' | 'PRIVATE_ROOM';
 }
 
 export class UpdateTournamentDto {

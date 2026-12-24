@@ -128,6 +128,27 @@ export class Tournament {
   @Column({ type: 'boolean', default: false })
   is_featured: boolean;
 
+  @Column({ type: 'varchar', length: 20, default: 'PUBLIC_CIRCUIT' })
+  commercial_mode: string;
+
+  @Column({ type: 'boolean', default: false })
+  room_pass_paid: boolean;
+
+  @Column({ type: 'varchar', length: 80, nullable: true })
+  room_pass_payment_id: string | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  room_pass_paid_at: Date | null;
+
+  @Column({
+    type: 'decimal',
+    precision: 10,
+    scale: 2,
+    nullable: true,
+    transformer: numericTransformer,
+  })
+  player_fee_override: number | null;
+
   @Column({ type: 'timestamptz', nullable: true })
   registration_opens_at: Date | null;
 

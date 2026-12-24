@@ -15,6 +15,7 @@ import { User } from '../../database/entities/user.entity';
 import { Registration, RegistrationStatus } from '../../database/entities/registration.entity';
 import { GeneratedMatch } from './tournament-fixtures.helpers';
 import { UUID_RE } from './tournaments.helpers';
+import { assertHostOrAdmin, isHostOrAdmin } from './access.helper';
 
 @Injectable()
 export class TournamentCourtsService {
@@ -30,9 +31,10 @@ export class TournamentCourtsService {
     private readonly dataSource: DataSource,
   ) {}
 
-  async listCourts(idOrSlug: string) {
+  async listCourts(idOrSlug: string, user?: User) {
     const tournament = await this.resolveTournament(idOrSlug);
     if (!tournament) return { tournamentTitle: 'Tournament', courts: [] };
+    const hostView = Boolean(user && isHostOrAdmin(user, tournament));
 
     let courts = await this.courtRepo.find({
       where: { tournament_id: tournament.id, is_active: true },
@@ -106,8 +108,8 @@ export class TournamentCourtsService {
           liveMatch: liveMatch
             ? { id: liveMatch.id, team1: liveMatch.team1, team2: liveMatch.team2, score: liveMatch.score }
             : null,
-          shortCode: token.short_code,
-          tokenHash: token.token_hash,
+          shortCode: hostView ? token.short_code : null,
+          tokenHash: hostView ? token.token_hash : null,
           expiresAt: token.expires_at.toISOString(),
           revokedAt: token.revoked_at ? token.revoked_at.toISOString() : null,
         };
@@ -137,9 +139,11 @@ export class TournamentCourtsService {
     idOrSlug: string,
     courtCount: number,
     consolidate = false,
+    user?: User,
   ) {
     const tournament = await this.resolveTournament(idOrSlug);
     if (!tournament) throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
+    assertHostOrAdmin(user, tournament);
     const count = Math.max(1, Math.min(20, Math.floor(courtCount || 4)));
 
     const fixtures = await this.fixtureRepo
@@ -220,9 +224,11 @@ export class TournamentCourtsService {
   async assignMatchCourt(
     idOrSlug: string,
     dto: { category: string; matchId: string; court: string },
+    user?: User,
   ) {
     const tournament = await this.resolveTournament(idOrSlug);
     if (!tournament) throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
+    assertHostOrAdmin(user, tournament);
 
     const fixtures = await this.fixtureRepo
       .createQueryBuilder('f')
@@ -248,11 +254,13 @@ export class TournamentCourtsService {
     idOrSlug: string,
     courtNumber: string,
     surfaceType = 'BWF Synthetic',
+    user?: User,
   ) {
     const tournament = await this.resolveTournament(idOrSlug);
     if (!tournament) {
       throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
     }
+    assertHostOrAdmin(user, tournament);
     const cleanName = courtNumber.trim();
     if (!cleanName) throw new BadRequestException('Court name is required.');
 
@@ -291,7 +299,10 @@ export class TournamentCourtsService {
     });
   }
 
-  async renewCourtToken(idOrSlug: string, courtId: string) {
+  async renewCourtToken(idOrSlug: string, courtId: string, user?: User) {
+    const tournament = await this.resolveTournament(idOrSlug);
+    if (!tournament) throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
+    assertHostOrAdmin(user, tournament);
     const court = await this.findCourtStrict(idOrSlug, courtId);
     return runInTransaction(this.dataSource, async (manager) => {
       const tokenRepo = repoOf(manager, CourtAccessToken);
@@ -311,7 +322,10 @@ export class TournamentCourtsService {
     });
   }
 
-  async revokeCourtToken(idOrSlug: string, courtId: string) {
+  async revokeCourtToken(idOrSlug: string, courtId: string, user?: User) {
+    const tournament = await this.resolveTournament(idOrSlug);
+    if (!tournament) throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
+    assertHostOrAdmin(user, tournament);
     const court = await this.findCourtStrict(idOrSlug, courtId);
     const now = new Date();
     await this.tokenRepo.update(
@@ -325,11 +339,12 @@ export class TournamentCourtsService {
     };
   }
 
-  async verifyUmpireCandidate(idOrSlug: string, query: string) {
+  async verifyUmpireCandidate(idOrSlug: string, query: string, user?: User) {
     const clean = (query || '').trim().toLowerCase();
     if (clean.length < 2) return { candidates: [] };
 
     const tournament = await this.resolveTournament(idOrSlug);
+    if (tournament) assertHostOrAdmin(user, tournament);
     const userRepo = this.dataSource.getRepository(User);
     const users = await userRepo
       .createQueryBuilder('u')

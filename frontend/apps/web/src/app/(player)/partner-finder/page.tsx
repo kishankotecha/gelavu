@@ -23,7 +23,7 @@ const CATEGORIES = ["Men's Doubles", "Mixed Doubles", "Women's Doubles"];
 function PartnerFinderInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const { showToast } = useToast();
 
   const [tab, setTab] = useState<"matches" | "requests">(
@@ -41,8 +41,10 @@ function PartnerFinderInner() {
   const [challengeTarget, setChallengeTarget] = useState<PartnerMatchCandidate | null>(null);
   const [sendingInvite, setSendingInvite] = useState(false);
   const [busyReqId, setBusyReqId] = useState<string | null>(null);
+  const [llmEnabled, setLlmEnabled] = useState(false);
 
   const loadData = useCallback(async () => {
+    if (authLoading) return;
     if (!user) {
       setLoading(false);
       return;
@@ -55,6 +57,7 @@ function PartnerFinderInner() {
     if (mRes) {
       setMySkill((mRes.mySkill as PartnerSkillSummary) || null);
       setMatches((mRes.matches as PartnerMatchCandidate[]) || []);
+      setLlmEnabled(Boolean(mRes.llmEnabled));
     }
     if (rRes) {
       setIncoming(rRes.incoming || []);
@@ -64,7 +67,7 @@ function PartnerFinderInner() {
       setTournaments(tRes.map((t) => ({ id: String(t.id), title: String(t.title || "Tournament") })));
     }
     setLoading(false);
-  }, [user, tournamentId, category]);
+  }, [user, authLoading, tournamentId, category]);
 
   useEffect(() => {
     void loadData();
@@ -143,14 +146,14 @@ function PartnerFinderInner() {
     void loadData();
   };
 
-  if (!user && !loading) {
+  if (!authLoading && !user && !loading) {
     return (
       <div className="min-h-[70vh] bg-[#F8F5EF] flex items-center justify-center p-4">
         <div className="max-w-sm w-full rounded-3xl bg-white border border-[#E8E2D8] p-7 text-center space-y-3 shadow-xs">
           <Users className="w-9 h-9 text-coral mx-auto" />
           <h1 className="text-lg font-black text-slate-900">Sign in to find a partner</h1>
           <p className="text-xs text-slate-500">
-            AI Doubles matching connects real verified players in your city &amp; area.
+            Skill-matched doubles connects real verified players in your city &amp; area.
           </p>
           <button
             type="button"
@@ -167,15 +170,15 @@ function PartnerFinderInner() {
   return (
     <div className="min-h-screen bg-[#F8F5EF] py-6 sm:py-10">
       <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
-        <div className="rounded-3xl bg-white border border-[#E8E2D8] p-5 sm:p-6 shadow-2xs space-y-4">
+        <div className="rounded-3xl border border-[#E8E2D8] bg-white p-5 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.14em] text-coral">
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>AI Doubles Matchmaking</span>
+                <span>{llmEnabled ? "Suggested partners · AI notes" : "Skill-matched suggestions"}</span>
               </span>
-              <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mt-0.5">
-                Find Your Doubles Partner
+              <h1 className="mt-2 text-3xl font-black tracking-tight text-navy sm:text-4xl">
+                Choose your doubles partner
               </h1>
             </div>
 
@@ -197,15 +200,15 @@ function PartnerFinderInner() {
             )}
           </div>
 
-          <p className="text-xs text-slate-600 rounded-2xl bg-[#FAF8F4] border border-[#EFEAE1] px-3.5 py-2.5">
-            Zero-leakage Court Formation + 15-min 50/50 Split-Pay protection. Self-assessed ratings are never used for competitive matching.
+          <p className="text-xs text-slate-600 rounded-2xl bg-[#F8F5EF] border border-[#E8E2D8] px-3.5 py-2.5">
+            Gelavu suggests career-matched partners. You pick, send the invite, and they must accept. Nobody is auto-assigned. {llmEnabled ? "Gemini writes the short fit notes; ranking stays on genuine skill rules." : "Ranking uses genuine skill rules."}
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <select
               value={tournamentId}
               onChange={(e) => setTournamentId(e.target.value)}
-              className="min-h-[42px] rounded-2xl border border-[#E8E2D8] bg-[#FAF8F4] px-3.5 text-xs font-bold text-slate-800 focus:bg-white focus:outline-none"
+              className="min-h-[42px] rounded-2xl border border-[#E8E2D8] bg-white px-3.5 text-xs font-bold text-navy focus:outline-none"
             >
               <option value="">Select tournament (optional)</option>
               {tournaments.map((t) => (
@@ -218,7 +221,7 @@ function PartnerFinderInner() {
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="min-h-[42px] rounded-2xl border border-[#E8E2D8] bg-[#FAF8F4] px-3.5 text-xs font-bold text-slate-800 focus:bg-white focus:outline-none"
+              className="min-h-[42px] rounded-2xl border border-[#E8E2D8] bg-white px-3.5 text-xs font-bold text-navy focus:outline-none"
             >
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -238,7 +241,7 @@ function PartnerFinderInner() {
             }`}
           >
             <Users className="w-3.5 h-3.5 text-coral" />
-            <span>AI Matches ({matches.length})</span>
+            <span>Suggestions ({matches.length})</span>
           </button>
           <button
             type="button"
@@ -263,15 +266,35 @@ function PartnerFinderInner() {
               No compatible local players found in your city &amp; verified skill band yet.
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {matches.map((c) => (
-                <PartnerMatchCard
-                  key={c.id}
-                  candidate={c}
-                  sending={sendingInvite && challengeTarget?.id === c.id}
-                  onSendInvite={(cand) => setChallengeTarget(cand)}
-                />
-              ))}
+            <div className="space-y-5">
+              <div>
+                <h2 className="text-sm font-black text-slate-900 mb-3">Suggested for you</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {matches.slice(0, 3).map((c) => (
+                    <PartnerMatchCard
+                      key={c.id}
+                      candidate={c}
+                      sending={sendingInvite && challengeTarget?.id === c.id}
+                      onSendInvite={(cand) => setChallengeTarget(cand)}
+                    />
+                  ))}
+                </div>
+              </div>
+              {matches.length > 3 && (
+                <div>
+                  <h2 className="text-sm font-black text-slate-900 mb-3">More compatible players</h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {matches.slice(3).map((c) => (
+                      <PartnerMatchCard
+                        key={c.id}
+                        candidate={c}
+                        sending={sendingInvite && challengeTarget?.id === c.id}
+                        onSendInvite={(cand) => setChallengeTarget(cand)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )
         ) : (

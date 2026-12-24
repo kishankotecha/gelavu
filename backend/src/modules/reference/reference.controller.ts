@@ -1,6 +1,7 @@
-import { BadRequestException, Body, Controller, Get, Post } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { createHmac, timingSafeEqual } from 'crypto';
+import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { verifyRazorpayPayment } from '../../common/razorpay-verify';
 import { ReferenceService } from './reference.service';
 
 @ApiTags('Reference')
@@ -31,7 +32,9 @@ export class ReferenceController {
   }
 
   @Post('payments/verify-razorpay')
-  @ApiOperation({ summary: 'Verify Razorpay payment signature (HMAC-SHA256 in live/order mode, format check in test mode)' })
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Verify Razorpay payment signature for the signed-in payer' })
   verifyRazorpayPayment(
     @Body()
     body: {
@@ -40,33 +43,6 @@ export class ReferenceController {
       razorpay_signature?: string;
     },
   ) {
-    const paymentId = (body.razorpay_payment_id || '').trim();
-    if (!paymentId || !paymentId.startsWith('pay_')) {
-      throw new BadRequestException('Invalid Razorpay payment ID.');
-    }
-
-    const keyId = process.env.RAZORPAY_KEY_ID || '';
-    const secret = process.env.RAZORPAY_KEY_SECRET || '';
-    const isLive = keyId.startsWith('rzp_live_');
-
-    if (body.razorpay_order_id && body.razorpay_signature && secret) {
-      const expected = createHmac('sha256', secret)
-        .update(`${body.razorpay_order_id}|${paymentId}`)
-        .digest('hex');
-      const sigBuf = Buffer.from(body.razorpay_signature, 'utf8');
-      const expBuf = Buffer.from(expected, 'utf8');
-      if (sigBuf.length !== expBuf.length || !timingSafeEqual(sigBuf, expBuf)) {
-        throw new BadRequestException('Razorpay signature verification failed.');
-      }
-      return { verified: true, paymentId, mode: isLive ? 'LIVE' : 'TEST' };
-    }
-
-    if (isLive) {
-      throw new BadRequestException(
-        'Live Razorpay payments require order_id and signature verification.',
-      );
-    }
-
-    return { verified: true, paymentId, mode: 'TEST' };
+    return verifyRazorpayPayment(body);
   }
 }

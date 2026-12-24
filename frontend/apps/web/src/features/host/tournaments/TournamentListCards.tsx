@@ -44,6 +44,13 @@ export function ActiveTournamentCard({
               DB Synced
             </span>
           )}
+          <span className="rounded-full bg-white border border-slate-200 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-600">
+            {row.commercialMode === "PRIVATE_ROOM"
+              ? row.roomPassPaid
+                ? "Private Room"
+                : "Private Room · Pass due"
+              : "Public Circuit"}
+          </span>
         </div>
 
         <h2 className="text-base font-extrabold text-[#0F172A] truncate">{row.title}</h2>
@@ -84,7 +91,7 @@ export function ActiveTournamentCard({
             className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white hover:border-coral/40 px-3 py-2 text-xs font-bold text-slate-700"
           >
             <ExternalLink className="w-3.5 h-3.5" />
-            <span>Public</span>
+            <span>{row.commercialMode === "PRIVATE_ROOM" ? "Room" : "Public"}</span>
           </Link>
         )}
         <Link

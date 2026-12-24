@@ -311,6 +311,10 @@ export default function ProfilePage() {
                   prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat]
                 )
               }
+              hostSkillAvg={profile?.player_profile?.host_skill_avg}
+              hostSkillCount={profile?.player_profile?.host_skill_count}
+              partnerSkillAvg={profile?.player_profile?.partner_skill_avg}
+              partnerSkillCount={profile?.player_profile?.partner_skill_count}
             />
             {isDirty && (
               <button

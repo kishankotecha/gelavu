@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { NotificationsGateway } from './notifications.gateway';
 import { NotificationsService } from './notifications.service';
+import { requiredSecret } from '../../common/jwt-secret';
 
 @Global()
 @Module({
@@ -11,7 +12,7 @@ import { NotificationsService } from './notifications.service';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        secret: config.get<string>('JWT_SECRET', 'gelavu-dev-secret'),
+        secret: requiredSecret(config, 'JWT_SECRET'),
       }),
     }),
   ],

@@ -27,3 +27,7 @@ export * from './partner-request.entity';
 export * from './feedback.entity';
 export * from './wallet-transaction.entity';
 export * from './support-ticket.entity';
+export * from './player-skill-rating.entity';
+export * from './pricing-settings.entity';
+export * from './pricing-offer.entity';
+export * from './player-price-exception.entity';

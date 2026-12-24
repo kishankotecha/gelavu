@@ -34,6 +34,11 @@ export function TournamentCard({ t }: { t: TournamentCardData }) {
             <span className="rounded-full bg-cream text-navy px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider shadow-xs">
               {t.tagLabel}
             </span>
+            {t.offerUntil && (
+              <span className="rounded-full bg-coral px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-navy shadow-xs">
+                Offer till {t.offerUntil}
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">

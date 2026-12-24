@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowLeft, Trophy, Award } from "lucide-react";
+import { HostPlayerRatingBoard } from "@/features/ratings/HostPlayerRatingBoard";
 import {
   DashboardEyebrow,
   DashboardTitle,
@@ -36,6 +37,10 @@ export default async function HostResultsPage({
           <Award className="w-4 h-4 text-[#A7F3D0]" />
           <span>Declare Official Winners</span>
         </button>
+      </div>
+
+      <div className="mb-6">
+        <HostPlayerRatingBoard tournamentId={id} compact />
       </div>
 
       <div className="rounded-2xl border border-[#E2E6DD] bg-white p-6 sm:p-8 space-y-5 shadow-xs">

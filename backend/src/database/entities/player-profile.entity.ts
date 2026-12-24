@@ -88,6 +88,42 @@ export class PlayerProfile {
   @Column({ type: 'boolean', default: false })
   is_verified: boolean;
 
+  @Column({
+    type: 'decimal',
+    precision: 3,
+    scale: 2,
+    nullable: true,
+    transformer: numericTransformer,
+  })
+  host_skill_avg: number | null;
+
+  @Column({ type: 'int', default: 0 })
+  host_skill_count: number;
+
+  @Column({
+    type: 'decimal',
+    precision: 3,
+    scale: 2,
+    nullable: true,
+    transformer: numericTransformer,
+  })
+  partner_skill_avg: number | null;
+
+  @Column({ type: 'int', default: 0 })
+  partner_skill_count: number;
+
+  @Column({
+    type: 'decimal',
+    precision: 3,
+    scale: 2,
+    nullable: true,
+    transformer: numericTransformer,
+  })
+  genuine_skill_score: number | null;
+
+  @Column({ type: 'varchar', length: 20, default: 'SELF' })
+  genuine_skill_source: string;
+
   @CreateDateColumn({ type: 'timestamptz' })
   created_at: Date;
 

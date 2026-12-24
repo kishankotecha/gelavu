@@ -38,10 +38,14 @@ function notifyListeners(nextUser: User | null) {
 }
 
 export function useAuthStore() {
-  const [user, setUser] = useState<User | null>(() => getStoredUser());
-  const [isLoading] = useState(false);
+  // Start logged-out so the first client render matches SSR. localStorage is read after mount.
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    setUser(getStoredUser());
+    setIsLoading(false);
+
     const handleSync: AuthListener = (nextUser) => setUser(nextUser);
     listeners.add(handleSync);
 

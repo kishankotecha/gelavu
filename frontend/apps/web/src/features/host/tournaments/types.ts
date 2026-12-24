@@ -12,6 +12,8 @@ export interface TournamentRow {
   prizePool: number;
   entryFee: number;
   status: string;
+  commercialMode?: string;
+  roomPassPaid?: boolean;
   archivedAt?: string;
   isRemote?: boolean;
 }
@@ -38,6 +40,8 @@ export function mapApiRow(r: Record<string, unknown>): TournamentRow {
     prizePool: Number(r.prize_pool ?? r.prizePool ?? 0),
     entryFee: Number(r.entryFee ?? 0),
     status: String(r.status ?? "REGISTRATION_OPEN"),
+    commercialMode: String(r.commercial_mode ?? r.commercialMode ?? "PUBLIC_CIRCUIT"),
+    roomPassPaid: Boolean(r.room_pass_paid ?? r.roomPassPaid),
     archivedAt,
     isRemote: true,
   };

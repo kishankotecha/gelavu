@@ -19,6 +19,7 @@ import * as bcrypt from 'bcrypt';
 import { createHash, randomUUID } from 'crypto';
 
 import { repoOf, runInTransaction } from '../../common/database';
+import { requiredSecret } from '../../common/jwt-secret';
 import { serializeUser } from '../users/user.serializer';
 
 import { User, ActiveMode } from '../../database/entities/user.entity';
@@ -479,10 +480,7 @@ export class AuthService {
   ): Promise<AuthTokenPair> {
     try {
       const payload = this.jwtService.verify(dto.refreshToken, {
-        secret: this.configService.get<string>(
-          'JWT_REFRESH_SECRET',
-          'gelavu_refresh_secret_key_2026',
-        ),
+        secret: requiredSecret(this.configService, 'JWT_REFRESH_SECRET'),
       });
 
       return await runInTransaction(this.dataSource, async (manager) => {
@@ -607,10 +605,7 @@ export class AuthService {
     };
 
     const accessToken = this.jwtService.sign(payload, {
-      secret: this.configService.get<string>(
-        'JWT_SECRET',
-        'gelavu_super_secret_jwt_key_2026_sports',
-      ),
+      secret: requiredSecret(this.configService, 'JWT_SECRET'),
       expiresIn: this.configService.get<string>(
         'JWT_EXPIRATION',
         '7d',
@@ -623,10 +618,7 @@ export class AuthService {
         jti: randomUUID(),
       },
       {
-        secret: this.configService.get<string>(
-          'JWT_REFRESH_SECRET',
-          'gelavu_refresh_secret_key_2026',
-        ),
+        secret: requiredSecret(this.configService, 'JWT_REFRESH_SECRET'),
         expiresIn: this.configService.get<string>(
           'JWT_REFRESH_EXPIRATION',
           '30d',

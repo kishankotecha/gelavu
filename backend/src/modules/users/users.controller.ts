@@ -57,6 +57,8 @@ export class UsersController {
       contactPhone?: string;
       paymentMethod?: string;
       razorpayPaymentId?: string;
+      razorpayOrderId?: string;
+      razorpaySignature?: string;
     },
   ) {
     return this.usersService.activateHostPayment(userId, body);

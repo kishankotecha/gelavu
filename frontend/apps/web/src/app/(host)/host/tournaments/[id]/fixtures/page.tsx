@@ -45,7 +45,7 @@ export default function HostFixturesPage({
   const [format, setFormat] = useState<"POOLS_KNOCKOUT" | "KNOCKOUT" | "ROUND_ROBIN" | "SWISS" | "COMPASS">("POOLS_KNOCKOUT");
   const [pastTournaments, setPastTournaments] = useState<PastTournamentOption[]>([]);
   const [pastTournamentId, setPastTournamentId] = useState("");
-  const [entries, setEntries] = useState<Array<{ id: string; name: string; partnerName?: string; category: string; skillLevel?: string }>>([]);
+  const [entries, setEntries] = useState<Array<{ id: string; name: string; partnerName?: string; category: string; skillLevel?: string; genuineSkillScore?: number; genuineSkillSource?: string }>>([]);
   const [wheelOverrideTeams, setWheelOverrideTeams] = useState<Array<{ id: string; name: string }>>([]);
   const [pools, setPools] = useState<PoolGroup[]>([]);
   const [matches, setMatches] = useState<FixtureMatchItem[]>([]);
@@ -85,6 +85,8 @@ export default function HostFixturesPage({
               partnerName: e.partnerName ? String(e.partnerName) : undefined,
               category: String(e.category ?? ""),
               skillLevel: e.skillLevel ? String(e.skillLevel) : undefined,
+              genuineSkillScore: e.genuineSkillScore != null ? Number(e.genuineSkillScore) : undefined,
+              genuineSkillSource: e.genuineSkillSource ? String(e.genuineSkillSource) : undefined,
             }))
         );
       }
@@ -259,7 +261,12 @@ export default function HostFixturesPage({
         <PickerWheelDraw
           categoryName={category}
           tournamentId={tournamentId}
-          soloPlayers={activePool.map((p) => ({ name: p.name, skillLevel: p.skillLevel }))}
+          soloPlayers={activePool.map((p) => ({
+            name: p.name,
+            skillLevel: p.skillLevel,
+            genuineScore: p.genuineSkillScore,
+            observed: Boolean(p.genuineSkillSource && p.genuineSkillSource !== "SELF"),
+          }))}
           onApplyPairsToBracket={(pairs) => {
             const nextTeams = pairs.map((p, i) => ({ id: `wheel-${i + 1}`, name: p.name }));
             setWheelOverrideTeams(nextTeams);

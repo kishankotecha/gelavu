@@ -16,7 +16,10 @@ import {
   TournamentCategory,
 } from '../../database/entities/tournament-category.entity';
 import { User } from '../../database/entities/user.entity';
+import { LlmService } from '../ai/llm.service';
+import { RatingsService } from '../ratings/ratings.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { assertHostOrAdmin } from './access.helper';
 import {
   AcceptMatchQrDto,
   GenerateFixturesDto,
@@ -36,11 +39,11 @@ import {
   buildSwissRounds,
   createFairnessProof,
   createMatchQrCredentials,
-  cryptoShuffle,
   GeneratedMatch,
   GeneratedPool,
 } from './tournament-fixtures.helpers';
 import { TournamentCourtsService } from './tournament-courts.service';
+import { pairPlayersByGenuineSkill } from './skill-pairing.helper';
 import { UUID_RE } from './tournaments.helpers';
 
 @Injectable()
@@ -59,6 +62,8 @@ export class TournamentFixturesService {
     private readonly courtsService: TournamentCourtsService,
     private readonly dataSource: DataSource,
     private readonly notifications: NotificationsService,
+    private readonly ratings: RatingsService,
+    private readonly llm: LlmService,
   ) {}
 
   async getFixtures(idOrSlug: string, categoryName = "Men's Doubles (BYOP)") {
@@ -81,31 +86,38 @@ export class TournamentFixturesService {
     };
   }
 
-  async runPickerWheelDraw(idOrSlug: string, dto: PickerWheelDrawDto) {
+  async runPickerWheelDraw(idOrSlug: string, dto: PickerWheelDrawDto, user: User) {
     const tournament = await this.resolveTournament(idOrSlug);
     if (!tournament) {
       throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
     }
+    assertHostOrAdmin(user, tournament);
 
-    const shuffled = cryptoShuffle(dto.players.filter((p) => p.name?.trim()));
-    const pairs: Array<{ id: string; name: string; players: string }> = [];
-
-    for (let i = 0; i < shuffled.length; i += 2) {
-      const p1 = shuffled[i];
-      const p2 = shuffled[i + 1];
-      const pairName = p2
-        ? `${p1.name} & ${p2.name}`
-        : `${p1.name} (Wildcard / Solo Bye)`;
-      pairs.push({
-        id: `pair-${i / 2 + 1}`,
-        name: pairName,
-        players: p2 ? `${p1.name} + ${p2.name}` : p1.name,
+    const skillMap = await this.ratings.lookupSkillsByName(tournament.id);
+    const enriched = dto.players
+      .filter((p) => p.name?.trim())
+      .map((p) => {
+        const skill = skillMap.get(p.name.trim().toLowerCase());
+        return {
+          name: p.name,
+          phone: p.phone,
+          skillLevel: skill?.label ?? p.skillLevel,
+          genuineScore: skill?.score ?? 3,
+          genuineSource: skill?.source ?? 'SELF',
+          observed: skill?.observed ?? false,
+        };
       });
-    }
+
+    const pairs = pairPlayersByGenuineSkill(enriched);
+    const { note: pairingNote, llmUsed } = await this.buildPairingNote(
+      dto.category,
+      pairs,
+    );
 
     const proof = createFairnessProof({
       category: dto.category,
       pairs: pairs.map((p) => p.name),
+      skillBands: enriched.map((p) => `${p.name}:${p.skillLevel}:${p.observed ? 'observed' : 'unrated'}`),
     });
 
     await runInTransaction(this.dataSource, async (manager) => {
@@ -131,14 +143,49 @@ export class TournamentFixturesService {
       );
     });
 
-    return { pairs, ...proof };
+    return {
+      pairs,
+      pairingMode: 'SKILL_BANDED_RANDOM',
+      pairingNote,
+      llmUsed,
+      ...proof,
+    };
   }
 
-  async generateFixtures(idOrSlug: string, dto: GenerateFixturesDto) {
+  private async buildPairingNote(
+    category: string,
+    pairs: Array<{ name: string; skillNote: string }>,
+  ): Promise<{ note: string; llmUsed: boolean }> {
+    const fallback = `Random partner draw inside genuine skill bands for ${category}. Host averages lead; partner averages help; unrated players stay in the newcomer pool.`;
+    if (!this.llm.isConfigured()) return { note: fallback, llmUsed: false };
+
+    const llmText = await this.llm.complete(
+      [
+        {
+          role: 'system',
+          content:
+            'You explain badminton doubles partner draws for tournament hosts. Be brief, factual, and never invent ratings. Do not claim the draw was fully AI-decided; the pairing is skill-banded random.',
+        },
+        {
+          role: 'user',
+          content: `Category: ${category}\nPairs:\n${pairs
+            .map((p) => `- ${p.name}: ${p.skillNote}`)
+            .join('\n')}\nWrite 2 short sentences a host can read on court.`,
+        },
+      ],
+      { maxTokens: 120 },
+    );
+    return llmText
+      ? { note: llmText, llmUsed: true }
+      : { note: fallback, llmUsed: false };
+  }
+
+  async generateFixtures(idOrSlug: string, dto: GenerateFixturesDto, user: User) {
     const tournament = await this.resolveTournament(idOrSlug);
     if (!tournament) {
       throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
     }
+    assertHostOrAdmin(user, tournament);
 
     const pastTopNames =
       dto.seedingMode === 'past_tournament' && dto.pastTournamentId
@@ -233,9 +280,10 @@ export class TournamentFixturesService {
     return { ...bracketData, isLocked };
   }
 
-  async setLock(idOrSlug: string, dto: LockFixturesDto) {
+  async setLock(idOrSlug: string, dto: LockFixturesDto, user: User) {
     const tournament = await this.resolveTournament(idOrSlug);
     if (!tournament) throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
+    assertHostOrAdmin(user, tournament);
     const category = await this.findOrCreateCategory(tournament.id, dto.category);
     const fixture = await this.fixtureRepo.findOne({ where: { category_id: category.id } });
     if (!fixture) return { isLocked: dto.locked };
@@ -247,7 +295,11 @@ export class TournamentFixturesService {
   async updateRoundScoringRules(
     idOrSlug: string,
     dto: { category: string; round: string; pointsPerSet: 11 | 15 | 21; bestOfSets: 1 | 3 },
+    user: User,
   ) {
+    const tournamentForAuth = await this.resolveTournament(idOrSlug);
+    if (!tournamentForAuth) throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
+    assertHostOrAdmin(user, tournamentForAuth);
     const tournament = await this.resolveTournament(idOrSlug);
     if (!tournament) throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
     if (![11, 15, 21].includes(dto.pointsPerSet) || ![1, 3].includes(dto.bestOfSets)) {
@@ -287,9 +339,10 @@ export class TournamentFixturesService {
     return { matches: updatedMatches, roundRules };
   }
 
-  async generateMatchQr(idOrSlug: string, matchId: string, dto: MatchQrDto) {
+  async generateMatchQr(idOrSlug: string, matchId: string, dto: MatchQrDto, user: User) {
     const tournament = await this.resolveTournament(idOrSlug);
     if (!tournament) throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
+    assertHostOrAdmin(user, tournament);
     const category = await this.findOrCreateCategory(tournament.id, dto.category);
     const fixture = await this.fixtureRepo.findOne({ where: { category_id: category.id } });
     if (!fixture) throw new NotFoundException('Fixtures not generated yet');
@@ -451,9 +504,10 @@ export class TournamentFixturesService {
     return { accepted: true, match: acceptedMatch };
   }
 
-  async transferReferee(idOrSlug: string, matchId: string, dto: TransferRefereeDto) {
+  async transferReferee(idOrSlug: string, matchId: string, dto: TransferRefereeDto, user: User) {
     const tournament = await this.resolveTournament(idOrSlug);
     if (!tournament) throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
+    assertHostOrAdmin(user, tournament);
     const category = await this.findOrCreateCategory(tournament.id, dto.category);
     const fixture = await this.fixtureRepo.findOne({ where: { category_id: category.id } });
     if (!fixture) throw new NotFoundException('Fixtures not generated yet');
@@ -493,9 +547,15 @@ export class TournamentFixturesService {
     return { transferred: true, match: transferredMatch };
   }
 
-  async updateMatch(idOrSlug: string, matchId: string, dto: UpdateFixtureMatchDto) {
+  async updateMatch(
+    idOrSlug: string,
+    matchId: string,
+    dto: UpdateFixtureMatchDto,
+    user?: User,
+  ) {
     const tournament = await this.resolveTournament(idOrSlug);
     if (!tournament) throw new NotFoundException(`Tournament "${idOrSlug}" not found`);
+    if (!dto.token) assertHostOrAdmin(user, tournament);
     const category = await this.findOrCreateCategory(tournament.id, dto.category);
     const fixture = await this.fixtureRepo.findOne({ where: { category_id: category.id } });
     if (!fixture) throw new NotFoundException('Fixtures not generated yet');

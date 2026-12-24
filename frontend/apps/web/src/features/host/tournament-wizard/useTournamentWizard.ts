@@ -58,6 +58,7 @@ export function useTournamentWizard() {
   const [fixtureFormat, setFixtureFormat] = useState<"POOLS_KNOCKOUT" | "KNOCKOUT" | "ROUND_ROBIN" | "SWISS" | "COMPASS">("POOLS_KNOCKOUT");
   const [soloPlayerPairing, setSoloPlayerPairing] = useState(true);
   const [circuitRatingPoints, setCircuitRatingPoints] = useState(true);
+  const [commercialMode, setCommercialMode] = useState<"PUBLIC_CIRCUIT" | "PRIVATE_ROOM">("PUBLIC_CIRCUIT");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -204,10 +205,16 @@ export function useTournamentWizard() {
       rulesSummary: `${scoringPreset}. ${matchShuttlecock}. Player Check-in at ${playerCheckIn}.`,
       drawMode: drawEngine, fixtureFormat, partnerDrawEnabled: soloPlayerPairing, scoringFormat: scoringPreset,
       equipment: matchShuttlecock,
+      commercialMode,
     };
     const remote = await backendApi.createTournament(payload);
     const newTournament = createNewTournament({ ...payload, id: remote?.id, slug: remote?.slug });
-    showToast(`Tournament "${newTournament.title}" submitted for admin approval!`, "success");
+    showToast(
+      commercialMode === "PRIVATE_ROOM"
+        ? `Private Room "${newTournament.title}" created. Pay the ₹1,499 Room Pass to add players.`
+        : `Public Circuit "${newTournament.title}" submitted for admin approval!`,
+      "success",
+    );
     setTimeout(() => router.push("/host/tournaments"), 500);
   };
 
@@ -224,7 +231,7 @@ export function useTournamentWizard() {
     maxTeams, setMaxTeams, entryFee, setEntryFee, prizePool, setPrizePool,
     winnerShare, setWinnerShare, runnerUpShare, setRunnerUpShare,
     semiFinalShare, setSemiFinalShare, drawEngine, setDrawEngine,
-    fixtureFormat, setFixtureFormat,
+    fixtureFormat, setFixtureFormat, commercialMode, setCommercialMode,
     soloPlayerPairing, setSoloPlayerPairing, circuitRatingPoints, setCircuitRatingPoints,
     projectedGross, hostNet, isSubmitting,
     handleSaveDraft: () => showToast("Tournament blueprint saved as draft.", "success"),

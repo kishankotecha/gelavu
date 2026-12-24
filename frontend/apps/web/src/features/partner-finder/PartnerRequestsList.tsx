@@ -66,7 +66,7 @@ export function PartnerRequestsList({
   if (all.length === 0) {
     return (
       <div className="rounded-3xl bg-white border border-[#E8E2D8] p-8 text-center text-xs text-slate-500">
-        No partner challenges yet. Send a Court Formation challenge from AI Matches!
+        No partner challenges yet. Send a Court Formation challenge from skill matches.
       </div>
     );
   }

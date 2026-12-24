@@ -126,7 +126,12 @@ function TournamentWizardContent() {
             </div>
 
             <form onSubmit={w.handleSubmit} className="space-y-5">
-              {w.step === 1 && <StepDetails {...w} />}
+              {w.step === 1 && (
+                <StepDetails
+                  {...w}
+                  setCommercialMode={w.isEditMode || w.isAdminReview ? undefined : w.setCommercialMode}
+                />
+              )}
               {w.step === 2 && <StepVenue {...w} />}
               {w.step === 3 && <StepPrizeDivisions {...w} />}
 
@@ -144,7 +149,7 @@ function TournamentWizardContent() {
                     onClick={() => w.setStep((s) => (s === 3 ? 2 : 1))}
                     className="px-5 py-2.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 shadow-2xs cursor-pointer"
                   >
-                    â† Back to {w.step === 2 ? "Details" : "Venue"}
+                    ← Back to {w.step === 2 ? "Details" : "Venue"}
                   </button>
                 )}
                 <div className="flex items-center gap-2.5">
@@ -154,7 +159,7 @@ function TournamentWizardContent() {
                       onClick={() => w.setStep((s) => (s === 1 ? 2 : 3))}
                       className="px-5 py-2.5 rounded-full bg-navy hover:bg-slate-800 text-white text-xs font-bold shadow-sm cursor-pointer"
                     >
-                      Next: {w.step === 1 ? "Venue & Courts" : "Cash Prize & Divisions"} â†’
+                      Next: {w.step === 1 ? "Venue & Courts" : "Cash Prize & Divisions"} →
                     </button>
                   )}
                   {(w.isEditMode || w.isAdminReview || w.step === 3) && (

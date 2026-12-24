@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { TournamentCategory } from "@/types";
 import { formatMoney } from "@/utils/formatters";
 import { openRazorpayCheckout, getActiveRazorpayConfig } from "@/lib/razorpay";
-import { walletApi } from "@/lib/api";
+import { backendApi, partnerFinderApi, pricingApi, walletApi, type PlayerPriceQuote } from "@/lib/api";
+import { feeFor } from "@/lib/pricing";
 import { useToast } from "@/components/ui/toast";
 import { Wallet } from "lucide-react";
 import {
@@ -20,12 +21,13 @@ import {
   Lock,
 } from "lucide-react";
 import { GelavuLogo } from "@/components/common/GelavuLogo";
-import { getPartnersForTournament } from "@/data/partners";
+import { useAuth } from "@/hooks/useAuth";
 
 function RegisterContent({ slug }: { slug: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { showToast } = useToast();
+  const { user } = useAuth();
 
   const pairWithId = searchParams.get("pairWith");
   const queryPartnerName = searchParams.get("partnerName") || "";
@@ -41,26 +43,80 @@ function RegisterContent({ slug }: { slug: string }) {
   );
 
   const [byopMode, setByopMode] = useState<"HAVE_PARTNER" | "SEEKING_PARTNER">(
-    pairWithId ? "HAVE_PARTNER" : "HAVE_PARTNER"
+    pairWithId ? "HAVE_PARTNER" : "SEEKING_PARTNER"
   );
 
   const [partnerName, setPartnerName] = useState(queryPartnerName);
-  const [partnerPhone, setPartnerPhone] = useState(pairWithId ? "98450 12345 (Verified)" : "");
+  const [partnerPhone, setPartnerPhone] = useState("");
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(pairWithId);
   const [selectedPlayStyle, setSelectedPlayStyle] = useState<string>(queryPlayStyle);
   const [isProcessing, setIsProcessing] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [walletBalance, setWalletBalance] = useState<number>(0);
   const [gatewayMode, setGatewayMode] = useState<"TEST" | "LIVE">("TEST");
+  const [quote, setQuote] = useState<PlayerPriceQuote | null>(null);
+  const [tournamentTitle, setTournamentTitle] = useState("Tournament");
+  const [tournamentVenue, setTournamentVenue] = useState("");
+  const [commercialMode, setCommercialMode] = useState("PUBLIC_CIRCUIT");
+  const [liveCategories, setLiveCategories] = useState<Array<{ name: string; entry_fee: number }>>([]);
+  const [selectedLiveName, setSelectedLiveName] = useState(queryCategory || "");
 
   useEffect(() => {
     walletApi.getMe().then((res) => {
       if (res.ok && res.data) setWalletBalance(res.data.balance);
     });
     getActiveRazorpayConfig().then((cfg) => setGatewayMode(cfg.mode));
-  }, []);
+    void backendApi.getTournament(slug).then((row) => {
+      if (!row) return;
+      setTournamentTitle(typeof row.title === "string" ? row.title : "Tournament");
+      setTournamentVenue(
+        [row.venue_name, row.address].filter((v) => typeof v === "string" && v).join(" · "),
+      );
+      setCommercialMode(typeof row.commercial_mode === "string" ? row.commercial_mode : "PUBLIC_CIRCUIT");
+      const cats = Array.isArray(row.categories)
+        ? (row.categories as Array<{ name?: string; entry_fee?: number }>)
+            .filter((c) => c.name)
+            .map((c) => ({ name: String(c.name), entry_fee: Number(c.entry_fee || 0) }))
+        : [];
+      setLiveCategories(cats);
+      setSelectedLiveName((prev) => prev || queryCategory || cats[0]?.name || "");
+    });
+  }, [slug]);
 
-  const poolCandidates = getPartnersForTournament(slug);
+  const [poolCandidates, setPoolCandidates] = useState<
+    Array<{
+      id: string;
+      name: string;
+      playStyle: string;
+      rating: number;
+      dominantHand: string;
+      fit: number;
+    }>
+  >([]);
+
+  useEffect(() => {
+    if (!user) {
+      setPoolCandidates([]);
+      return;
+    }
+    const finderCategory =
+      selectedLiveName || (category === "MIXED_DOUBLES" ? "Mixed Doubles" : "Men's Doubles");
+    void partnerFinderApi.findMatches(undefined, finderCategory).then((res) => {
+      const rows = Array.isArray(res?.matches)
+        ? (res.matches as Array<Record<string, unknown>>)
+        : [];
+      setPoolCandidates(
+        rows.slice(0, 5).map((row) => ({
+          id: String(row.id ?? ""),
+          name: String(row.name ?? "Player"),
+          playStyle: String(row.playStyle || "Doubles"),
+          rating: Number(row.rating ?? 1200),
+          dominantHand: String(row.dominantHand || "RIGHT"),
+          fit: Number(row.compatibilityScore ?? 0),
+        })),
+      );
+    });
+  }, [user, category, selectedLiveName]);
 
   const categoryOptions = [
     {
@@ -90,13 +146,28 @@ function RegisterContent({ slug }: { slug: string }) {
   ];
 
   const currentOption = categoryOptions.find((c) => c.value === category) || categoryOptions[0];
-  const entryFee = currentOption.fee;
+  const selectedLiveCategory =
+    liveCategories.find((c) => c.name === selectedLiveName) || liveCategories[0];
+  const categoryName = selectedLiveCategory?.name || currentOption.title;
+  const liveIsBlind = /blind|random|wheel/i.test(categoryName);
+  const liveIsDoubles = /double|mixed|byop/i.test(categoryName);
+  const entryFee = quote?.total ?? (selectedLiveCategory?.entry_fee ?? currentOption.fee) + feeFor(selectedLiveCategory?.entry_fee ?? currentOption.fee);
+
+  useEffect(() => {
+    let cancelled = false;
+    void pricingApi.quote({ slug, category: categoryName }).then((next) => {
+      if (!cancelled && next) setQuote(next);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [slug, categoryName]);
 
   const handleSelectPoolPartner = (cand: { id: string; name: string; playStyle: string }) => {
     setSelectedCandidateId(cand.id);
     setPartnerName(cand.name);
     setSelectedPlayStyle(cand.playStyle);
-    setPartnerPhone("98450 12345 (Verified)");
+    setPartnerPhone("");
     setByopMode("HAVE_PARTNER");
   };
 
@@ -107,24 +178,43 @@ function RegisterContent({ slug }: { slug: string }) {
     setPartnerPhone("");
   };
 
+  const finishRegistration = (registrationId?: string | null) => {
+    if (category === "BLIND_DRAW_DOUBLES" || categoryName.toLowerCase().includes("blind") || categoryName.toLowerCase().includes("random")) {
+      router.push(`/partner-draw/${registrationId || "confirmed"}`);
+    } else {
+      router.push(`/my-games?registered=true&partner=${encodeURIComponent(partnerName || "Seeking Partner")}`);
+    }
+  };
+
   const handlePayment = async () => {
+    if (!user) {
+      router.push(`/login?next=${encodeURIComponent(`/tournaments/${slug}/register`)}`);
+      return;
+    }
+    if (commercialMode === "PRIVATE_ROOM") {
+      setCheckoutError("This is a Private Room. Ask the host to add you.");
+      return;
+    }
+    if (!quote) {
+      setCheckoutError("Live price is still loading. Please wait a moment.");
+      return;
+    }
     setCheckoutError(null);
     setIsProcessing(true);
-    const regId = `reg-${Date.now()}`;
     try {
       await openRazorpayCheckout({
-        amount: entryFee * 100,
+        amount: Math.round(entryFee * 100),
         currency: "INR",
         name: "Gelavu Tournaments",
-        description: `Entry Fee for ${slug}`,
+        description: `Entry Fee for ${tournamentTitle}`,
         handler: async (response) => {
           const verified = await walletApi.verifyRazorpay({
             razorpay_payment_id: response.razorpay_payment_id,
             razorpay_order_id: response.razorpay_order_id,
             razorpay_signature: response.razorpay_signature,
           });
-          setIsProcessing(false);
           if (!verified.ok || !verified.data?.verified) {
+            setIsProcessing(false);
             const msg =
               verified.error ||
               "Payment verification failed. If money was deducted, contact Support Bot with your Payment ID.";
@@ -132,12 +222,31 @@ function RegisterContent({ slug }: { slug: string }) {
             showToast(msg, "error");
             return;
           }
-          showToast("Payment verified! Entry confirmed.", "success");
-          if (category === "BLIND_DRAW_DOUBLES") {
-            router.push(`/partner-draw/${regId}`);
-          } else {
-            router.push(`/my-games?registered=true&partner=${encodeURIComponent(partnerName || "Seeking Partner")}`);
+          const confirmed = await backendApi.confirmPlayerRegistration(slug, {
+            category: categoryName,
+            partnerName: partnerName || undefined,
+            partnerPhone: partnerPhone || undefined,
+            paymentMethod: "RAZORPAY",
+            razorpayPaymentId: response.razorpay_payment_id,
+            razorpayOrderId: response.razorpay_order_id,
+            razorpaySignature: response.razorpay_signature,
+          });
+          setIsProcessing(false);
+          if (!confirmed.ok || !confirmed.data?.registered) {
+            const msg =
+              confirmed.error ||
+              "Payment succeeded, but the entry could not be confirmed. Contact support with your Payment ID.";
+            setCheckoutError(msg);
+            showToast(msg, "error");
+            return;
           }
+          showToast(
+            confirmed.data.status === "WAITLISTED"
+              ? "Payment received. You are on the waitlist."
+              : "Payment verified. Entry confirmed.",
+            "success",
+          );
+          finishRegistration(confirmed.data.registrationId);
         },
         modal: {
           ondismiss: () => {
@@ -158,9 +267,9 @@ function RegisterContent({ slug }: { slug: string }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F5F0] text-gray-900 pb-20">
+    <div className="min-h-screen bg-[#F6F5F0] pb-20 text-gray-900">
       {/* Top Header */}
-      <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-gray-200">
+      <header className="sticky top-0 z-40 border-b border-gray-200 bg-white/90 backdrop-blur-md">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
           <Link
             href={`/tournaments/${slug}`}
@@ -181,19 +290,25 @@ function RegisterContent({ slug }: { slug: string }) {
 
       {/* Main Container */}
       <main className="max-w-2xl mx-auto px-4 sm:px-6 pt-8">
-        <div className="rounded-3xl border border-gray-200 bg-white p-6 sm:p-9 shadow-lg space-y-7">
+        <div className="rounded-3xl border border-gray-200 bg-white p-6 sm:p-9 space-y-7 shadow-md">
           {/* Card Header */}
           <div className="border-b border-gray-100 pb-5">
             <span className="text-[11px] font-black uppercase tracking-wider text-emerald-600 block">
               Official Registration
             </span>
-            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 mt-1">
+            <h1 className="mt-2 text-3xl font-black tracking-tight text-gray-900">
               Tournament Entry
             </h1>
             <p className="text-xs text-gray-500 mt-1">
-              Bengaluru Open Badminton 2026 · Game Theory Arena, Indiranagar
+              {tournamentTitle}{tournamentVenue ? ` · ${tournamentVenue}` : ""}
             </p>
           </div>
+
+          {commercialMode === "PRIVATE_ROOM" && (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-900">
+              This is a Private Room. Public checkout is closed. Ask the host to add you after the Room Pass is paid.
+            </div>
+          )}
 
           {/* 1. Category Selection */}
           <div className="space-y-3">
@@ -201,16 +316,50 @@ function RegisterContent({ slug }: { slug: string }) {
               1. Select Category
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {categoryOptions.map((opt) => {
-                const isSelected = category === opt.value;
+              {(liveCategories.length
+                ? liveCategories.map((opt) => ({
+                    key: opt.name,
+                    title: opt.name,
+                    fee: opt.entry_fee,
+                    sub: /blind|random|wheel/i.test(opt.name)
+                      ? "Solo entry • Host draws random teams"
+                      : /single/i.test(opt.name)
+                        ? "Individual knockout tournament"
+                        : "Bring your own partner or pair up in pool",
+                  }))
+                : categoryOptions.map((opt) => ({
+                    key: opt.value,
+                    title: opt.title,
+                    fee: opt.fee,
+                    sub: opt.sub,
+                  }))
+              ).map((opt) => {
+                const isSelected = liveCategories.length
+                  ? selectedLiveName === opt.key
+                  : category === opt.key;
                 return (
                   <button
-                    key={opt.value}
+                    key={opt.key}
                     type="button"
-                    onClick={() => setCategory(opt.value)}
+                    onClick={() => {
+                      if (liveCategories.length) {
+                        setSelectedLiveName(opt.key);
+                        setCategory(
+                          /blind|random|wheel/i.test(opt.key)
+                            ? "BLIND_DRAW_DOUBLES"
+                            : /mixed/i.test(opt.key)
+                              ? "MIXED_DOUBLES"
+                              : /single/i.test(opt.key)
+                                ? "MEN_SINGLES"
+                                : "MEN_DOUBLES",
+                        );
+                      } else {
+                        setCategory(opt.key as TournamentCategory);
+                      }
+                    }}
                     className={`rounded-2xl p-4 text-left transition-all cursor-pointer border ${
                       isSelected
-                        ? "border-black bg-gray-50 shadow-xs ring-1 ring-black"
+                        ? "border-coral bg-coral/10"
                         : "border-gray-200 bg-white hover:border-gray-300"
                     }`}
                   >
@@ -232,8 +381,8 @@ function RegisterContent({ slug }: { slug: string }) {
           </div>
 
           {/* 2. Partner Configuration */}
-          {(category === "MEN_DOUBLES" || category === "MIXED_DOUBLES") && (
-            <div className="rounded-2xl border border-gray-200 bg-gray-50/70 p-5 space-y-4">
+          {(liveCategories.length ? liveIsDoubles && !liveIsBlind : category === "MEN_DOUBLES" || category === "MIXED_DOUBLES") && (
+            <div className="rounded-2xl border border-gray-200 bg-[#F8F5EF] p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-black text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
                   <Users className="w-4 h-4 text-gray-700" />
@@ -283,7 +432,7 @@ function RegisterContent({ slug }: { slug: string }) {
                   )}
 
                   <p className="text-[11px] text-gray-600 leading-relaxed pt-0.5">
-                    ✓ Both players will be entered as an official doubles pair in the tournament draw.
+                    You chose this partner. They still need to accept before the pair is locked for the draw.
                   </p>
                 </div>
               ) : (
@@ -344,8 +493,17 @@ function RegisterContent({ slug }: { slug: string }) {
                   {byopMode === "SEEKING_PARTNER" && (
                     <div className="space-y-2.5 pt-1">
                       <p className="text-xs text-gray-600">
-                        Select an available solo player from the BYOP pool to team up immediately:
+                        These are suggested career-matched partners. You choose one, then confirm with them before the draw.
                       </p>
+                      {!user ? (
+                        <Link href="/login" className="text-xs font-bold text-black underline">
+                          Sign in to see suggested partners
+                        </Link>
+                      ) : poolCandidates.length === 0 ? (
+                        <p className="text-xs text-gray-500">
+                          No career-matched partners in your band yet. Invite a partner you know, or wait for more rated players.
+                        </p>
+                      ) : (
                       <div className="space-y-2">
                         {poolCandidates.map((cand) => (
                           <div
@@ -360,7 +518,7 @@ function RegisterContent({ slug }: { slug: string }) {
                                 </span>
                               </div>
                               <p className="text-[11px] text-gray-500 truncate mt-0.5">
-                                Rating: {cand.rating} • {cand.dominantHand}
+                                {cand.fit}% fit • Rating: {cand.rating} • {cand.dominantHand}
                               </p>
                             </div>
                             <button
@@ -368,11 +526,12 @@ function RegisterContent({ slug }: { slug: string }) {
                               onClick={() => handleSelectPoolPartner(cand)}
                               className="rounded-lg bg-black text-white px-3 py-1.5 text-xs font-bold shrink-0 hover:bg-gray-800 transition cursor-pointer"
                             >
-                              Pair Up
+                              Choose
                             </button>
                           </div>
                         ))}
                       </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -381,7 +540,7 @@ function RegisterContent({ slug }: { slug: string }) {
           )}
 
           {/* Host Random Draw Notice */}
-          {category === "BLIND_DRAW_DOUBLES" && (
+          {(liveCategories.length ? liveIsBlind : category === "BLIND_DRAW_DOUBLES") && (
             <div className="rounded-2xl border border-coral/30 bg-coral/10/80 p-5 space-y-2.5">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-coral" />
@@ -400,10 +559,30 @@ function RegisterContent({ slug }: { slug: string }) {
 
           {/* 3. Fee Breakdown */}
           <div className="rounded-2xl border border-gray-200 bg-gray-50 p-4 space-y-2 text-xs text-gray-600 font-medium">
+            {quote?.offer && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-coral/10 px-3 py-2">
+                <span className="rounded-full bg-coral px-2 py-0.5 text-[10px] font-black uppercase text-navy">
+                  {quote.offer.badgeLabel}
+                </span>
+                <span className="text-[11px] font-bold text-navy">
+                  Offer period till {new Date(quote.offer.endsAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+                </span>
+              </div>
+            )}
             <div className="flex justify-between">
               <span>Entry Fee ({currentOption.title}):</span>
-              <span className="font-bold text-gray-900">{formatMoney(entryFee)}</span>
+              <span className="font-bold text-gray-900">{formatMoney(quote?.entryFee ?? currentOption.fee)}</span>
             </div>
+            <div className="flex justify-between">
+              <span>Gelavu convenience fee:</span>
+              <span className="font-bold text-gray-900">{formatMoney(quote?.platformFee ?? feeFor(quote?.entryFee ?? currentOption.fee))}</span>
+            </div>
+            {quote && quote.discount > 0 && (
+              <div className="flex justify-between">
+                <span>Offer savings:</span>
+                <span className="font-bold text-emerald-700">-{formatMoney(quote.discount)}</span>
+              </div>
+            )}
             <div className="flex justify-between">
               <span>Court Surcharge & Shuttles:</span>
               <span className="font-bold text-emerald-700">INCLUDED</span>
@@ -428,12 +607,18 @@ function RegisterContent({ slug }: { slug: string }) {
                 onClick={async () => {
                   setCheckoutError(null);
                   setIsProcessing(true);
-                  const regId = `reg-${Date.now()}`;
+                  if (!user) {
+                    setIsProcessing(false);
+                    router.push(`/login?next=${encodeURIComponent(`/tournaments/${slug}/register`)}`);
+                    return;
+                  }
                   const res = await walletApi.payEntry({
                     amount: entryFee,
                     tournamentSlug: slug,
-                    category,
-                    idempotencyKey: `WALLET-${slug}-${category}-${Math.floor(Date.now() / 15000)}`,
+                    category: categoryName,
+                    partnerName: partnerName || undefined,
+                    partnerPhone: partnerPhone || undefined,
+                    idempotencyKey: `WALLET-${slug}-${categoryName}-${Math.floor(Date.now() / 15000)}`,
                   });
                   setIsProcessing(false);
                   if (!res.ok || !res.data?.debited) {
@@ -443,12 +628,8 @@ function RegisterContent({ slug }: { slug: string }) {
                     return;
                   }
                   setWalletBalance(res.data.balance);
-                  showToast("Paid via Gelavu Wallet (0% Fee)!", "success");
-                  if (category === "BLIND_DRAW_DOUBLES") {
-                    router.push(`/partner-draw/${regId}`);
-                  } else {
-                    router.push(`/my-games?registered=true&partner=${encodeURIComponent(partnerName || "Seeking Partner")}`);
-                  }
+                  showToast("Paid via Gelavu Wallet. Entry confirmed.", "success");
+                  finishRegistration(res.data.registrationId);
                 }}
                 disabled={isProcessing}
                 className="w-full rounded-2xl bg-[#087A58] hover:bg-emerald-700 text-white py-3.5 px-6 text-sm font-black flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer disabled:opacity-60"
@@ -464,7 +645,7 @@ function RegisterContent({ slug }: { slug: string }) {
               type="button"
               onClick={handlePayment}
               disabled={isProcessing}
-              className="w-full rounded-2xl bg-black hover:bg-gray-800 text-white py-4 px-6 text-sm font-black flex items-center justify-center gap-2 shadow-lg active:scale-[0.99] transition-all cursor-pointer disabled:opacity-60"
+              className="w-full rounded-2xl bg-coral hover:bg-[#f05648] text-white py-4 px-6 text-sm font-black flex items-center justify-center gap-2 active:scale-[0.99] transition-all cursor-pointer disabled:opacity-60"
             >
               <Lock className="w-4 h-4 text-[#D4FF00]" />
               <span>

@@ -154,6 +154,12 @@ export default function BossOverviewPage() {
               <span>Escrow: {formatInr(overview?.finance.hostShareHeld ?? 0)}</span>
             </Link>
             <Link
+              href="/boss/pricing"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-white/10 transition"
+            >
+              <span>Pricing & Offers</span>
+            </Link>
+            <Link
               href="/boss/disputes"
               className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-white/10 transition"
             >

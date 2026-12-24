@@ -49,7 +49,21 @@ export function PartnerMatchCard({
         </div>
 
         {/* Strict Verified-Skill Badge */}
-        {candidate.isRatingVerified ? (
+        {candidate.hostSkillCount && candidate.hostSkillCount > 0 && candidate.hostSkillAvg != null ? (
+          <div className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50/70 border border-emerald-200/70 px-2.5 py-1.5 text-[11px] font-bold text-emerald-800">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <span>
+              Host rated {Number(candidate.hostSkillAvg).toFixed(1)} / 5 · {candidate.genuineSkillLabel || candidate.verifiedTier}
+            </span>
+          </div>
+        ) : candidate.genuineSkillSource && candidate.genuineSkillSource !== "SELF" ? (
+          <div className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50/70 border border-emerald-200/70 px-2.5 py-1.5 text-[11px] font-bold text-emerald-800">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <span>
+              Career rated · {candidate.genuineSkillLabel || candidate.verifiedTier}
+            </span>
+          </div>
+        ) : candidate.isRatingVerified ? (
           <div className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50/70 border border-emerald-200/70 px-2.5 py-1.5 text-[11px] font-bold text-emerald-800">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
             <span>
@@ -63,7 +77,7 @@ export function PartnerMatchCard({
           </div>
         )}
 
-        {/* AI Synergy Reasons */}
+        {/* Match reasons */}
         <div className="flex flex-wrap gap-1.5">
           <span className="rounded-full bg-[#FAF8F4] border border-[#E8E2D8] px-2.5 py-0.5 text-[10px] font-bold text-slate-600">
             {candidate.dominantHand === "LEFT" ? "Left-hand" : "Right-hand"}
