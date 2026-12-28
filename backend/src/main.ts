@@ -5,7 +5,7 @@ import { AppModule } from './app.module';
 import { RateLimitMiddleware } from './common/rate-limit';
 
 function allowedOrigins() {
-  return (process.env.CORS_ORIGINS || 'http://localhost:3000')
+  return (process.env.CORS_ORIGINS || 'http://localhost:3000,http://localhost:3001')
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);

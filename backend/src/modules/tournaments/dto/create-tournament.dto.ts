@@ -97,6 +97,11 @@ export class CreateTournamentDto {
 
   @ApiPropertyOptional()
   @IsOptional()
+  @IsString()
+  courtType?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
   @IsArray()
   @IsString({ each: true })
   categories?: string[];

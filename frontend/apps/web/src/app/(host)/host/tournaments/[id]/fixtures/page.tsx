@@ -43,6 +43,7 @@ export default function HostFixturesPage({
   const [viewMode, setViewMode] = useState<"draw" | "wheel">("draw");
   const [seedingMode, setSeedingMode] = useState<"past_tournament" | "state_national">("state_national");
   const [format, setFormat] = useState<"POOLS_KNOCKOUT" | "KNOCKOUT" | "ROUND_ROBIN" | "SWISS" | "COMPASS">("POOLS_KNOCKOUT");
+  const [customFormatLabel, setCustomFormatLabel] = useState<string | null>(null);
   const [pastTournaments, setPastTournaments] = useState<PastTournamentOption[]>([]);
   const [pastTournamentId, setPastTournamentId] = useState("");
   const [entries, setEntries] = useState<Array<{ id: string; name: string; partnerName?: string; category: string; skillLevel?: string; genuineSkillScore?: number; genuineSkillSource?: string }>>([]);
@@ -71,9 +72,21 @@ export default function HostFixturesPage({
     ]).then(([entryRows, tourRows, tourDetail]) => {
       if (cancelled) return;
       const rulesStr = String(tourDetail?.rules_summary ?? "");
-      const fmtMatch = rulesStr.match(/\[FORMAT:(POOLS_KNOCKOUT|KNOCKOUT|ROUND_ROBIN|SWISS|COMPASS)\]/);
+      const fmtMatch = rulesStr.match(/\[FORMAT:([^\]]+)\]/);
       if (fmtMatch?.[1]) {
-        setFormat(fmtMatch[1] as typeof format);
+        const rawFmt = fmtMatch[1].trim();
+        if (["POOLS_KNOCKOUT", "KNOCKOUT", "ROUND_ROBIN", "SWISS", "COMPASS"].includes(rawFmt)) {
+          setFormat(rawFmt as typeof format);
+          setCustomFormatLabel(null);
+        } else {
+          setCustomFormatLabel(rawFmt);
+          const lower = rawFmt.toLowerCase();
+          if (lower.includes("double") || lower.includes("compass")) setFormat("COMPASS");
+          else if (lower.includes("round robin") || lower.includes("super 8") || lower.includes("league")) setFormat("ROUND_ROBIN");
+          else if (lower.includes("swiss")) setFormat("SWISS");
+          else if (lower.includes("knockout") || lower.includes("elim")) setFormat("KNOCKOUT");
+          else setFormat("POOLS_KNOCKOUT");
+        }
       }
       if (Array.isArray(entryRows)) {
         setEntries(
@@ -281,6 +294,7 @@ export default function HostFixturesPage({
         setSeedingMode={setSeedingMode}
         format={format}
         setFormat={setFormat}
+        customFormatLabel={customFormatLabel}
         pastTournaments={pastTournaments}
         pastTournamentId={pastTournamentId}
         setPastTournamentId={setPastTournamentId}

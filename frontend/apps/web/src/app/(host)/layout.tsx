@@ -46,6 +46,12 @@ export default function HostLayout({
       return;
     }
 
+    if (user?.roles?.includes("ADMIN")) {
+      setHasHostAccess(true);
+      setCheckingPayment(false);
+      return;
+    }
+
     let cancelled = false;
     setCheckingPayment(true);
     profileApi.getMe().then((me) => {
@@ -58,7 +64,7 @@ export default function HostLayout({
       setHasHostAccess(paid);
       setCheckingPayment(false);
       if (!paid && pathname !== "/host/verify") {
-        router.replace("/host/verify");
+        router.replace("/for-hosts#pricing");
       }
     });
     return () => {
@@ -101,8 +107,22 @@ export default function HostLayout({
   return (
     <div className="gelavu-console flex flex-col md:flex-row min-h-screen md:h-screen md:overflow-hidden bg-[#F4F4F5] text-[#0A0A0A] selection:bg-[#FF5A47]/20 selection:text-[#0A0A0A]">
       <HostSidebar />
-      <div className="flex-1 min-w-0 md:h-screen md:overflow-y-auto overflow-x-hidden">
-        {children}
+      <div className="flex-1 min-w-0 md:h-screen md:overflow-y-auto overflow-x-hidden flex flex-col">
+        <div className="flex-1">{children}</div>
+        <footer className="mt-10 border-t border-slate-200/80 bg-white/70 px-5 sm:px-8 lg:px-10 py-5 pb-20 sm:pb-6 sm:pr-44 flex flex-wrap items-center justify-between gap-3 text-[11px] font-medium text-slate-500">
+          <span>Gelavu Host Studio · Escrow-protected tournament operations</span>
+          <div className="flex items-center gap-4">
+            <a href="/for-hosts#pricing" className="hover:text-slate-900">
+              Plans &amp; Pricing
+            </a>
+            <a href="/host/verify" className="hover:text-slate-900">
+              Activation &amp; KYC
+            </a>
+            <a href="/terms" className="hover:text-slate-900">
+              Terms
+            </a>
+          </div>
+        </footer>
       </div>
     </div>
   );

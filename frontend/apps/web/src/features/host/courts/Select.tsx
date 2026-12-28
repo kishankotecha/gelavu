@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, ChevronDown } from "lucide-react";
 
 export interface SelectOption {
@@ -35,19 +36,57 @@ export function Select({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [openUp, setOpenUp] = useState(false);
+  const [coords, setCoords] = useState<{
+    left: number;
+    top?: number;
+    bottom?: number;
+    minWidth: number;
+  } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const listId = useId();
   const current = options.find((o) => o.value === value);
 
   useEffect(() => {
     if (!open) return;
+
+    const updateCoords = () => {
+      if (window.innerWidth < 768) {
+        setCoords(null);
+        return;
+      }
+      const btn = btnRef.current;
+      if (!btn) return;
+      const rect = btn.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const menuWidth = Math.max(rect.width, 192);
+      const preferredLeft = align === "right" ? rect.right - menuWidth : rect.left;
+      const left = Math.max(12, Math.min(preferredLeft, vw - menuWidth - 12));
+      const openUp = vh - rect.bottom < 280 && rect.top > 280;
+      if (openUp) {
+        setCoords({ left, bottom: vh - rect.top + 6, minWidth: menuWidth });
+      } else {
+        setCoords({ left, top: rect.bottom + 6, minWidth: menuWidth });
+      }
+    };
+
+    updateCoords();
     const onPointer = (e: Event) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Node;
+      if (
+        !rootRef.current?.contains(target) &&
+        !listRef.current?.contains(target)
+      ) {
+        setOpen(false);
+      }
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
+    window.addEventListener("resize", updateCoords);
+    window.addEventListener("scroll", updateCoords, true);
     document.addEventListener("mousedown", onPointer);
     document.addEventListener("touchstart", onPointer);
     document.addEventListener("keydown", onKey);
@@ -57,19 +96,17 @@ export function Select({
     if (isSheet) document.body.style.overflow = "hidden";
 
     return () => {
+      window.removeEventListener("resize", updateCoords);
+      window.removeEventListener("scroll", updateCoords, true);
       document.removeEventListener("mousedown", onPointer);
       document.removeEventListener("touchstart", onPointer);
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prevOverflow;
     };
-  }, [open]);
+  }, [open, align]);
 
   const toggle = () => {
     if (disabled) return;
-    if (!open && rootRef.current) {
-      const rect = rootRef.current.getBoundingClientRect();
-      setOpenUp(window.innerHeight - rect.bottom < 280 && rect.top > 280);
-    }
     setOpen((o) => !o);
   };
 
@@ -78,6 +115,7 @@ export function Select({
   return (
     <div ref={rootRef} className={`relative ${className}`}>
       <button
+        ref={btnRef}
         type="button"
         disabled={disabled}
         aria-haspopup="listbox"
@@ -99,21 +137,32 @@ export function Select({
         />
       </button>
 
-      {open && (
-        <>
-          <div
-            className="cb-scrim fixed inset-0 z-40 bg-black/50 md:hidden"
-            onClick={() => setOpen(false)}
-            aria-hidden
-          />
-          <div
-            id={listId}
-            role="listbox"
-            aria-label={label}
-            className={`fixed inset-x-0 bottom-0 z-50 max-h-[70vh] overflow-y-auto rounded-t-2xl border border-[var(--rule,#e4e4e7)] bg-[var(--menu,#ffffff)] p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-2xl md:absolute md:inset-x-auto md:max-h-64 md:w-full md:min-w-[12rem] md:rounded-xl md:pb-2 md:shadow-xl ${
-              openUp ? "md:bottom-full md:top-auto md:mb-1.5" : "md:bottom-auto md:top-full md:mt-1.5"
-            } ${align === "right" ? "md:left-auto md:right-0" : "md:left-0"}`}
-          >
+      {open &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <>
+            <div
+              className="cb-scrim fixed inset-0 z-[90] bg-black/50 md:hidden"
+              onClick={() => setOpen(false)}
+              aria-hidden
+            />
+            <div
+              ref={listRef}
+              id={listId}
+              role="listbox"
+              aria-label={label}
+              style={
+                coords
+                  ? {
+                      left: coords.left,
+                      top: coords.top,
+                      bottom: coords.bottom,
+                      minWidth: coords.minWidth,
+                    }
+                  : undefined
+              }
+              className="fixed inset-x-0 bottom-0 z-[95] max-h-[70vh] overflow-y-auto rounded-t-2xl border border-[var(--rule,#e4e4e7)] bg-[var(--menu,#ffffff)] p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-2xl md:inset-x-auto md:bottom-auto md:max-h-64 md:rounded-xl md:pb-2 md:shadow-xl"
+            >
             <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-[var(--rule,#e4e4e7)] md:hidden" />
             <p className="px-3 pb-2 text-sm font-bold text-[var(--text,#0a0a0a)] md:hidden">{label}</p>
             {options.map((o) => {
@@ -146,7 +195,8 @@ export function Select({
               );
             })}
           </div>
-        </>
+        </>,
+        document.body
       )}
     </div>
   );

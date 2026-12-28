@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
@@ -12,6 +13,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import { pricingApi, profileApi, walletApi, type HostPlanQuote } from "@/lib/api";
+import { HOST_PLANS, type HostPlanCode } from "@/features/host/hostPlans";
+import { useAuthStore } from "@/store/auth-store";
 import { openRazorpayCheckout } from "@/lib/razorpay";
 import { useToast } from "@/components/ui/toast";
 import {
@@ -21,8 +24,11 @@ import {
   HostPageShell,
 } from "@/components/layout/DashboardTypography";
 
-export default function HostVerifyAndActivatePage() {
+function HostVerifyContent() {
   const { showToast } = useToast();
+  const { user, updateUser } = useAuthStore();
+  const searchParams = useSearchParams();
+  const planFromUrl = searchParams.get("plan") as HostPlanCode | null;
   const [loading, setLoading] = useState(true);
   const [hasAccess, setHasAccess] = useState(false);
   const [kycStatus, setKycStatus] = useState<string>("PENDING");
@@ -30,7 +36,23 @@ export default function HostVerifyAndActivatePage() {
     amount?: number;
     paymentId?: string;
     paidAt?: string;
+    planCode?: HostPlanCode;
+    planName?: string;
+    maxTournaments?: number;
+    tournamentsUsed?: number;
+    expiresAt?: string;
   } | null>(null);
+  const [selectedPlan, setSelectedPlan] = useState<HostPlanCode>(
+    planFromUrl && HOST_PLANS.some((p) => p.code === planFromUrl) ? planFromUrl : "MONTHLY_PRO"
+  );
+  const [showUpgradePlans, setShowUpgradePlans] = useState(Boolean(planFromUrl));
+
+  useEffect(() => {
+    if (planFromUrl && HOST_PLANS.some((p) => p.code === planFromUrl)) {
+      setSelectedPlan(planFromUrl);
+      setShowUpgradePlans(true);
+    }
+  }, [planFromUrl]);
 
   const [orgName, setOrgName] = useState("");
   const [contactPhone, setContactPhone] = useState("");
@@ -55,7 +77,17 @@ export default function HostVerifyAndActivatePage() {
         kyc_status?: string;
         is_verified?: boolean;
         kyc_documents?: {
-          activationPayment?: { paid?: boolean; amount?: number; paymentId?: string; paidAt?: string };
+          activationPayment?: {
+            paid?: boolean;
+            amount?: number;
+            paymentId?: string;
+            paidAt?: string;
+            planCode?: HostPlanCode;
+            planName?: string;
+            maxTournaments?: number;
+            tournamentsUsed?: number;
+            expiresAt?: string;
+          };
         } | null;
       } | null;
 
@@ -80,6 +112,12 @@ export default function HostVerifyAndActivatePage() {
     });
   }, [loadStatus]);
 
+  const activePlan = HOST_PLANS.find((p) => p.code === selectedPlan) ?? HOST_PLANS[1];
+  const payableAmount =
+    selectedPlan === "STARTER_2" && studioQuote && studioQuote.discount > 0
+      ? Math.min(activePlan.price, studioQuote.payable)
+      : activePlan.price;
+
   const handleActivationPay = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!orgName.trim() || !contactPhone.trim()) {
@@ -87,13 +125,12 @@ export default function HostVerifyAndActivatePage() {
       return;
     }
     setPaying(true);
-    const payable = studioQuote?.payable ?? 999;
     try {
       await openRazorpayCheckout({
-        amount: Math.round(payable * 100),
+        amount: Math.round(payableAmount * 100),
         currency: "INR",
-        name: "Gelavu Host Studio",
-        description: "Host Studio activation",
+        name: `Gelavu · ${activePlan.name}`,
+        description: `${activePlan.name} (${activePlan.maxTournaments} tournaments)`,
         handler: async (response) => {
           const verified = await walletApi.verifyRazorpay({
             razorpay_payment_id: response.razorpay_payment_id,
@@ -106,6 +143,7 @@ export default function HostVerifyAndActivatePage() {
             return;
           }
           const res = await profileApi.activateHostPayment({
+            planCode: selectedPlan,
             organizationName: orgName.trim(),
             contactPhone: contactPhone.trim(),
             paymentMethod,
@@ -118,7 +156,10 @@ export default function HostVerifyAndActivatePage() {
             showToast(res.error || "Payment succeeded, but Host Studio could not be unlocked.", "error");
             return;
           }
-          showToast("Host Studio unlocked via Gelavu Razorpay.", "success");
+          setShowUpgradePlans(false);
+          const nextRoles = Array.from(new Set([...(user?.roles || ["PLAYER"]), "HOST"])) as ("PLAYER" | "HOST" | "UMPIRE" | "ADMIN")[];
+          updateUser({ role: "HOST", active_mode: "HOST", roles: nextRoles });
+          showToast(`${activePlan.name} activated! Host role & ${activePlan.maxTournaments}-tournament quota assigned.`, "success");
           await loadStatus();
         },
         modal: {
@@ -141,7 +182,7 @@ export default function HostVerifyAndActivatePage() {
   };
 
   return (
-    <HostPageShell className="max-w-3xl">
+    <HostPageShell className="max-w-5xl">
       {hasAccess && (
         <Link
           href="/host"
@@ -156,10 +197,10 @@ export default function HostVerifyAndActivatePage() {
           Host Activation &amp; Verification
         </DashboardEyebrow>
         <DashboardTitle className="mt-1">
-          {hasAccess ? "Host Studio Unlocked" : "Activate Host Studio"}
+          {hasAccess ? "Host Studio Unlocked" : "Choose Your Host Plan"}
         </DashboardTitle>
         <DashboardLead>
-          Pay the one-time ₹999 Host Studio fee to create Public Circuit events or Private Rooms. Private Rooms then need a ₹1,499 Room Pass before you add players and collect cash.
+          Pick a Starter Pass (2 tournaments max) or save up to 60% with Monthly Pro or Annual Ace plans.
         </DashboardLead>
       </div>
 
@@ -176,10 +217,14 @@ export default function HostVerifyAndActivatePage() {
             </div>
             <div>
               <p className="text-[10px] font-black uppercase tracking-widest text-[#6B6B70]">
-                Step 1 · Mandatory Access Gate
+                Step 1 · Host Subscription &amp; Quota
               </p>
               <h2 className="cb-display text-base sm:text-lg font-black text-[#0A0A0A]">
-                Host Activation Fee · ₹{(studioQuote?.payable ?? 999).toLocaleString("en-IN")}
+                {hasAccess
+                  ? `${paymentInfo?.planName || "Starter Pass"} · ${paymentInfo?.tournamentsUsed ?? 0}/${paymentInfo?.maxTournaments ?? 2} Tournaments Used`
+                  : planFromUrl
+                    ? `${activePlan.name} · ₹${payableAmount.toLocaleString("en-IN")}`
+                    : "Select a Plan on Gelavu for Hosts"}
               </h2>
             </div>
           </div>
@@ -197,11 +242,30 @@ export default function HostVerifyAndActivatePage() {
 
         {loading ? (
           <p className="text-xs text-[#6B6B70]">Checking activation status...</p>
-        ) : hasAccess ? (
+        ) : !hasAccess && !planFromUrl ? (
+          <div className="rounded-2xl border border-[#FF5A47]/25 bg-[#FFF7F5] p-5 space-y-4">
+            <p className="text-xs font-bold text-[#0A0A0A]">
+              Choose your Host Studio plan (Starter Pass, Monthly Pro, or Annual Ace) on the public{" "}
+              <strong>Gelavu for Hosts</strong> page to unlock Host Studio.
+            </p>
+            <Link
+              href="/for-hosts#pricing"
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-[#FF5A47] px-5 text-xs font-extrabold text-white hover:bg-[#e94b39]"
+            >
+              <span>View Plans on Gelavu for Hosts</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        ) : hasAccess && !showUpgradePlans ? (
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="font-bold text-emerald-900">
-                Your Host Studio access is active for {orgName || "your organization"}.
+                Active for {orgName || "your organization"} ·{" "}
+                <strong>{Math.max(0, (paymentInfo?.maxTournaments ?? 2) - (paymentInfo?.tournamentsUsed ?? 0))}</strong>{" "}
+                tournament slots remaining
+                {paymentInfo?.expiresAt
+                  ? ` · Valid until ${new Date(paymentInfo.expiresAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}`
+                  : ""}
               </span>
               {paymentInfo?.paymentId && (
                 <span className="font-mono text-[11px] text-emerald-700">
@@ -218,16 +282,91 @@ export default function HostVerifyAndActivatePage() {
                 <span>Create Tournament</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
-              <Link
-                href="/host"
-                className="inline-flex h-10 items-center gap-2 rounded-full border-2 border-[#0A0A0A] bg-white px-5 text-xs font-extrabold text-[#0A0A0A] hover:bg-[#F4F4F5]"
+              <button
+                type="button"
+                onClick={() => setShowUpgradePlans(true)}
+                className="inline-flex h-10 items-center gap-2 rounded-full border-2 border-[#0A0A0A] bg-white px-5 text-xs font-extrabold text-[#0A0A0A] hover:bg-[#F4F4F5] cursor-pointer"
               >
-                Open Host Dashboard
-              </Link>
+                Upgrade / Renew Plan
+              </button>
             </div>
           </div>
         ) : (
-          <form onSubmit={handleActivationPay} className="space-y-4">
+          <form onSubmit={handleActivationPay} className="space-y-5">
+            {hasAccess && (
+              <div className="flex items-center justify-between rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 text-xs">
+                <span className="font-semibold text-slate-700">
+                  Upgrading resets your tournament quota for the new plan period.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowUpgradePlans(false)}
+                  className="font-bold text-[#FF5A47] hover:underline cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+
+            {/* 3-Tier Subscription Plan Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {HOST_PLANS.map((plan) => {
+                const selected = selectedPlan === plan.code;
+                const price =
+                  plan.code === "STARTER_2" && studioQuote && studioQuote.discount > 0
+                    ? Math.min(plan.price, studioQuote.payable)
+                    : plan.price;
+                return (
+                  <button
+                    key={plan.code}
+                    type="button"
+                    onClick={() => setSelectedPlan(plan.code)}
+                    className={`relative rounded-2xl border-2 p-4 text-left transition-all cursor-pointer flex flex-col justify-between ${
+                      selected
+                        ? "border-[#0A0A0A] bg-[#FFF7F5] shadow-md"
+                        : "border-[#E4E4E7] bg-white hover:border-slate-300"
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="text-xs font-black text-[#0A0A0A]">{plan.name}</span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-wider ${
+                            plan.popular
+                              ? "bg-[#FF5A47] text-white"
+                              : "bg-emerald-100 text-emerald-800"
+                          }`}
+                        >
+                          {plan.savingsBadge}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[#6B6B70] mt-0.5">{plan.tagline}</p>
+
+                      <div className="mt-3 flex items-baseline gap-2">
+                        <span className="text-xl font-black text-[#0A0A0A]">
+                          ₹{price.toLocaleString("en-IN")}
+                        </span>
+                        <span className="text-xs font-bold text-slate-400 line-through">
+                          ₹{plan.listPrice.toLocaleString("en-IN")}
+                        </span>
+                      </div>
+                      <p className="text-[10px] font-bold text-slate-500">
+                        {plan.billingCycle} · {plan.perEventText}
+                      </p>
+
+                      <ul className="mt-3 space-y-1.5 border-t border-slate-200/70 pt-2.5">
+                        {plan.features.map((f) => (
+                          <li key={f} className="text-[11px] font-semibold text-slate-700 flex items-start gap-1.5">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                            <span>{f}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <label className="block space-y-1">
                 <span className="text-xs font-bold text-[#0A0A0A]">Club / Academy Name *</span>
@@ -282,7 +421,7 @@ export default function HostVerifyAndActivatePage() {
               <span>
                 {paying
                   ? "Processing Razorpay Payment..."
-                  : `Pay ₹${(studioQuote?.payable ?? 999).toLocaleString("en-IN")} via Gelavu Razorpay & Unlock`}
+                  : `Pay ₹${payableAmount.toLocaleString("en-IN")} (${activePlan.name}) via Gelavu Razorpay`}
               </span>
             </button>
           </form>
@@ -345,5 +484,13 @@ export default function HostVerifyAndActivatePage() {
         )}
       </section>
     </HostPageShell>
+  );
+}
+
+export default function HostVerifyAndActivatePage() {
+  return (
+    <Suspense fallback={<HostPageShell className="max-w-5xl"><div className="p-8 text-xs text-slate-500">Loading plans...</div></HostPageShell>}>
+      <HostVerifyContent />
+    </Suspense>
   );
 }

@@ -136,7 +136,7 @@ export function HostSidebar() {
       {/* Live Alerts + Verified Host Card */}
       <div className="flex items-center justify-between rounded-xl bg-white/[0.04] border border-white/[0.08] px-3.5 py-2">
         <span className="text-[11px] font-bold text-slate-300">Live Alerts</span>
-        <NotificationBell />
+        <NotificationBell placement="sidebar" />
       </div>
 
       {/* Verified Host Card */}

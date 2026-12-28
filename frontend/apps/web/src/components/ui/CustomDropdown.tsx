@@ -7,6 +7,7 @@ export interface DropdownOption {
   value: string;
   label: string;
   badge?: string;
+  description?: string;
 }
 
 interface CustomDropdownProps {
@@ -80,13 +81,13 @@ export function CustomDropdown({
         onClick={() => !disabled && setIsOpen((prev) => !prev)}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        className={`w-full h-10 px-3.5 rounded-xl border bg-white text-xs font-semibold text-slate-900 flex items-center justify-between cursor-pointer transition-all focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed ${
+        className={`w-full min-h-10 py-2 px-3.5 rounded-xl border bg-white text-xs font-semibold text-slate-900 flex items-center justify-between gap-2 cursor-pointer transition-all duration-200 ease-out focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed ${
           isOpen
-            ? "border-coral/30 ring-2 ring-coral/40 shadow-xs"
+            ? "border-[#0A0A0A] ring-2 ring-[#0A0A0A]/10 shadow-xs"
             : "border-slate-200 hover:border-slate-300"
         } ${buttonClassName}`}
       >
-        <span className={`truncate text-left ${selectedOption ? "text-slate-900" : "text-slate-400 font-normal"}`}>
+        <span className={`text-left leading-snug break-words ${selectedOption ? "text-slate-900" : "text-slate-400 font-normal"}`}>
           {selectedOption ? selectedOption.label : placeholder}
         </span>
         <ChevronDown
@@ -100,7 +101,7 @@ export function CustomDropdown({
       {isOpen && (
         <div
           role="listbox"
-          className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-navy/98 text-white border border-slate-700/80 rounded-2xl p-1.5 shadow-[0_16px_50px_rgba(0,0,0,0.5)] backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150 space-y-0.5 max-h-60 overflow-y-auto no-scrollbar"
+          className="absolute left-0 min-w-full w-max max-w-[min(92vw,460px)] top-full mt-1.5 z-50 bg-[#0F172A] text-white border border-slate-700 rounded-2xl p-1.5 shadow-[0_20px_50px_rgba(0,0,0,0.55)] animate-in fade-in zoom-in-95 duration-150 space-y-1 max-h-[360px] overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
         >
           {normalizedOptions.map((opt) => {
             const isSelected = opt.value === value;
@@ -110,17 +111,24 @@ export function CustomDropdown({
                 role="option"
                 aria-selected={isSelected}
                 onClick={() => handleSelect(opt.value)}
-                className={`px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer transition-all flex items-center justify-between select-none ${
+                className={`px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer transition-all flex items-center justify-between gap-2 select-none ${
                   isSelected
                     ? "bg-coral/15 text-coral border border-coral/30"
                     : "text-slate-300 hover:bg-white/10 hover:text-white"
                 }`}
               >
-                <div className="flex items-center gap-2 truncate">
-                  <span className="truncate">{opt.label}</span>
-                  {opt.badge && (
-                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-normal">
-                      {opt.badge}
+                <div className="flex flex-col min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="leading-snug break-words">{opt.label}</span>
+                    {opt.badge && (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-normal shrink-0">
+                        {opt.badge}
+                      </span>
+                    )}
+                  </div>
+                  {opt.description && (
+                    <span className="text-[11px] text-slate-300/80 font-normal mt-0.5 leading-snug">
+                      {opt.description}
                     </span>
                   )}
                 </div>

@@ -21,6 +21,7 @@ import {
   WHO_DOES_WHAT,
 } from "@/config/host-process";
 import { HostPlanPrice } from "@/features/host/HostPlanPrice";
+import { HOST_PLANS } from "@/features/host/hostPlans";
 
 export const metadata: Metadata = {
   title: "Badminton Tournament Management Software & Bracket Platform | Gelavu",
@@ -374,35 +375,83 @@ export default function ForHostsPage() {
           <Section
             badge="Clean product pricing"
             id="pricing"
-            title="Two event products. One Host Studio."
-            sub="Player-count listing fees are gone. Public Circuit earns from player checkout. Private Room is a paid custom lobby for hosts who add players and collect cash themselves. Prices include GST."
+            title="Host Studio Plans &amp; Event Products"
+            sub="Start with 2 tournaments on Starter Pass, or save up to 60% with Monthly Pro &amp; Annual Ace. Prices include GST."
           >
+            {/* 3 Host Subscription Tiers */}
             <div className="grid gap-4 md:grid-cols-3">
-              <div className="rounded-2xl border-2 border-navy/10 bg-white p-6 shadow-xl text-navy">
-                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{HOST_STUDIO.period}</p>
-                <h3 className="mt-1 flex items-baseline justify-between text-lg font-extrabold text-navy">
-                  <span>{HOST_STUDIO.name}</span>
-                  <HostPlanPrice product="HOST_STUDIO" fallback={HOST_STUDIO.price} />
-                </h3>
-                <p className="text-xs text-slate-500 mt-1 mb-4">Identity, KYC and the full organiser toolkit.</p>
-                <ul className="space-y-2.5 text-sm text-slate-700 font-medium">
-                  {HOST_STUDIO.points.map((p) => (
-                    <li key={p} className="flex items-start gap-2">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-navy" aria-hidden="true" />
-                      {p}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              {HOST_PLANS.map((plan) => (
+                <div
+                  key={plan.code}
+                  className={`relative rounded-2xl border-2 bg-white p-6 shadow-xl text-navy flex flex-col justify-between ${
+                    plan.popular ? "border-coral" : "border-navy/10"
+                  }`}
+                >
+                  {plan.popular && (
+                    <div className="absolute top-0 right-0 bg-coral text-white text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-bl-xl rounded-tr-xl">
+                      Most Popular
+                    </div>
+                  )}
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                        {plan.billingCycle}
+                      </p>
+                      <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-black text-emerald-800 whitespace-nowrap">
+                        {plan.savingsBadge}
+                      </span>
+                    </div>
+                    <h3 className="mt-2 text-lg font-extrabold text-navy">{plan.name}</h3>
+                    <p className="text-xs text-slate-500 mt-0.5">{plan.tagline}</p>
+
+                    <div className="mt-4 flex items-baseline gap-2">
+                      <span className="text-3xl font-black text-navy tabular-nums">
+                        ₹{plan.price.toLocaleString("en-IN")}
+                      </span>
+                      <span className="text-sm font-bold text-slate-400 line-through tabular-nums">
+                        ₹{plan.listPrice.toLocaleString("en-IN")}
+                      </span>
+                    </div>
+                    <p className="text-[11px] font-bold text-coral mt-0.5">
+                      {plan.maxTournaments} tournaments max · {plan.perEventText}
+                    </p>
+
+                    <ul className="mt-5 space-y-2.5 border-t border-slate-100 pt-4 text-sm text-slate-700 font-medium">
+                      {plan.features.map((f) => (
+                        <li key={f} className="flex items-start gap-2">
+                          <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+                          <span>{f}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <Link
+                    href={`/host/verify?plan=${plan.code}`}
+                    className={`mt-6 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl text-xs font-black transition-all ${
+                      plan.popular
+                        ? "bg-coral text-white hover:brightness-105 shadow-md"
+                        : "bg-navy text-white hover:bg-slate-800"
+                    }`}
+                  >
+                    <span>Get {plan.name}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              ))}
+            </div>
+
+            {/* 2 Event Products + Add-on */}
+            <div className="grid gap-4 md:grid-cols-2">
               <div className="rounded-2xl border-2 border-coral bg-white p-6 shadow-xl text-navy relative overflow-hidden">
-                <div className="absolute top-0 right-0 bg-coral text-white text-[10px] font-black uppercase px-3 py-1 rounded-bl-lg">
+                <div className="absolute top-0 right-0 bg-coral text-white text-[10px] font-black uppercase px-3 py-1 rounded-bl-xl">
                   Marketplace
                 </div>
                 <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{PUBLIC_CIRCUIT.period}</p>
-                <h3 className="mt-1 flex items-baseline justify-between text-lg font-extrabold text-navy">
-                  <span>{PUBLIC_CIRCUIT.name}</span>
-                  <span className="text-coral font-black text-xl">{PUBLIC_CIRCUIT.price}</span>
-                </h3>
+                <div className="mt-1.5 flex items-baseline justify-between gap-3">
+                  <h3 className="text-lg font-extrabold text-navy">{PUBLIC_CIRCUIT.name}</h3>
+                  <span className="text-coral font-black text-xl whitespace-nowrap">{PUBLIC_CIRCUIT.price}</span>
+                </div>
                 <p className="text-xs text-slate-500 mt-1 mb-4">Players discover the event and pay online. You keep 100% of entry fees.</p>
                 <ul className="space-y-2.5 text-sm text-slate-700 font-medium">
                   {PUBLIC_CIRCUIT.points.map((p) => (
@@ -415,10 +464,10 @@ export default function ForHostsPage() {
               </div>
               <div className="rounded-2xl border-2 border-navy/10 bg-white p-6 shadow-xl text-navy">
                 <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{PRIVATE_ROOM.period}</p>
-                <h3 className="mt-1 flex items-baseline justify-between text-lg font-extrabold text-navy">
-                  <span>{PRIVATE_ROOM.name}</span>
+                <div className="mt-1.5 flex items-start justify-between gap-3">
+                  <h3 className="text-lg font-extrabold text-navy">{PRIVATE_ROOM.name}</h3>
                   <HostPlanPrice product="PRIVATE_ROOM_PASS" fallback={PRIVATE_ROOM.price} />
-                </h3>
+                </div>
                 <p className="text-xs text-slate-500 mt-1 mb-4">Custom lobby for academies that already have their own players and cash desk.</p>
                 <ul className="space-y-2.5 text-sm text-slate-700 font-medium">
                   {PRIVATE_ROOM.points.map((p) => (
@@ -431,12 +480,14 @@ export default function ForHostsPage() {
               </div>
             </div>
             <div className="rounded-2xl border-2 border-navy/10 bg-white p-6 shadow-xl text-navy">
-              <h3 className="flex items-baseline justify-between text-lg font-extrabold text-navy">
-                <span>Featured listing add-on</span>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-lg font-extrabold text-navy">Featured listing add-on</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">Optional Public Circuit boost for city homepage placement.</p>
+                </div>
                 <HostPlanPrice product="FEATURED_LISTING" fallback={FEATURED.price} prefix="+ " />
-              </h3>
-              <p className="text-xs text-slate-500 mt-1 mb-4">Optional Public Circuit boost for city homepage placement.</p>
-              <ul className="grid gap-2.5 sm:grid-cols-2 text-sm text-slate-700 font-medium">
+              </div>
+              <ul className="mt-4 grid gap-2.5 sm:grid-cols-2 text-sm text-slate-700 font-medium">
                 {FEATURED.points.map((p) => (
                   <li key={p} className="flex items-start gap-2">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-coral" aria-hidden="true" />

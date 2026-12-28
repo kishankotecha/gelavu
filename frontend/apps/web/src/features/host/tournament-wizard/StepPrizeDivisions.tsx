@@ -1,8 +1,9 @@
 "use client";
 
-import React from "react";
-import { BarChart3, Check, Dices } from "lucide-react";
+import React, { useState } from "react";
+import { BarChart3, Check, Dices, X } from "lucide-react";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
+import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import {
   ChampionIcon,
   DivisionBadge,
@@ -12,8 +13,10 @@ import {
 import {
   DIVISION_CATALOGUE,
   SCORING_OPTIONS,
-  SHUTTLECOCK_OPTIONS,
+  SHUTTLE_MODELS_BY_TYPE,
+  SHUTTLE_TYPES,
   TOURNAMENT_FORMAT_OPTIONS,
+  type ShuttleType,
   type TournamentFormatCode,
 } from "./constants";
 
@@ -45,8 +48,8 @@ interface StepPrizeDivisionsProps {
   hostNet: number;
   drawEngine: "wheel" | "standard";
   setDrawEngine: (v: "wheel" | "standard") => void;
-  fixtureFormat: TournamentFormatCode;
-  setFixtureFormat: (v: TournamentFormatCode) => void;
+  fixtureFormat: string;
+  setFixtureFormat: (v: string) => void;
   soloPlayerPairing: boolean;
   setSoloPlayerPairing: (v: boolean) => void;
   circuitRatingPoints: boolean;
@@ -54,6 +57,47 @@ interface StepPrizeDivisionsProps {
 }
 
 export function StepPrizeDivisions(p: StepPrizeDivisionsProps) {
+  const isPresetScoring = SCORING_OPTIONS.some(
+    (o) => o.value !== "__CUSTOM__" && o.value === p.scoringPreset
+  );
+
+  const parsedShuttleType: ShuttleType = p.matchShuttlecock.startsWith("Nylon")
+    ? "Nylon"
+    : "Feather";
+  const shuttleModels = SHUTTLE_MODELS_BY_TYPE[parsedShuttleType];
+  const parsedShuttleModel = p.matchShuttlecock.includes(" · ")
+    ? p.matchShuttlecock.split(" · ").slice(1).join(" · ")
+    : p.matchShuttlecock;
+  const isPresetModel = shuttleModels.some(
+    (o) => o.value !== "__CUSTOM__" && o.value === parsedShuttleModel
+  );
+
+  const [customScoringOpen, setCustomScoringOpen] = useState(!isPresetScoring);
+  const [customEquipOpen, setCustomEquipOpen] = useState(!isPresetModel);
+  const [customShuttleDraft, setCustomShuttleDraft] = useState(
+    isPresetModel ? "" : parsedShuttleModel
+  );
+  const isPresetFormat = TOURNAMENT_FORMAT_OPTIONS.some(
+    (f) => f.value !== "__CUSTOM_FORMAT__" && f.value === p.fixtureFormat
+  );
+  const [customFormatOpen, setCustomFormatOpen] = useState(!isPresetFormat);
+  const [customFormatDraft, setCustomFormatDraft] = useState(
+    isPresetFormat ? "" : String(p.fixtureFormat)
+  );
+  const [customSets, setCustomSets] = useState<number>(3);
+  const [customPoints, setCustomPoints] = useState<number>(21);
+
+  const setShuttle = (type: ShuttleType, model: string) => {
+    p.setMatchShuttlecock(`${type} · ${model}`);
+  };
+
+  const applyCustomSetsPoints = (sets: number, pts: number) => {
+    setCustomSets(sets);
+    setCustomPoints(pts);
+    const label = sets === 1 ? `Single Set to ${pts}` : `Best of ${sets} to ${pts}`;
+    p.setScoringPreset(label);
+  };
+
   const addCustomDivision = () => {
     const trimmed = p.customDivision.trim();
     if (trimmed && !p.selectedCategories.includes(trimmed)) {
@@ -72,7 +116,12 @@ export function StepPrizeDivisions(p: StepPrizeDivisionsProps) {
       {/* Card 4: Divisions & Rules */}
       <section className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs space-y-4">
         <div className="flex items-center justify-between">
-          <SectionHead num={4} title="Divisions & rules" sub="Categories and official scoring" />
+          <SectionHead
+            num={4}
+            title="Divisions & rules"
+            sub="Categories and official scoring"
+            tip="Select all categories players can register for, plus the official match scoring format and shuttlecock."
+          />
           <span className="px-2.5 py-0.5 rounded-full bg-coral/10 border border-coral/40 text-navy text-[10px] font-bold">
             {p.selectedCategories.length} active
           </span>
@@ -90,7 +139,7 @@ export function StepPrizeDivisions(p: StepPrizeDivisionsProps) {
                   onClick={() => p.toggleCategory(div.id)}
                   className={`p-3.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-3 text-left w-full ${
                     isSelected
-                      ? "border-slate-950 bg-coral/10/20 ring-1 ring-slate-950/10 shadow-xs"
+                      ? "border-[#0A0A0A] bg-[#FFF5F3] ring-1 ring-[#0A0A0A]/10 shadow-xs"
                       : "border-slate-200 bg-white hover:border-slate-300"
                   }`}
                 >
@@ -104,9 +153,10 @@ export function StepPrizeDivisions(p: StepPrizeDivisionsProps) {
                     </div>
                   </div>
                   {isSelected ? (
-                    <div className="w-5 h-5 rounded-full bg-slate-950 text-white flex items-center justify-center shrink-0">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#0A0A0A] text-white text-[11px] font-bold shrink-0">
                       <Check className="w-3 h-3 stroke-[3]" />
-                    </div>
+                      Selected
+                    </span>
                   ) : (
                     <span className="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-700 shrink-0">
                       Add
@@ -141,18 +191,223 @@ export function StepPrizeDivisions(p: StepPrizeDivisionsProps) {
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
-            <div>
-              <label className="text-[10px] font-black uppercase tracking-wider text-slate-500 block mb-1">
-                SCORING PRESET
-              </label>
-              <CustomDropdown value={p.scoringPreset} onChange={p.setScoringPreset} options={SCORING_OPTIONS} />
+          {p.selectedCategories.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5">
+              <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 mr-1">
+                Selected:
+              </span>
+              {p.selectedCategories.map((cat) => {
+                const preset = DIVISION_CATALOGUE.find((d) => d.id === cat);
+                const label = preset ? preset.title : cat;
+                return (
+                  <span
+                    key={cat}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#0A0A0A] px-2.5 py-1 text-[11px] font-bold text-white"
+                  >
+                    <span>{label}</span>
+                    <button
+                      type="button"
+                      onClick={() => p.toggleCategory(cat)}
+                      aria-label={`Remove ${label}`}
+                      className="rounded-full p-0.5 text-white/75 hover:bg-white/20 hover:text-white cursor-pointer"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                );
+              })}
             </div>
-            <div>
-              <label className="text-[10px] font-black uppercase tracking-wider text-slate-500 block mb-1">
-                MATCH SHUTTLECOCK
-              </label>
-              <CustomDropdown value={p.matchShuttlecock} onChange={p.setMatchShuttlecock} options={SHUTTLECOCK_OPTIONS} />
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 items-start">
+            {/* Scoring Format */}
+            <div className="space-y-2">
+              <div className="h-7 flex items-center justify-between">
+                <label className="text-[10px] font-black uppercase tracking-wider text-slate-500">
+                  SCORING FORMAT
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setCustomScoringOpen((v) => !v)}
+                  className="text-[10px] font-bold text-[#FF5A47] hover:underline cursor-pointer"
+                >
+                  {customScoringOpen ? "Close" : "Adjust / custom"}
+                </button>
+              </div>
+              <CustomDropdown
+                value={customScoringOpen ? "__CUSTOM__" : p.scoringPreset}
+                onChange={(val) => {
+                  if (val === "__CUSTOM__") {
+                    setCustomScoringOpen(true);
+                    if (isPresetScoring) applyCustomSetsPoints(customSets, customPoints);
+                  } else {
+                    setCustomScoringOpen(false);
+                    p.setScoringPreset(val);
+                  }
+                }}
+                options={
+                  !isPresetScoring && p.scoringPreset.trim()
+                    ? [
+                        { value: p.scoringPreset, label: p.scoringPreset, badge: "Custom" },
+                        ...SCORING_OPTIONS,
+                      ]
+                    : SCORING_OPTIONS
+                }
+              />
+              {customScoringOpen && (
+                <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs space-y-3 animate-in fade-in slide-in-from-top-1 duration-150">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 w-12">
+                      Sets
+                    </span>
+                    <div className="flex gap-1.5">
+                      {[1, 3, 5].map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => applyCustomSetsPoints(s, customPoints)}
+                          className={`h-7 px-2.5 rounded-lg text-[11px] font-bold border transition-all active:scale-95 cursor-pointer ${
+                            customSets === s
+                              ? "bg-[#0A0A0A] border-[#0A0A0A] text-white shadow-2xs"
+                              : "bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-400"
+                          }`}
+                        >
+                          {s === 1 ? "1 Set" : `Best of ${s}`}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 w-12">
+                      Points
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[11, 15, 21, 25, 30].map((pts) => (
+                        <button
+                          key={pts}
+                          type="button"
+                          onClick={() => applyCustomSetsPoints(customSets, pts)}
+                          className={`h-7 px-2.5 rounded-lg text-[11px] font-bold border transition-all active:scale-95 cursor-pointer ${
+                            customPoints === pts
+                              ? "bg-[#FF5A47] border-[#FF5A47] text-white shadow-2xs"
+                              : "bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-400"
+                          }`}
+                        >
+                          {pts}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex gap-2 pt-0.5">
+                    <input
+                      type="text"
+                      value={p.scoringPreset}
+                      onChange={(e) => p.setScoringPreset(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && p.scoringPreset.trim()) {
+                          e.preventDefault();
+                          setCustomScoringOpen(false);
+                        }
+                      }}
+                      placeholder="Or type any rule (e.g. Best of 3 to 15 · Cap 21)"
+                      className="min-w-0 flex-1 h-9 px-3 rounded-lg border border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:border-[#0A0A0A] focus:bg-white focus:outline-none transition-colors"
+                    />
+                    <button
+                      type="button"
+                      disabled={!p.scoringPreset.trim()}
+                      onClick={() => setCustomScoringOpen(false)}
+                      className="h-9 px-3.5 rounded-lg bg-[#0A0A0A] hover:bg-slate-800 text-white text-xs font-bold disabled:opacity-40 cursor-pointer shrink-0 inline-flex items-center gap-1 transition-all active:scale-95"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      Apply
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Match Shuttlecock */}
+            <div className="space-y-2">
+              <div className="h-7 flex items-center justify-between gap-2">
+                <label className="text-[10px] font-black uppercase tracking-wider text-slate-500">
+                  MATCH SHUTTLECOCK
+                </label>
+                <div className="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+                  {SHUTTLE_TYPES.map((type) => (
+                    <button
+                      key={type}
+                      type="button"
+                      onClick={() => {
+                        const firstModel = SHUTTLE_MODELS_BY_TYPE[type][0].value;
+                        setCustomEquipOpen(false);
+                        setCustomShuttleDraft("");
+                        setShuttle(type, firstModel);
+                      }}
+                      className={`px-2.5 py-0.5 rounded-md text-[10px] font-black transition-all duration-150 cursor-pointer ${
+                        parsedShuttleType === type
+                          ? "bg-[#0A0A0A] text-white shadow-2xs"
+                          : "text-slate-500 hover:text-slate-900"
+                      }`}
+                    >
+                      {type}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <CustomDropdown
+                value={customEquipOpen ? "__CUSTOM__" : parsedShuttleModel}
+                onChange={(val) => {
+                  if (val === "__CUSTOM__") {
+                    setCustomEquipOpen(true);
+                    setCustomShuttleDraft(isPresetModel ? "" : parsedShuttleModel);
+                  } else {
+                    setCustomEquipOpen(false);
+                    setShuttle(parsedShuttleType, val);
+                  }
+                }}
+                options={
+                  !isPresetModel && parsedShuttleModel.trim()
+                    ? [
+                        { value: parsedShuttleModel, label: parsedShuttleModel, badge: "Custom" },
+                        ...shuttleModels,
+                      ]
+                    : shuttleModels
+                }
+              />
+              {customEquipOpen && (
+                <div className="flex gap-2 animate-in fade-in slide-in-from-top-1 duration-150">
+                  <input
+                    type="text"
+                    value={customShuttleDraft}
+                    onChange={(e) => setCustomShuttleDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && customShuttleDraft.trim()) {
+                        e.preventDefault();
+                        setShuttle(parsedShuttleType, customShuttleDraft.trim());
+                        setCustomEquipOpen(false);
+                      }
+                    }}
+                    placeholder={
+                      parsedShuttleType === "Nylon"
+                        ? "Enter nylon shuttle (e.g. Yonex Mavis 350)"
+                        : "Enter feather shuttle (e.g. Yonex AS-20)"
+                    }
+                    className="min-w-0 flex-1 h-9 px-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:border-[#0A0A0A] focus:outline-none transition-colors"
+                  />
+                  <button
+                    type="button"
+                    disabled={!customShuttleDraft.trim()}
+                    onClick={() => {
+                      setShuttle(parsedShuttleType, customShuttleDraft.trim());
+                      setCustomEquipOpen(false);
+                    }}
+                    className="h-9 px-3.5 rounded-xl bg-[#0A0A0A] hover:bg-slate-800 text-white text-xs font-bold disabled:opacity-40 cursor-pointer shrink-0 inline-flex items-center gap-1 transition-all active:scale-95"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    Apply
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -160,7 +415,12 @@ export function StepPrizeDivisions(p: StepPrizeDivisionsProps) {
 
       {/* Card 5: Entry Fees & Prize Pool */}
       <section className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs space-y-4">
-        <SectionHead num={5} title="Entry fees & prize pool" sub="Slots, ticket price and podium payouts" />
+        <SectionHead
+          num={5}
+          title="Entry fees & prize pool"
+          sub="Slots, ticket price and podium payouts"
+          tip="Set max teams, entry fee per team, and prize splits. The margin calculator below estimates your net profit after venue cost."
+        />
 
         <div className="space-y-4 pt-1">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
@@ -267,26 +527,137 @@ export function StepPrizeDivisions(p: StepPrizeDivisionsProps) {
 
       {/* Card 6: Draw Engine & Tournament Format */}
       <section className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs space-y-4">
-        <SectionHead num={6} title="Tournament format & draw engine" sub="Competition format, pairing method and live scoring" />
+        <SectionHead
+          num={6}
+          title="Tournament format & draw engine"
+          sub="Competition format, pairing method and live scoring"
+          tip="Choose how brackets/pools are generated once entries lock, and whether solo sign-ups are paired automatically."
+        />
         <div className="space-y-3.5 pt-1">
-          <div>
-            <label className="text-[10px] font-black uppercase tracking-wider text-slate-500 block mb-1">
-              COMPETITION FORMAT *
-            </label>
+          <div className="space-y-2">
+            <div className="flex items-center gap-1.5">
+              <label className="text-[10px] font-black uppercase tracking-wider text-slate-500">
+                COMPETITION FORMAT *
+              </label>
+              <InfoTooltip
+                title="Competition Format"
+                text="Controls how draws and fixtures are generated once registrations lock. Pick a standard format or choose Custom / New Format to define your own."
+              />
+            </div>
             <CustomDropdown
-              value={p.fixtureFormat}
-              onChange={(val) => p.setFixtureFormat(val as TournamentFormatCode)}
-              options={TOURNAMENT_FORMAT_OPTIONS.map((f) => ({
-                value: f.value,
-                label: f.label,
-                badge: f.badge,
-              }))}
+              value={customFormatOpen ? "__CUSTOM_FORMAT__" : p.fixtureFormat}
+              onChange={(val) => {
+                if (val === "__CUSTOM_FORMAT__") {
+                  setCustomFormatOpen(true);
+                  setCustomFormatDraft(isPresetFormat ? "" : String(p.fixtureFormat));
+                } else {
+                  setCustomFormatOpen(false);
+                  p.setFixtureFormat(val as TournamentFormatCode);
+                }
+              }}
+              options={
+                !isPresetFormat && String(p.fixtureFormat).trim()
+                  ? [
+                      {
+                        value: String(p.fixtureFormat),
+                        label: String(p.fixtureFormat),
+                        badge: "Custom",
+                        description: "Host-defined custom tournament format.",
+                      },
+                      ...TOURNAMENT_FORMAT_OPTIONS.map((f) => ({
+                        value: f.value,
+                        label: f.label,
+                        badge: f.badge,
+                        description: f.desc,
+                      })),
+                    ]
+                  : TOURNAMENT_FORMAT_OPTIONS.map((f) => ({
+                      value: f.value,
+                      label: f.label,
+                      badge: f.badge,
+                      description: f.desc,
+                    }))
+              }
             />
+            {customFormatOpen ? (
+              <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs space-y-2.5 animate-in fade-in slide-in-from-top-1 duration-150">
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    "Double Elimination",
+                    "Team Tie (Sudirman)",
+                    "Box League + Semis",
+                    "Super 8s Round Robin",
+                  ].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setCustomFormatDraft(preset)}
+                      className={`h-7 px-2.5 rounded-lg text-[11px] font-bold border transition-all active:scale-95 cursor-pointer ${
+                        customFormatDraft === preset
+                          ? "bg-[#0A0A0A] border-[#0A0A0A] text-white"
+                          : "bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-400"
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={customFormatDraft}
+                    onChange={(e) => setCustomFormatDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && customFormatDraft.trim()) {
+                        e.preventDefault();
+                        p.setFixtureFormat(customFormatDraft.trim() as TournamentFormatCode);
+                        setCustomFormatOpen(false);
+                      }
+                    }}
+                    placeholder="Type any new format (e.g. Double Elimination, Team Tie)..."
+                    className="min-w-0 flex-1 h-9 px-3 rounded-lg border border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:border-[#0A0A0A] focus:bg-white focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={!customFormatDraft.trim()}
+                    onClick={() => {
+                      p.setFixtureFormat(customFormatDraft.trim() as TournamentFormatCode);
+                      setCustomFormatOpen(false);
+                    }}
+                    className="h-9 px-3.5 rounded-lg bg-[#0A0A0A] hover:bg-slate-800 text-white text-xs font-bold disabled:opacity-40 cursor-pointer shrink-0 inline-flex items-center gap-1"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    Apply
+                  </button>
+                </div>
+              </div>
+            ) : (
+              (() => {
+                const selectedFmt = TOURNAMENT_FORMAT_OPTIONS.find((f) => f.value === p.fixtureFormat);
+                return selectedFmt ? (
+                  <p className="text-[11px] font-medium text-slate-500 px-1">
+                    {selectedFmt.desc}
+                  </p>
+                ) : null;
+              })()
+            )}
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {[
-              { id: "wheel" as const, title: "Live picker-wheel draw", sub: "Transparent spin, server-verified result.", icon: Dices },
-              { id: "standard" as const, title: "Ranked seeding", sub: "Top seeds at opposite poles.", icon: BarChart3 },
+              {
+                id: "wheel" as const,
+                title: "Live picker-wheel draw",
+                sub: "Transparent spin, server-verified result.",
+                tip: "Players watch a live random wheel assign pools and matchups in real time—zero bias or manual seeding.",
+                icon: Dices,
+              },
+              {
+                id: "standard" as const,
+                title: "Ranked seeding",
+                sub: "Top seeds at opposite poles.",
+                tip: "Automatically places top Gelavu ELO/ranked players on opposite sides of the draw so they only meet in late rounds.",
+                icon: BarChart3,
+              },
             ].map((opt) => {
               const Icon = opt.icon;
               const active = p.drawEngine === opt.id;
@@ -296,12 +667,15 @@ export function StepPrizeDivisions(p: StepPrizeDivisionsProps) {
                   type="button"
                   onClick={() => p.setDrawEngine(opt.id)}
                   className={`p-3.5 rounded-xl border transition-all cursor-pointer text-left w-full ${
-                    active ? "border-slate-950 bg-coral/10/20 ring-1 ring-slate-950/10 shadow-xs" : "border-slate-200 bg-white hover:border-slate-300"
+                    active ? "border-[#0A0A0A] bg-[#FFF5F3] ring-1 ring-[#0A0A0A]/10 shadow-xs" : "border-slate-200 bg-white hover:border-slate-300"
                   }`}
                 >
-                  <div className="flex items-center gap-2">
-                    <Icon className="w-4 h-4 text-slate-900" />
-                    <span className="text-xs font-bold text-slate-900">{opt.title}</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Icon className="w-4 h-4 text-slate-900" />
+                      <span className="text-xs font-bold text-slate-900">{opt.title}</span>
+                    </div>
+                    <InfoTooltip title={opt.title} text={opt.tip} />
                   </div>
                   <p className="text-[11px] text-slate-500 mt-1">{opt.sub}</p>
                 </button>
@@ -335,14 +709,27 @@ export function StepPrizeDivisions(p: StepPrizeDivisionsProps) {
   );
 }
 
-function SectionHead({ num, title, sub }: { num: number; title: string; sub: string }) {
+function SectionHead({
+  num,
+  title,
+  sub,
+  tip,
+}: {
+  num: number;
+  title: string;
+  sub: string;
+  tip?: string;
+}) {
   return (
     <div className="flex items-center gap-3">
       <div className="w-7 h-7 rounded-lg bg-slate-950 text-white font-bold text-xs flex items-center justify-center shrink-0">
         {num}
       </div>
       <div>
-        <h2 className="text-sm font-bold text-slate-900 leading-tight">{title}</h2>
+        <h2 className="text-sm font-bold text-slate-900 leading-tight inline-flex items-center gap-1.5">
+          <span>{title}</span>
+          {tip && <InfoTooltip title={title} text={tip} />}
+        </h2>
         <p className="text-[11px] text-slate-400">{sub}</p>
       </div>
     </div>

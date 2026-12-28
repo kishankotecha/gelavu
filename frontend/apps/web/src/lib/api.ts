@@ -6,6 +6,28 @@ function getAuthToken(): string | null {
   return localStorage.getItem("gelavu_auth_token");
 }
 
+let redirectingToLogin = false;
+
+function handleUnauthorized(path: string, hadToken: boolean) {
+  if (typeof window === "undefined" || !hadToken || redirectingToLogin) return;
+  if (path.startsWith("/auth/login") || path.startsWith("/auth/register")) return;
+
+  localStorage.removeItem("gelavu_auth_token");
+  localStorage.removeItem("gelavu_refresh_token");
+  localStorage.removeItem("gelavu_auth_user");
+
+  const currentPath = window.location.pathname;
+  if (currentPath.startsWith("/login") || currentPath.startsWith("/umpire")) return;
+
+  redirectingToLogin = true;
+  const roleParam = currentPath.startsWith("/boss")
+    ? "?role=admin"
+    : currentPath.startsWith("/host")
+      ? "?role=host"
+      : "";
+  window.location.replace(`/login${roleParam}`);
+}
+
 async function apiRequest<T>(path: string, init?: RequestInit): Promise<T | null> {
   try {
     const token = getAuthToken();
@@ -18,6 +40,10 @@ async function apiRequest<T>(path: string, init?: RequestInit): Promise<T | null
       },
       signal: init?.signal ?? AbortSignal.timeout(6000),
     });
+    if (res.status === 401) {
+      handleUnauthorized(path, Boolean(token));
+      return null;
+    }
     if (!res.ok) return null;
     return (await res.json()) as T;
   } catch {
@@ -51,6 +77,9 @@ async function authRequest<T>(
     });
     const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
     if (!res.ok) {
+      if (res.status === 401) {
+        handleUnauthorized(path, Boolean(token));
+      }
       const msg = Array.isArray(json?.message)
         ? json.message.join(", ")
         : typeof json?.message === "string"
@@ -150,6 +179,7 @@ export const profileApi = {
     }>("/users/me/matches"),
 
   activateHostPayment: (payload: {
+    planCode?: "STARTER_2" | "MONTHLY_PRO" | "ANNUAL_PRO";
     organizationName: string;
     contactPhone: string;
     paymentMethod?: string;
@@ -301,6 +331,12 @@ export const backendApi = {
 
   createTournament: (payload: Record<string, unknown>) =>
     apiRequest<{ id: string; slug: string }>("/tournaments", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  createTournamentDetailed: (payload: Record<string, unknown>) =>
+    authRequest<{ id: string; slug: string }>("/tournaments", {
       method: "POST",
       body: JSON.stringify(payload),
     }),

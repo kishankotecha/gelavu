@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { backendApi, bossApi, type BossOverviewData } from "@/lib/api";
 import { useToast } from "@/components/ui/toast";
+import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { AdminPageShell } from "@/components/layout/DashboardTypography";
 import { SplitFlaps } from "@/features/host/courts/CourtQrCard";
 import { CourtLines } from "@/features/host/courts/MiniCourt";
@@ -103,16 +104,26 @@ export default function BossOverviewPage() {
 
           <div className="flex flex-wrap items-center gap-5 sm:gap-7">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-white/50">
-                Action Queue
+              <p className="text-[10px] font-bold uppercase tracking-wider text-white/50 inline-flex items-center gap-1">
+                <span>Action Queue</span>
+                <InfoTooltip
+                  tone="dark"
+                  title="Action Queue"
+                  text="Total items awaiting Boss review: pending tournament approvals, host KYC verifications, and open player/host disputes."
+                />
               </p>
               <div className="mt-1.5 text-3xl sm:text-4xl">
                 <SplitFlaps value={pad2(totalActions)} />
               </div>
             </div>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-white/50">
-                Live Courts
+              <p className="text-[10px] font-bold uppercase tracking-wider text-white/50 inline-flex items-center gap-1">
+                <span>Live Courts</span>
+                <InfoTooltip
+                  tone="dark"
+                  title="Live Courts"
+                  text="Active courts currently being scored live by umpires across all running tournaments."
+                />
               </p>
               <div className="mt-1.5 text-3xl sm:text-4xl">
                 <SplitFlaps value={pad2(overview?.operations.activeCourts ?? 0)} />
@@ -190,8 +201,12 @@ export default function BossOverviewPage() {
                 <Trophy className="h-4 w-4" />
               </div>
               <div>
-                <h2 className="cb-display text-sm font-black text-[#0A0A0A]">
-                  Tournaments &amp; Approvals
+                <h2 className="cb-display text-sm font-black text-[#0A0A0A] inline-flex items-center gap-1.5">
+                  <span>Tournaments &amp; Approvals</span>
+                  <InfoTooltip
+                    title="Tournaments & Approvals"
+                    text="Approve new Public Circuit submissions before they go live to players, inspect draws, or pause/cancel events."
+                  />
                 </h2>
                 <p className="text-[11px] text-[#6B6B70]">Event lifecycle &amp; go-live queue</p>
               </div>
@@ -232,8 +247,12 @@ export default function BossOverviewPage() {
                 <UserCheck className="h-4 w-4" />
               </div>
               <div>
-                <h2 className="cb-display text-sm font-black text-[#0A0A0A]">
-                  Players &amp; Athletes
+                <h2 className="cb-display text-sm font-black text-[#0A0A0A] inline-flex items-center gap-1.5">
+                  <span>Players &amp; Athletes</span>
+                  <InfoTooltip
+                    title="Players & Athletes"
+                    text="Search registered players, verify Athlete Passes, adjust ELO ratings, or suspend accounts."
+                  />
                 </h2>
                 <p className="text-[11px] text-[#6B6B70]">Accounts, verified passes &amp; entries</p>
               </div>
@@ -274,8 +293,12 @@ export default function BossOverviewPage() {
                 <Users className="h-4 w-4" />
               </div>
               <div>
-                <h2 className="cb-display text-sm font-black text-[#0A0A0A]">
-                  Hosts &amp; KYC Verification
+                <h2 className="cb-display text-sm font-black text-[#0A0A0A] inline-flex items-center gap-1.5">
+                  <span>Hosts &amp; KYC Verification</span>
+                  <InfoTooltip
+                    title="Hosts & KYC Verification"
+                    text="Audit organizer PAN, GST, and bank details, and approve or revoke tournament hosting permissions."
+                  />
                 </h2>
                 <p className="text-[11px] text-[#6B6B70]">Organizers, PAN/bank &amp; permissions</p>
               </div>
@@ -316,8 +339,12 @@ export default function BossOverviewPage() {
                 <Activity className="h-4 w-4" />
               </div>
               <div>
-                <h2 className="cb-display text-sm font-black text-[#0A0A0A]">
-                  Razorpay Treasury &amp; Courts
+                <h2 className="cb-display text-sm font-black text-[#0A0A0A] inline-flex items-center gap-1.5">
+                  <span>Razorpay Treasury &amp; Courts</span>
+                  <InfoTooltip
+                    title="Razorpay Treasury & Courts"
+                    text="Track gross Razorpay collections, Gelavu platform fees, host escrow settlements, and open disputes."
+                  />
                 </h2>
                 <p className="text-[11px] text-[#6B6B70]">Collections, fees, live matches &amp; disputes</p>
               </div>

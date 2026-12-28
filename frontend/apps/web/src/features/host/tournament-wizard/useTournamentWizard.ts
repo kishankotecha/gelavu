@@ -6,8 +6,9 @@ import { useToast } from "@/components/ui/toast";
 import { CITIES, liveCities } from "@/config/cities";
 import type { VenueSelection } from "@/types/venue";
 import { createNewTournament, getTournament } from "@/lib/tournamentStore";
-import { backendApi } from "@/lib/api";
+import { backendApi, profileApi } from "@/lib/api";
 import { EditSnapshot, STANDARD_TIERS } from "./constants";
+import { addDaysIso, formatShortRegDate, getTodayIso } from "./SchedulePickers";
 
 export function useTournamentWizard() {
   const router = useRouter();
@@ -31,9 +32,12 @@ export function useTournamentWizard() {
   const effectiveTier = tier === "Custom" ? customTier.trim() || "Custom" : tier;
 
   const [isMultiDay, setIsMultiDay] = useState(true);
-  const [startDate, setStartDate] = useState("2026-12-12");
-  const [endDate, setEndDate] = useState("2026-12-13");
-  const [registrationDeadline, setRegistrationDeadline] = useState("10 Dec - 11:59 PM");
+  const defaultToday = getTodayIso();
+  const [startDate, setStartDate] = useState(() => addDaysIso(defaultToday, 7));
+  const [endDate, setEndDate] = useState(() => addDaysIso(defaultToday, 8));
+  const [registrationDeadline, setRegistrationDeadline] = useState(() =>
+    formatShortRegDate(addDaysIso(defaultToday, 5), "11:59 PM")
+  );
   const [playerCheckIn, setPlayerCheckIn] = useState("08:30 AM");
   const [firstMatch, setFirstMatch] = useState("09:00 AM");
 
@@ -45,7 +49,7 @@ export function useTournamentWizard() {
 
   const [selectedCategories, setSelectedCategories] = useState(["Men's Doubles - BYOP", "Mixed Doubles", "Men's Singles"]);
   const [scoringPreset, setScoringPreset] = useState("Best of 3 to 21 (BWF)");
-  const [matchShuttlecock, setMatchShuttlecock] = useState("Yonex Aerosensa AS-30");
+  const [matchShuttlecock, setMatchShuttlecock] = useState("Feather · Yonex Aerosensa AS-30");
 
   const [maxTeams, setMaxTeams] = useState("32");
   const [entryFee, setEntryFee] = useState("1400");
@@ -55,11 +59,44 @@ export function useTournamentWizard() {
   const [semiFinalShare, setSemiFinalShare] = useState("8000");
 
   const [drawEngine, setDrawEngine] = useState<"wheel" | "standard">("wheel");
-  const [fixtureFormat, setFixtureFormat] = useState<"POOLS_KNOCKOUT" | "KNOCKOUT" | "ROUND_ROBIN" | "SWISS" | "COMPASS">("POOLS_KNOCKOUT");
+  const [fixtureFormat, setFixtureFormat] = useState<string>("POOLS_KNOCKOUT");
   const [soloPlayerPairing, setSoloPlayerPairing] = useState(true);
   const [circuitRatingPoints, setCircuitRatingPoints] = useState(true);
   const [commercialMode, setCommercialMode] = useState<"PUBLIC_CIRCUIT" | "PRIVATE_ROOM">("PUBLIC_CIRCUIT");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [disclaimerOpen, setDisclaimerOpen] = useState(false);
+  const [planQuota, setPlanQuota] = useState({
+    planName: "Starter Pass",
+    maxTournaments: 2,
+    tournamentsUsed: 0,
+    planExpired: false,
+  });
+
+  useEffect(() => {
+    void profileApi.getMe().then((me) => {
+      if (!me) return;
+      const hp = me.host_profile as {
+        kyc_documents?: {
+          activationPayment?: {
+            planName?: string;
+            maxTournaments?: number;
+            tournamentsUsed?: number;
+            expiresAt?: string;
+          };
+        };
+      } | undefined;
+      const act = hp?.kyc_documents?.activationPayment;
+      if (act) {
+        const expired = Boolean(act.expiresAt && new Date(act.expiresAt) < new Date());
+        setPlanQuota({
+          planName: act.planName || "Starter Pass",
+          maxTournaments: Number(act.maxTournaments ?? 2),
+          tournamentsUsed: Number(act.tournamentsUsed ?? 0),
+          planExpired: expired,
+        });
+      }
+    });
+  }, []);
 
   useEffect(() => {
     if (!targetId) return;
@@ -157,6 +194,17 @@ export function useTournamentWizard() {
     setTimeout(() => router.push("/boss/tournaments"), 400);
   };
 
+  const requestPublish = () => {
+    if (!title.trim()) { setStep(1); return showToast("Please enter a tournament title.", "error"); }
+    if (!venue) { setStep(2); return showToast("Please select the venue.", "error"); }
+    if (selectedCategories.length === 0) { setStep(3); return showToast("Please select at least 1 division.", "error"); }
+    if (isEditMode || isAdminReview) {
+      void handleSubmit();
+      return;
+    }
+    setDisclaimerOpen(true);
+  };
+
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (e && step < 3) return setStep((s) => (s === 1 ? 2 : 3));
@@ -207,8 +255,15 @@ export function useTournamentWizard() {
       equipment: matchShuttlecock,
       commercialMode,
     };
-    const remote = await backendApi.createTournament(payload);
-    const newTournament = createNewTournament({ ...payload, id: remote?.id, slug: remote?.slug });
+    const res = await backendApi.createTournamentDetailed(payload);
+    setIsSubmitting(false);
+    if (!res.ok || !res.data) {
+      setDisclaimerOpen(false);
+      showToast(res.error || "Could not create tournament.", "error");
+      return;
+    }
+    setDisclaimerOpen(false);
+    const newTournament = createNewTournament({ ...payload, id: res.data.id, slug: res.data.slug });
     showToast(
       commercialMode === "PRIVATE_ROOM"
         ? `Private Room "${newTournament.title}" created. Pay the ₹1,499 Room Pass to add players.`
@@ -234,6 +289,7 @@ export function useTournamentWizard() {
     fixtureFormat, setFixtureFormat, commercialMode, setCommercialMode,
     soloPlayerPairing, setSoloPlayerPairing, circuitRatingPoints, setCircuitRatingPoints,
     projectedGross, hostNet, isSubmitting,
+    disclaimerOpen, setDisclaimerOpen, planQuota, requestPublish,
     handleSaveDraft: () => showToast("Tournament blueprint saved as draft.", "success"),
     handleAdminApprove, handleAdminReject, handleSubmit,
   };

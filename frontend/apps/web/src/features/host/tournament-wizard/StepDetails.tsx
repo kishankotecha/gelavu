@@ -1,9 +1,18 @@
 "use client";
 
 import React from "react";
-import { Calendar, Clock } from "lucide-react";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
+import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { TIER_OPTIONS } from "./constants";
+import {
+  addDaysIso,
+  DatePickerField,
+  formatShortRegDate,
+  getTodayIso,
+  parseRegDateToIso,
+  RegistrationDeadlineField,
+  TimeSlotField,
+} from "./SchedulePickers";
 
 interface StepDetailsProps {
   title: string;
@@ -54,7 +63,13 @@ export function StepDetails(props: StepDetailsProps) {
       {setCommercialMode && (
         <section className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs space-y-4">
           <div>
-            <h2 className="text-sm font-bold text-slate-900 leading-tight">Event product</h2>
+            <h2 className="text-sm font-bold text-slate-900 leading-tight inline-flex items-center gap-1.5">
+              <span>Event product</span>
+              <InfoTooltip
+                title="Event Product"
+                text="Public Circuit lists your tournament on Gelavu with online Razorpay checkout. Private Room gives you an invite-only lobby where you add players and collect cash directly."
+              />
+            </h2>
             <p className="text-[11px] text-slate-400">Choose how this event collects players and money.</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -97,7 +112,13 @@ export function StepDetails(props: StepDetailsProps) {
             1
           </div>
           <div>
-            <h2 className="text-sm font-bold text-slate-900 leading-tight">Tournament Information</h2>
+            <h2 className="text-sm font-bold text-slate-900 leading-tight inline-flex items-center gap-1.5">
+              <span>Tournament Information</span>
+              <InfoTooltip
+                title="Tournament Information"
+                text="Shown on the public tournament page, share cards, and umpire scoreboards. Tier helps players gauge competition level."
+              />
+            </h2>
             <p className="text-[11px] text-slate-400">Title, organiser and circuit tier</p>
           </div>
         </div>
@@ -182,7 +203,13 @@ export function StepDetails(props: StepDetailsProps) {
               2
             </div>
             <div>
-              <h2 className="text-sm font-bold text-slate-900 leading-tight">Dates &amp; schedule</h2>
+              <h2 className="text-sm font-bold text-slate-900 leading-tight inline-flex items-center gap-1.5">
+                <span>Dates &amp; schedule</span>
+                <InfoTooltip
+                  title="Dates & Schedule"
+                  text="Set match days, when online registrations close, and check-in / first match times so players know when to arrive at the venue."
+                />
+              </h2>
               <p className="text-[11px] text-slate-400">Event days, check-in and registration cut-off</p>
             </div>
           </div>
@@ -209,66 +236,67 @@ export function StepDetails(props: StepDetailsProps) {
         </div>
 
         <div className="space-y-3.5 pt-1">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            <DateField
-              label="START DATE"
-              value={startDate === "2026-12-12" ? "12 Dec 2026" : startDate}
-              onChange={setStartDate}
-              icon={<Calendar className="w-3.5 h-3.5 text-slate-400" />}
-            />
-            <DateField
-              label="FINALS DATE"
-              value={endDate === "2026-12-13" ? "13 Dec 2026" : endDate}
-              onChange={setEndDate}
-              disabled={!isMultiDay}
-              icon={<Calendar className="w-3.5 h-3.5 text-slate-400" />}
-            />
-            <DateField
-              label="REGISTRATION CLOSES"
-              value={registrationDeadline}
-              onChange={setRegistrationDeadline}
-              icon={<Clock className="w-3.5 h-3.5 text-slate-400" />}
-            />
-          </div>
+          {(() => {
+            const todayIso = getTodayIso();
+            const minFinals = startDate >= todayIso ? startDate : todayIso;
+            const handleStartChange = (nextStart: string) => {
+              const clampedStart = nextStart < todayIso ? todayIso : nextStart;
+              setStartDate(clampedStart);
+              if (!isMultiDay || endDate < clampedStart) {
+                setEndDate(clampedStart);
+              }
+              const regIso = parseRegDateToIso(
+                registrationDeadline,
+                Number(clampedStart.slice(0, 4))
+              );
+              if (!regIso || regIso < todayIso || regIso > clampedStart) {
+                const timePart = registrationDeadline.split(" - ")[1]?.trim() || "11:59 PM";
+                const suggested = addDaysIso(clampedStart, -1);
+                setRegistrationDeadline(
+                  formatShortRegDate(suggested < todayIso ? todayIso : suggested, timePart)
+                );
+              }
+            };
+            return (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <DatePickerField
+                  label="START DATE"
+                  value={startDate}
+                  minDate={todayIso}
+                  onChange={handleStartChange}
+                />
+                <DatePickerField
+                  label="FINALS DATE"
+                  value={isMultiDay ? endDate : startDate}
+                  onChange={setEndDate}
+                  minDate={minFinals}
+                  disabled={!isMultiDay}
+                />
+                <RegistrationDeadlineField
+                  label="REGISTRATION CLOSES"
+                  value={registrationDeadline}
+                  minDate={todayIso}
+                  maxDate={startDate >= todayIso ? startDate : todayIso}
+                  onChange={setRegistrationDeadline}
+                />
+              </div>
+            );
+          })()}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <DateField label="PLAYER CHECK-IN" value={playerCheckIn} onChange={setPlayerCheckIn} />
-            <DateField label="FIRST MATCH" value={firstMatch} onChange={setFirstMatch} />
+            <TimeSlotField
+              label="PLAYER CHECK-IN"
+              value={playerCheckIn}
+              onChange={setPlayerCheckIn}
+            />
+            <TimeSlotField
+              label="FIRST MATCH"
+              value={firstMatch}
+              onChange={setFirstMatch}
+            />
           </div>
         </div>
       </section>
-    </div>
-  );
-}
-
-function DateField({
-  label,
-  value,
-  onChange,
-  disabled,
-  icon,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  disabled?: boolean;
-  icon?: React.ReactNode;
-}) {
-  return (
-    <div>
-      <label className="text-[10px] font-black uppercase tracking-wider text-slate-500 block mb-1">
-        {label}
-      </label>
-      <div className="relative">
-        <input
-          type="text"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          disabled={disabled}
-          className={`w-full h-10 px-3.5 ${icon ? "pr-8" : ""} rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 focus:border-coral/30 focus:outline-none disabled:bg-slate-50 disabled:text-slate-400`}
-        />
-        {icon && <span className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">{icon}</span>}
-      </div>
     </div>
   );
 }

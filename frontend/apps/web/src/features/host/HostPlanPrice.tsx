@@ -25,21 +25,21 @@ export function HostPlanPrice({
   }, [product]);
 
   if (!quote) {
-    return <span className="text-navy font-black text-xl">{prefix}{fallback}</span>;
+    return <span className="text-navy font-black text-2xl tabular-nums whitespace-nowrap">{prefix}{fallback}</span>;
   }
 
   return (
-    <span className="flex flex-col items-end gap-1">
+    <span className="inline-flex flex-col items-start gap-1">
       {quote.offer && (
-        <span className="rounded-full bg-coral px-2 py-0.5 text-[10px] font-black uppercase text-navy">
+        <span className="inline-flex items-center rounded-full bg-[#FFF5F3] border border-[#FF5A47]/30 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#FF5A47] whitespace-nowrap">
           {quote.offer.badgeLabel} · till{" "}
           {new Date(quote.offer.endsAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
         </span>
       )}
-      <span className="text-navy font-black text-xl">
-        {prefix}₹{quote.payable.toLocaleString("en-IN")}
+      <span className="inline-flex items-baseline gap-2 text-navy font-black text-2xl tabular-nums whitespace-nowrap">
+        <span>{prefix}₹{quote.payable.toLocaleString("en-IN")}</span>
         {quote.discount > 0 && (
-          <span className="ml-2 text-sm font-bold text-slate-400 line-through">
+          <span className="text-sm font-bold text-slate-400 line-through">
             ₹{quote.listPrice.toLocaleString("en-IN")}
           </span>
         )}

@@ -9,6 +9,7 @@ import {
 import { City } from '../../database/entities/city.entity';
 import { Sport } from '../../database/entities/sport.entity';
 import { User } from '../../database/entities/user.entity';
+import { HostProfile } from '../../database/entities/host-profile.entity';
 import { Payment, PaymentStatus } from '../../database/entities/payment.entity';
 import { Payout, PayoutStatus } from '../../database/entities/payout.entity';
 import {
@@ -63,6 +64,32 @@ export class TournamentsService {
         : {}),
       relations: { city: true, categories: true },
     });
+
+    // Auto-expire tournaments whose end date has already passed
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const expiredIds: string[] = [];
+    for (const row of rows) {
+      if (
+        row.ends_at &&
+        new Date(row.ends_at) < startOfToday &&
+        (row.status === TournamentStatus.REGISTRATION_OPEN ||
+          row.status === TournamentStatus.LIVE ||
+          row.status === TournamentStatus.UPCOMING)
+      ) {
+        row.status = TournamentStatus.COMPLETED;
+        expiredIds.push(row.id);
+      }
+    }
+    if (expiredIds.length > 0) {
+      await this.tournamentRepo
+        .createQueryBuilder()
+        .update(Tournament)
+        .set({ status: TournamentStatus.COMPLETED })
+        .whereInIds(expiredIds)
+        .execute();
+    }
+
     return this.pricing.attachPublicOffers(rows);
   }
 
@@ -108,10 +135,49 @@ export class TournamentsService {
       throw new NotFoundException('Host account not found.');
     }
 
+    const startD = new Date(dto.startDate);
+    const endD = new Date(dto.endDate);
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    if (Number.isNaN(startD.getTime()) || Number.isNaN(endD.getTime())) {
+      throw new BadRequestException('Invalid tournament start or end date.');
+    }
+    if (endD < startD) {
+      throw new BadRequestException('Finals date cannot be earlier than start date.');
+    }
+    if (endD < startOfToday) {
+      throw new BadRequestException('Tournament dates cannot be in the past.');
+    }
+
+    const isAdmin = Boolean(fallbackUser.roles?.includes('ADMIN'));
+    const act = (fallbackUser.host_profile?.kyc_documents?.activationPayment ?? null) as {
+      paid?: boolean;
+      planName?: string;
+      maxTournaments?: number;
+      tournamentsUsed?: number;
+      expiresAt?: string;
+    } | null;
+
+    if (!isAdmin) {
+      if (act?.expiresAt && new Date(act.expiresAt) < new Date()) {
+        throw new BadRequestException(
+          'Your Host Studio subscription has expired. Renew or upgrade your plan to host more tournaments.',
+        );
+      }
+      const maxTournaments = Number(act?.maxTournaments ?? 2);
+      const used = Number(act?.tournamentsUsed ?? 0);
+      if (used >= maxTournaments) {
+        throw new BadRequestException(
+          `You have used all ${maxTournaments} tournament slots on your ${act?.planName || 'Starter Pass'}. Upgrade to Monthly Pro or Annual Ace to host more.`,
+        );
+      }
+    }
+
     return runInTransaction(this.dataSource, async (manager) => {
       const tournamentRepo = repoOf(manager, Tournament);
       const cityRepo = repoOf(manager, City);
       const sportRepo = repoOf(manager, Sport);
+      const hostRepo = repoOf(manager, HostProfile);
 
       const [slug, sport, city] = await Promise.all([
         buildUniqueSlug(tournamentRepo, dto.title),
@@ -147,6 +213,21 @@ export class TournamentsService {
           room_pass_paid: false,
         }),
       );
+
+      if (!isAdmin && fallbackUser.host_profile) {
+        const hp = fallbackUser.host_profile;
+        const currentAct = (hp.kyc_documents?.activationPayment ?? {}) as Record<string, unknown>;
+        const nextUsed = Number(currentAct.tournamentsUsed ?? 0) + 1;
+        hp.kyc_documents = {
+          ...(hp.kyc_documents || {}),
+          activationPayment: {
+            ...currentAct,
+            tournamentsUsed: nextUsed,
+          },
+        };
+        await hostRepo.save(hp);
+      }
+
       this.notifications.notifyRole('ADMIN', {
         type: 'TOURNAMENT_SUBMITTED',
         title: 'New tournament submitted',

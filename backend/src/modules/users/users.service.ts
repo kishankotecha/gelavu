@@ -164,6 +164,7 @@ export class UsersService {
   async activateHostPayment(
     userId: string,
     body: {
+      planCode?: 'STARTER_2' | 'MONTHLY_PRO' | 'ANNUAL_PRO';
       organizationName?: string;
       contactPhone?: string;
       paymentMethod?: string;
@@ -194,15 +195,54 @@ export class UsersService {
       host.contact_phone = body.contactPhone.trim();
     }
 
-    const quote = await this.pricing.hostPlanQuote({ product: 'HOST_STUDIO' });
+    const HOST_PLANS = {
+      STARTER_2: {
+        name: 'Starter Pass',
+        price: 499,
+        listPrice: 999,
+        maxTournaments: 2,
+        durationDays: 30,
+      },
+      MONTHLY_PRO: {
+        name: 'Monthly Pro',
+        price: 1999,
+        listPrice: 4990,
+        maxTournaments: 10,
+        durationDays: 30,
+      },
+      ANNUAL_PRO: {
+        name: 'Annual Ace',
+        price: 14999,
+        listPrice: 35988,
+        maxTournaments: 120,
+        durationDays: 365,
+      },
+    } as const;
+
+    const planCode =
+      body.planCode && body.planCode in HOST_PLANS ? body.planCode : 'STARTER_2';
+    const plan = HOST_PLANS[planCode];
+    const quote =
+      planCode === 'STARTER_2'
+        ? await this.pricing.hostPlanQuote({ product: 'HOST_STUDIO' })
+        : null;
+    const payable = quote && quote.discount > 0 ? Math.min(plan.price, quote.payable) : plan.price;
+    const expiresAt = new Date(Date.now() + plan.durationDays * 86400 * 1000).toISOString();
+
     host.kyc_documents = {
       ...(host.kyc_documents || {}),
       activationPayment: {
         paid: true,
-        amount: quote.payable,
-        listPrice: quote.listPrice,
-        discount: quote.discount,
-        offerBadge: quote.offer?.badgeLabel ?? null,
+        planCode,
+        planName: plan.name,
+        maxTournaments: plan.maxTournaments,
+        tournamentsUsed: 0,
+        durationDays: plan.durationDays,
+        expiresAt,
+        amount: payable,
+        listPrice: plan.listPrice,
+        discount: Math.max(0, plan.listPrice - payable),
+        offerBadge: quote?.offer?.badgeLabel ?? null,
         gateway: 'RAZORPAY',
         paymentMethod: body.paymentMethod || 'UPI',
         paymentId: verified.paymentId,

@@ -53,6 +53,7 @@ export class UsersController {
     @CurrentUser('id') userId: string,
     @Body()
     body: {
+      planCode?: 'STARTER_2' | 'MONTHLY_PRO' | 'ANNUAL_PRO';
       organizationName?: string;
       contactPhone?: string;
       paymentMethod?: string;

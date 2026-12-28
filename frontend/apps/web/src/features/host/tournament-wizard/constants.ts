@@ -36,14 +36,34 @@ export const SCORING_OPTIONS = [
   { value: "Best of 3 to 21 (BWF)", label: "Best of 3 to 21 (BWF)", badge: "Standard" },
   { value: "Best of 3 to 15 (Fast Sprint)", label: "Best of 3 to 15 (Fast Sprint)", badge: "Fast" },
   { value: "Single Set to 30 (Golden Point)", label: "Single Set to 30 (Golden Point)", badge: "Sprint" },
+  { value: "Single Set to 21 (Knockout)", label: "Single Set to 21 (Knockout)", badge: "Quick" },
+  { value: "__CUSTOM__", label: "Custom format (adjust sets & points)", badge: "Custom" },
 ];
 
-export const SHUTTLECOCK_OPTIONS = [
-  { value: "Yonex Aerosensa AS-30", label: "Yonex Aerosensa AS-30", badge: "Feather" },
-  { value: "Yonex Aerosensa AS-50", label: "Yonex Aerosensa AS-50", badge: "Premium" },
-  { value: "Li-Ning G800", label: "Li-Ning G800", badge: "Tournament" },
-  { value: "Yonex Mavis 350", label: "Yonex Mavis 350", badge: "Nylon" },
-];
+export const SHUTTLE_TYPES = ["Feather", "Nylon"] as const;
+export type ShuttleType = (typeof SHUTTLE_TYPES)[number];
+
+export const SHUTTLE_MODELS_BY_TYPE: Record<
+  ShuttleType,
+  { value: string; label: string; badge: string }[]
+> = {
+  Feather: [
+    { value: "Yonex Aerosensa AS-30", label: "Yonex Aerosensa AS-30", badge: "BWF Grade" },
+    { value: "Yonex Aerosensa AS-50", label: "Yonex Aerosensa AS-50", badge: "Pro Grade" },
+    { value: "Yonex Aerosensa AS-2", label: "Yonex Aerosensa AS-2", badge: "Club" },
+    { value: "Li-Ning G800 / G900", label: "Li-Ning G800 / G900", badge: "Tournament" },
+    { value: "Victor Master Ace", label: "Victor Master Ace", badge: "Pro" },
+    { value: "__CUSTOM__", label: "Custom feather shuttle", badge: "Custom" },
+  ],
+  Nylon: [
+    { value: "Yonex Mavis 350", label: "Yonex Mavis 350", badge: "Popular" },
+    { value: "Yonex Mavis 300", label: "Yonex Mavis 300", badge: "Club" },
+    { value: "Yonex Mavis 2000", label: "Yonex Mavis 2000", badge: "Pro Nylon" },
+    { value: "Li-Ning Bolt / N60", label: "Li-Ning Bolt / N60", badge: "Durable" },
+    { value: "Bring Your Own Nylon", label: "Bring Your Own Nylon", badge: "Casual" },
+    { value: "__CUSTOM__", label: "Custom nylon shuttle", badge: "Custom" },
+  ],
+};
 
 export const AMENITY_OPTIONS = [
   "Parking",
@@ -61,7 +81,7 @@ export type TournamentFormatCode =
   | "COMPASS";
 
 export const TOURNAMENT_FORMAT_OPTIONS: {
-  value: TournamentFormatCode;
+  value: string;
   label: string;
   badge: string;
   desc: string;
@@ -70,31 +90,37 @@ export const TOURNAMENT_FORMAT_OPTIONS: {
     value: "POOLS_KNOCKOUT",
     label: "Pools + Knockout (BWF Group Stage)",
     badge: "Popular",
-    desc: "Serpentine Pools (A–D) → Round-Robin → QF / SF / Final",
+    desc: "Players split into groups (A–D), play everyone in their group, top finishers advance to QF / SF / Final.",
   },
   {
     value: "KNOCKOUT",
     label: "Knockout (Single Elimination)",
     badge: "Fast",
-    desc: "BWF pole separation, top-seed Byes, 1 loss eliminates",
+    desc: "Win to advance, 1 loss eliminates. Top seeds are placed on opposite sides; fastest 1-day format.",
   },
   {
     value: "ROUND_ROBIN",
     label: "Round Robin / League",
     badge: "League",
-    desc: "Every player/pair plays every other once; ranked by wins",
+    desc: "Every player or pair plays every other once. Standings decided by total wins & point difference.",
   },
   {
     value: "SWISS",
     label: "Swiss System",
     badge: "No Elim",
-    desc: "Fixed rounds; winners play winners, zero early knockouts",
+    desc: "Fixed number of rounds where winners face winners each round — nobody is knocked out early.",
   },
   {
     value: "COMPASS",
     label: "Compass Draw (East + West)",
     badge: "2+ Matches",
-    desc: "Main East bracket + West consolation for Round-1 losers",
+    desc: "Main bracket (East) plus consolation bracket (West) so Round-1 losers still play another match.",
+  },
+  {
+    value: "__CUSTOM_FORMAT__",
+    label: "Custom / New Format",
+    badge: "Add-on",
+    desc: "Need Double Elimination, Team Tie, or Box League? Define your own custom format here.",
   },
 ];
 

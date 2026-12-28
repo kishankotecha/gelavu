@@ -86,7 +86,7 @@ export default function AdminLayout({
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <GelavuLogo variant="light" badge="BOSS" href="/boss" />
-              <NotificationBell />
+              <NotificationBell placement="sidebar" />
             </div>
             <div className="inline-flex items-center gap-2 rounded-full border border-[#E4E4E7] bg-[#F6F6F4] px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-[#0A0A0A]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#3BF0B0] cb-livedot" />
@@ -176,7 +176,7 @@ export default function AdminLayout({
       </aside>
 
       {/* Main Content */}
-      <div className="flex-1 md:h-screen md:overflow-y-auto overflow-x-hidden min-w-0">
+      <div className="flex-1 md:h-screen md:overflow-y-auto overflow-x-hidden min-w-0 flex flex-col">
         {/* Mobile Header */}
         <header className="md:hidden border-b-2 border-[#E4E4E7] bg-white">
           <div className="flex items-center justify-between p-4">
@@ -216,9 +216,13 @@ export default function AdminLayout({
           </nav>
         </header>
 
-        <main className="p-4 sm:p-8">
+        <main className="p-4 sm:p-8 flex-1">
           {children}
         </main>
+        <footer className="mt-8 border-t border-[#E4E4E7] bg-white/70 px-4 sm:px-8 py-5 pb-20 sm:pb-6 sm:pr-44 flex flex-wrap items-center justify-between gap-3 text-[11px] font-medium text-[#6B6B70]">
+          <span>Gelavu Boss Command · Owner Operations &amp; Escrow Ledger</span>
+          <span>Live System</span>
+        </footer>
       </div>
     </div>
   );

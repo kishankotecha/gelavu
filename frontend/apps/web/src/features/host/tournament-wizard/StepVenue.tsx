@@ -2,6 +2,7 @@
 
 import React from "react";
 import { VenuePicker } from "@/features/host/VenuePicker";
+import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import type { VenueSelection } from "@/types/venue";
 import { AMENITY_OPTIONS } from "./constants";
 
@@ -32,7 +33,13 @@ export function StepVenue({
             3
           </div>
           <div>
-            <h2 className="text-sm font-bold text-slate-900 leading-tight">Venue &amp; courts</h2>
+            <h2 className="text-sm font-bold text-slate-900 leading-tight inline-flex items-center gap-1.5">
+              <span>Venue &amp; courts</span>
+              <InfoTooltip
+                title="Venue & Courts"
+                text="Search your arena so players get accurate Google Maps directions. The court count generates QR codes for each court's umpire."
+              />
+            </h2>
             <p className="text-[11px] text-slate-400">City, arena and reserved courts</p>
           </div>
         </div>

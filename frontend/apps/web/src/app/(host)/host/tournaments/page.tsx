@@ -5,12 +5,9 @@ import Link from "next/link";
 import { Plus, Trophy } from "lucide-react";
 import { backendApi } from "@/lib/api";
 import { useToast } from "@/components/ui/toast";
-import {
-  DashboardEyebrow,
-  DashboardTitle,
-  DashboardLead,
-  HostPageShell,
-} from "@/components/layout/DashboardTypography";
+import { HostPageShell } from "@/components/layout/DashboardTypography";
+import { SplitFlaps } from "@/features/host/courts/CourtQrCard";
+import { CourtLines } from "@/features/host/courts/MiniCourt";
 import { mapApiRow, TournamentRow } from "@/features/host/tournaments/types";
 import {
   ActiveTournamentCard,
@@ -83,22 +80,63 @@ export default function HostTournamentsListPage() {
 
   return (
     <HostPageShell>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <DashboardEyebrow>Host Studio · Events</DashboardEyebrow>
-          <DashboardTitle className="mt-1">All Tournaments</DashboardTitle>
-          <DashboardLead>
-            Manage your published tournaments, edit prize pools, open fixtures, or archive events.
-          </DashboardLead>
-        </div>
-        <Link
-          href="/host/tournaments/new"
-          className="inline-flex items-center justify-center gap-2 rounded-full bg-[#0F172A] hover:bg-[#1E293B] text-white px-5 py-2.5 text-xs font-bold shadow-sm transition-all shrink-0"
+      {/* Court Board Events Header */}
+      <section className="relative overflow-hidden rounded-[24px] bg-[#0A0A0A] p-5 sm:p-7 text-white shadow-xl border border-white/10">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-16 -top-16 h-60 w-60 rounded-full bg-[#FF5A47]/20 blur-3xl"
+        />
+        <svg
+          aria-hidden
+          viewBox="-7 -7 148 75"
+          className="pointer-events-none absolute -right-12 top-1/2 hidden h-[175%] w-auto -translate-y-1/2 opacity-[0.06] md:block"
         >
-          <Plus className="w-4 h-4 text-[#34D399]" />
-          <span>Create tournament</span>
-        </Link>
-      </div>
+          <CourtLines width={0.7} />
+          <line x1="67" y1="-3" x2="67" y2="64" stroke="#fff" strokeWidth="1.4" />
+        </svg>
+
+        <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-2 max-w-2xl">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#3BF0B0]/40 bg-[#3BF0B0]/15 px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#3BF0B0]">
+              <span className="h-2 w-2 rounded-full bg-[#3BF0B0] cb-livedot" />
+              <span>Host Studio · Events</span>
+            </span>
+            <h1 className="cb-display text-2xl sm:text-3xl font-black tracking-tight text-white">
+              All Tournaments
+            </h1>
+            <p className="text-sm text-white/75 font-medium leading-relaxed">
+              Manage your published tournaments, edit prize pools, open fixtures, or archive events.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-5 sm:gap-7">
+            <div>
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-white/60">
+                Active
+              </p>
+              <div className="mt-1.5 text-2xl sm:text-3xl">
+                <SplitFlaps value={String(rows.length).padStart(2, "0")} />
+              </div>
+            </div>
+            <div>
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-white/60">
+                Archived
+              </p>
+              <div className="mt-1.5 text-2xl sm:text-3xl">
+                <SplitFlaps value={String(archivedRows.length).padStart(2, "0")} />
+              </div>
+            </div>
+
+            <Link
+              href="/host/tournaments/new"
+              className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#FF5A47] hover:bg-[#e94b39] px-5 text-xs font-black uppercase tracking-wider text-white shadow-lg shadow-[#FF5A47]/25 transition-all shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Create Tournament</span>
+            </Link>
+          </div>
+        </div>
+      </section>
 
       <div className="flex items-center gap-2">
         {(["active", "archived"] as const).map((t) => (
@@ -108,8 +146,8 @@ export default function HostTournamentsListPage() {
             onClick={() => setTab(t)}
             className={`rounded-full px-4 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
               tab === t
-                ? "bg-navy text-white shadow-xs"
-                : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
+                ? "bg-[#0A0A0A] text-white shadow-xs"
+                : "bg-white border-2 border-[#E4E4E7] text-[#6B6B70] hover:text-[#0A0A0A]"
             }`}
           >
             {t === "active" ? `Active (${rows.length})` : `Archived (${archivedRows.length})`}

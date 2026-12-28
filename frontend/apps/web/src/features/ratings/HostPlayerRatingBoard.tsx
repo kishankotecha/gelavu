@@ -18,8 +18,8 @@ interface BoardPlayer {
   category: string;
   hostAvg: number | null;
   hostCount: number;
-  genuineScore: number;
-  genuineSource: string;
+  genuineScore?: number;
+  genuineSource?: string;
   skillLabel: string;
   myScore: number | null;
 }

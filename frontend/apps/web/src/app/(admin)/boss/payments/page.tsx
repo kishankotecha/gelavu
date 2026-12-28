@@ -19,6 +19,7 @@ import {
 } from "@/lib/api";
 import { getActiveRazorpayConfig } from "@/lib/razorpay";
 import { useToast } from "@/components/ui/toast";
+import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { AdminPageShell } from "@/components/layout/DashboardTypography";
 import { BossCommandHeader } from "@/features/admin/BossCommandHeader";
 
@@ -179,30 +180,35 @@ export default function AdminPaymentsPage() {
             step: "1 · Collected (Razorpay)",
             value: formatInr(data?.summary.grossCollected ?? 0),
             sub: "Total paid by players",
+            tip: "Gross entry fees and room pass payments captured via Razorpay before platform fee deduction.",
             cls: "text-[#0A0A0A]",
           },
           {
             step: "2 · Gelavu Fee",
             value: formatInr(data?.summary.platformFees ?? 0),
             sub: "Platform commission",
+            tip: "Gelavu's platform fee retained from each paid registration or room pass.",
             cls: "text-sky-600",
           },
           {
             step: "3 · Escrow Remaining",
             value: formatInr(data?.summary.escrowHeld ?? 0),
             sub: "Pending to settle hosts",
+            tip: "Net balance held in escrow that is owed to hosts. Settlement is blocked from exceeding this balance.",
             cls: "text-[#FF5A47]",
           },
           {
             step: "4 · Settled to Hosts",
             value: formatInr(data?.summary.payoutsReleased ?? 0),
             sub: "Paid out with UTR",
+            tip: "Total amount already transferred to hosts with recorded UTR / bank reference numbers.",
             cls: "text-emerald-600",
           },
         ].map((s) => (
           <div key={s.step} className="rounded-[20px] border-2 border-[#E4E4E7] bg-white p-4">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-[#6B6B70]">
-              {s.step}
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#6B6B70] inline-flex items-center gap-1">
+              <span>{s.step}</span>
+              <InfoTooltip title={s.step} text={s.tip} />
             </p>
             <p className={`mt-1.5 text-xl font-black tabular-nums ${s.cls}`}>{s.value}</p>
             <p className="mt-0.5 text-[11px] text-[#6B6B70]">{s.sub}</p>

@@ -26,6 +26,7 @@ interface DrawStudioPanelProps {
   isLocked: boolean;
   generating: boolean;
   onGenerate: () => void;
+  customFormatLabel?: string | null;
   drawProof: {
     verifiableSeed: string;
     proofHash: string;
@@ -132,12 +133,18 @@ export function DrawStudioPanel(p: DrawStudioPanelProps) {
           <CustomDropdown
             value={p.format}
             onChange={(val) => p.setFormat(val as TournamentFormatCode)}
-            options={TOURNAMENT_FORMAT_OPTIONS.map((f) => ({
+            options={TOURNAMENT_FORMAT_OPTIONS.filter((f) => f.value !== "__CUSTOM_FORMAT__").map((f) => ({
               value: f.value,
               label: f.label,
               badge: f.badge,
+              description: f.desc,
             }))}
           />
+          {p.customFormatLabel && (
+            <p className="text-[11px] font-semibold text-[#FF5A47] bg-[#FFF5F3] border border-[#FF5A47]/20 rounded-lg px-2.5 py-1.5">
+              Tournament created with custom format <strong>{p.customFormatLabel}</strong> — mapped to this closest bracket engine (you can switch anytime before locking).
+            </p>
+          )}
           <p className="text-[11px] text-slate-500 pt-1">
             {TOURNAMENT_FORMAT_OPTIONS.find((f) => f.value === p.format)?.desc}
           </p>

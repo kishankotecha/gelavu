@@ -8,6 +8,7 @@ import { StepDetails } from "@/features/host/tournament-wizard/StepDetails";
 import { StepVenue } from "@/features/host/tournament-wizard/StepVenue";
 import { StepPrizeDivisions } from "@/features/host/tournament-wizard/StepPrizeDivisions";
 import { WizardLiveSummary } from "@/features/host/tournament-wizard/WizardLiveSummary";
+import { TopDisclaimerModal } from "@/features/host/tournament-wizard/TopDisclaimerModal";
 
 function TournamentWizardContent() {
   const w = useTournamentWizard();
@@ -77,7 +78,7 @@ function TournamentWizardContent() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => w.handleSubmit()}
+                  onClick={() => w.requestPublish()}
                   disabled={w.isSubmitting}
                   className="px-3.5 sm:px-5 py-1.5 rounded-full bg-coral hover:brightness-105 text-navy text-[11px] sm:text-xs font-black flex items-center gap-1.5 shadow-md cursor-pointer disabled:opacity-50"
                 >
@@ -165,7 +166,7 @@ function TournamentWizardContent() {
                   {(w.isEditMode || w.isAdminReview || w.step === 3) && (
                     <button
                       type="button"
-                      onClick={() => (w.isAdminReview ? w.handleAdminApprove() : w.handleSubmit())}
+                      onClick={() => (w.isAdminReview ? w.handleAdminApprove() : w.requestPublish())}
                       disabled={w.isSubmitting}
                       className={`px-6 py-2.5 rounded-full text-xs font-black flex items-center gap-1.5 shadow-md cursor-pointer disabled:opacity-50 ${
                         w.isAdminReview ? "bg-emerald-600 hover:bg-emerald-700 text-white" : "bg-coral hover:brightness-105 text-navy"
@@ -182,10 +183,24 @@ function TournamentWizardContent() {
 
           <WizardLiveSummary
             {...w}
-            onPrimaryAction={() => (w.isAdminReview ? w.handleAdminApprove() : w.handleSubmit())}
+            onPrimaryAction={() => (w.isAdminReview ? w.handleAdminApprove() : w.requestPublish())}
           />
         </div>
       </main>
+
+      <TopDisclaimerModal
+        open={w.disclaimerOpen}
+        onClose={() => w.setDisclaimerOpen(false)}
+        onConfirm={() => void w.handleSubmit()}
+        submitting={w.isSubmitting}
+        title={w.title}
+        startDate={w.startDate}
+        endDate={w.isMultiDay ? w.endDate : w.startDate}
+        planName={w.planQuota.planName}
+        maxTournaments={w.planQuota.maxTournaments}
+        tournamentsUsed={w.planQuota.tournamentsUsed}
+        planExpired={w.planQuota.planExpired}
+      />
     </div>
   );
 }

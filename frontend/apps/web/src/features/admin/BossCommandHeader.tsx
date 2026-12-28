@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowLeft, Crown, RefreshCw } from "lucide-react";
+import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { SplitFlaps } from "@/features/host/courts/CourtQrCard";
 import { CourtLines } from "@/features/host/courts/MiniCourt";
 
@@ -18,6 +19,7 @@ interface BossCommandHeaderProps {
   eyebrow: string;
   title: string;
   subtitle: string;
+  tooltip?: string;
   icon?: React.ReactNode;
   backHref?: string;
   backLabel?: string;
@@ -31,6 +33,7 @@ export function BossCommandHeader({
   eyebrow,
   title,
   subtitle,
+  tooltip,
   icon,
   backHref = "/boss",
   backLabel = "Command Overview",
@@ -80,7 +83,10 @@ export function BossCommandHeader({
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#FF5A47] text-white shadow-lg shadow-[#FF5A47]/25">
               {icon || <Crown className="h-5 w-5" />}
             </span>
-            <span>{title}</span>
+            <span className="inline-flex items-center gap-2">
+              <span>{title}</span>
+              <InfoTooltip tone="dark" title={title} text={tooltip || subtitle} />
+            </span>
           </h1>
 
           <p className="text-sm text-white/85 font-medium leading-relaxed">{subtitle}</p>
