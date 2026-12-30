@@ -30,18 +30,46 @@ export async function buildUniqueSlug(
     : slugBase;
 }
 
+const LAUNCH_SPORTS: Record<
+  string,
+  { name: string; rules: Record<string, unknown> }
+> = {
+  BADMINTON: { name: 'Badminton', rules: { points: 21, bestOf: 3 } },
+  PICKLEBALL: { name: 'Pickleball', rules: { points: 11, bestOf: 3 } },
+  PADEL: { name: 'Padel', rules: { games: 6, bestOf: 3 } },
+  TABLE_TENNIS: { name: 'Table Tennis', rules: { points: 11, bestOf: 5 } },
+  TENNIS: { name: 'Tennis', rules: { games: 4, bestOf: 3 } },
+  SQUASH: { name: 'Squash', rules: { points: 11, bestOf: 5 } },
+  BOX_CRICKET: { name: 'Box Cricket', rules: { overs: 6, format: 'TURF' } },
+  FUTSAL: { name: 'Futsal / 5s', rules: { halfMinutes: 15, halves: 2 } },
+  BASKETBALL_3X3: { name: '3x3 Basketball', rules: { targetPoints: 21, minutes: 10 } },
+  VOLLEYBALL: { name: 'Volleyball', rules: { points: 25, bestOf: 3 } },
+};
+
+export async function ensureSportByCode(
+  sportRepo: Repository<Sport>,
+  rawCode?: string,
+): Promise<Sport> {
+  const code = (rawCode || 'BADMINTON').trim().toUpperCase();
+  const found = await sportRepo.findOne({ where: { code } });
+  if (found) return found;
+  const spec = LAUNCH_SPORTS[code] ?? {
+    name: code.replace(/_/g, ' '),
+    rules: { points: 21, bestOf: 3 },
+  };
+  return sportRepo.save(
+    sportRepo.create({
+      code,
+      name: spec.name,
+      default_scoring_rules: spec.rules,
+    }),
+  );
+}
+
 export async function ensureDefaultSport(
   sportRepo: Repository<Sport>,
 ): Promise<Sport> {
-  const found = await sportRepo.findOne({ where: {} });
-  if (found) return found;
-  return sportRepo.save(
-    sportRepo.create({
-      code: 'BADMINTON',
-      name: 'Badminton',
-      default_scoring_rules: { points: 21, bestOf: 3 },
-    }),
-  );
+  return ensureSportByCode(sportRepo, 'BADMINTON');
 }
 
 export async function ensureCityByName(

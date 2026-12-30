@@ -182,8 +182,8 @@ export function LockerRoomHub() {
         </div>
       </section>
 
-      {/* Clean 4-Tab Bar (WhatsApp / Facebook style) */}
-      <div className="sticky top-2 z-30 flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-[#E4E4E7] bg-white/95 p-1.5 shadow-xs backdrop-blur-md">
+      {/* Clean 4-Tab Bar */}
+      <div className="sticky top-2 z-30 flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-white/15 bg-[#0d1016]/90 p-1.5 backdrop-blur-md">
         {(
           [
             { id: "pulse", label: "Matchday Pulse", icon: Flame },
@@ -199,13 +199,13 @@ export function LockerRoomHub() {
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`flex-1 min-w-[130px] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-extrabold transition-all cursor-pointer whitespace-nowrap ${
+              className={`flex-1 min-w-[130px] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
                 active
-                  ? "bg-[#0A0A0A] text-white shadow-sm"
-                  : "text-[#3F3F46] hover:bg-[#F6F6F4] hover:text-[#0A0A0A]"
+                  ? "bg-[#ffc300] text-[#06070a] shadow-sm"
+                  : "text-[#b4bac3] hover:bg-white/[0.06] hover:text-[#eef0f3]"
               }`}
             >
-              <Icon className={`h-4 w-4 ${active ? "text-[#FF5A47]" : ""}`} />
+              <Icon className={`h-4 w-4 ${active ? "text-[#06070a]" : "text-[#ffc300]"}`} />
               <span>{item.label}</span>
             </button>
           );
@@ -218,16 +218,16 @@ export function LockerRoomHub() {
           {/* Left: Feed */}
           <div className="lg:col-span-7 space-y-4">
             {/* Quick Action Strip */}
-            <div className="rounded-2xl border border-[#E4E4E7] bg-white p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+            <div className="rounded-2xl border border-white/15 bg-[#0d1016]/90 backdrop-blur-sm p-4 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="grid h-10 w-10 place-items-center rounded-xl bg-[#FFF7F5] text-[#FF5A47]">
+                <div className="grid h-10 w-10 place-items-center rounded-xl bg-[#ffc300]/15 text-[#ffc300]">
                   <Handshake className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-sm font-black text-[#0A0A0A]">
+                  <p className="text-sm font-bold text-[#eef0f3]">
                     Finished a match recently?
                   </p>
-                  <p className="text-xs text-[#3F3F46]">
+                  <p className="text-xs text-[#b4bac3]">
                     Tap Respect for opponents you played — takes 5 seconds.
                   </p>
                 </div>
@@ -235,7 +235,7 @@ export function LockerRoomHub() {
               <button
                 type="button"
                 onClick={() => setRespectSheetOpen(true)}
-                className="rounded-xl bg-[#FF5A47] hover:bg-[#e94b39] px-4 py-2 text-xs font-black text-white transition-colors cursor-pointer"
+                className="rounded-xl bg-[#ffc300] hover:bg-white px-4 py-2 text-xs font-bold text-[#06070a] transition-colors cursor-pointer"
               >
                 Give Respect
               </button>
@@ -247,11 +247,11 @@ export function LockerRoomHub() {
               return (
                 <article
                   key={post.id}
-                  className="rounded-[24px] border border-[#E4E4E7] bg-white p-5 space-y-3.5 shadow-xs"
+                  className="rounded-[24px] border border-white/15 bg-[#0d1016]/90 backdrop-blur-sm p-5 space-y-3.5"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#0A0A0A] text-xs font-black text-white">
+                      <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#ffc300]/15 border border-[#ffc300]/40 text-xs font-bold text-[#ffc300]">
                         {post.author
                           .split(" ")
                           .slice(0, 2)
@@ -260,41 +260,41 @@ export function LockerRoomHub() {
                       </div>
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="text-sm font-black text-[#0A0A0A]">
+                          <h3 className="text-sm font-bold text-[#eef0f3]">
                             {post.author}
                           </h3>
-                          <span className="rounded-full bg-[#E9FFF7] border border-[#3BF0B0]/50 px-2 py-0.5 text-[10px] font-extrabold text-[#087A58]">
+                          <span className="rounded-full bg-[#6dff9c]/15 border border-[#6dff9c]/35 px-2 py-0.5 text-[10px] font-bold text-[#6dff9c]">
                             {post.turf}
                           </span>
                         </div>
-                        <p className="text-xs font-medium text-[#3F3F46]">
+                        <p className="text-xs font-medium text-[#9aa0a9]">
                           {post.badge} · {post.timeAgo}
                         </p>
                       </div>
                     </div>
 
-                    <span className="rounded-full bg-[#F6F6F4] border border-[#E4E4E7] px-2.5 py-1 text-[11px] font-extrabold text-[#0A0A0A]">
+                    <span className="rounded-full bg-white/[0.05] border border-white/15 px-2.5 py-1 text-[11px] font-semibold text-[#ffc300]">
                       {post.tag}
                     </span>
                   </div>
 
                   <div>
-                    <h4 className="text-base font-black text-[#0A0A0A]">
+                    <h4 className="text-base font-bold text-[#eef0f3]">
                       {post.headline}
                     </h4>
-                    <p className="mt-1 text-sm text-[#3F3F46] leading-relaxed">
+                    <p className="mt-1 text-sm text-[#b4bac3] leading-relaxed">
                       {post.detail}
                     </p>
                   </div>
 
-                  <div className="pt-2 border-t border-[#E4E4E7] flex items-center justify-between gap-2">
+                  <div className="pt-2 border-t border-white/10 flex items-center justify-between gap-2">
                     <button
                       type="button"
                       onClick={() => handleToggleProps(post.id)}
-                      className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition-colors cursor-pointer ${
+                      className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-colors cursor-pointer ${
                         propped
-                          ? "bg-[#0A0A0A] text-white"
-                          : "bg-[#F6F6F4] text-[#0A0A0A] hover:bg-[#E4E4E7]"
+                          ? "bg-[#ffc300] text-[#06070a]"
+                          : "bg-white/[0.06] text-[#eef0f3] hover:bg-white/[0.12] border border-white/10"
                       }`}
                     >
                       <ThumbsUp className="h-3.5 w-3.5" />
@@ -304,7 +304,7 @@ export function LockerRoomHub() {
                     <button
                       type="button"
                       onClick={() => setTab("turf")}
-                      className="text-xs font-extrabold text-[#FF5A47] hover:underline cursor-pointer"
+                      className="text-xs font-bold text-[#ffc300] hover:underline cursor-pointer"
                     >
                       View {post.turf} Turf →
                     </button>
@@ -321,37 +321,37 @@ export function LockerRoomHub() {
               respectCount={12 + respectGivenCount}
             />
 
-            <div className="rounded-[24px] border border-[#E4E4E7] bg-white p-5 space-y-3 shadow-xs">
-              <div className="flex items-center gap-2 text-[#087A58]">
+            <div className="rounded-[24px] border border-white/15 bg-[#0d1016]/90 backdrop-blur-sm p-5 space-y-3">
+              <div className="flex items-center gap-2 text-[#6dff9c]">
                 <ShieldCheck className="h-5 w-5" />
-                <h3 className="text-sm font-black text-[#0A0A0A]">
+                <h3 className="text-sm font-bold text-[#eef0f3]">
                   Zero-Spam Community Rules
                 </h3>
               </div>
-              <ul className="space-y-2 text-xs font-medium text-[#3F3F46]">
+              <ul className="space-y-2 text-xs font-medium text-[#b4bac3]">
                 <li className="flex items-center gap-2">
-                  <Lock className="h-3.5 w-3.5 text-[#FF5A47] shrink-0" />
+                  <Lock className="h-3.5 w-3.5 text-[#ffc300] shrink-0" />
                   No cold DMs — chat only inside verified tournament Lounges.
                 </li>
                 <li className="flex items-center gap-2">
-                  <BadgeCheck className="h-3.5 w-3.5 text-[#087A58] shrink-0" />
+                  <BadgeCheck className="h-3.5 w-3.5 text-[#6dff9c] shrink-0" />
                   Only real opponents you played can rate your Respect.
                 </li>
                 <li className="flex items-center gap-2">
-                  <Trophy className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                  <Trophy className="h-3.5 w-3.5 text-[#ffc300] shrink-0" />
                   Walkovers earn zero Turf points — earn everything on court.
                 </li>
               </ul>
               <div className="pt-1 flex gap-2">
                 <Link
                   href="/tournaments"
-                  className="flex-1 text-center rounded-xl bg-[#0A0A0A] hover:bg-zinc-800 py-2.5 text-xs font-extrabold text-white transition-colors"
+                  className="flex-1 text-center rounded-xl bg-[#ffc300] hover:bg-white py-2.5 text-xs font-bold text-[#06070a] transition-colors"
                 >
                   Find Next Tournament
                 </Link>
                 <Link
                   href="/partner-finder"
-                  className="flex-1 text-center rounded-xl border border-[#E4E4E7] bg-[#F6F6F4] hover:bg-[#E4E4E7] py-2.5 text-xs font-extrabold text-[#0A0A0A] transition-colors"
+                  className="flex-1 text-center rounded-xl border border-white/15 bg-white/[0.05] hover:bg-white/[0.12] py-2.5 text-xs font-bold text-[#eef0f3] transition-colors"
                 >
                   Partner Finder
                 </Link>
@@ -372,18 +372,18 @@ export function LockerRoomHub() {
           />
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <div className="lg:col-span-7 rounded-[24px] border border-[#E4E4E7] bg-white p-5 sm:p-6 space-y-4 shadow-xs">
+            <div className="lg:col-span-7 rounded-[24px] border border-white/15 bg-[#0d1016]/90 backdrop-blur-sm p-5 sm:p-6 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <p className="text-xs font-black uppercase tracking-wider text-[#FF5A47]">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#ffc300]">
                     Selected Neighbourhood
                   </p>
-                  <h2 className="text-2xl font-black text-[#0A0A0A]">
+                  <h2 className="text-2xl font-bold text-[#eef0f3]">
                     {selectedTurf.name}
                   </h2>
                 </div>
                 {selectedTurf.crown && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FF5A47] px-3 py-1 text-xs font-black text-white">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ffc300] px-3 py-1 text-xs font-bold text-[#06070a]">
                     <Crown className="h-3.5 w-3.5" />
                     Turf of the Month
                   </span>
@@ -398,12 +398,12 @@ export function LockerRoomHub() {
                 ].map((stat) => (
                   <div
                     key={stat.label}
-                    className="rounded-2xl border border-[#E4E4E7] bg-[#F6F6F4] p-3.5"
+                    className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5"
                   >
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#3F3F46]">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#9aa0a9]">
                       {stat.label}
                     </p>
-                    <p className="text-2xl font-black text-[#0A0A0A] tabular-nums mt-1">
+                    <p className="text-2xl font-bold text-[#eef0f3] tabular-nums mt-1">
                       {stat.value}
                     </p>
                   </div>
@@ -411,11 +411,11 @@ export function LockerRoomHub() {
               </div>
             </div>
 
-            <div className="lg:col-span-5 rounded-[24px] border border-[#E4E4E7] bg-white p-5 sm:p-6 space-y-3 shadow-xs">
-              <h3 className="text-base font-black text-[#0A0A0A]">
+            <div className="lg:col-span-5 rounded-[24px] border border-white/15 bg-[#0d1016]/90 backdrop-blur-sm p-5 sm:p-6 space-y-3">
+              <h3 className="text-base font-bold text-[#eef0f3]">
                 Choose Your Home Turf
               </h3>
-              <p className="text-xs text-[#3F3F46] leading-relaxed">
+              <p className="text-xs text-[#b4bac3] leading-relaxed">
                 Every verified match win adds points to your neighbourhood. One turf switch allowed per season.
               </p>
               <div className="flex flex-wrap gap-2 pt-1">
@@ -424,10 +424,10 @@ export function LockerRoomHub() {
                     key={n.id}
                     type="button"
                     onClick={() => handlePickTurf(n.name)}
-                    className={`rounded-full px-3.5 py-2 text-xs font-extrabold border transition-colors cursor-pointer ${
+                    className={`rounded-full px-3.5 py-2 text-xs font-bold border transition-colors cursor-pointer ${
                       homeTurf === n.name
-                        ? "bg-[#0A0A0A] border-[#0A0A0A] text-white"
-                        : "bg-[#F6F6F4] border-[#E4E4E7] text-[#0A0A0A] hover:border-[#0A0A0A]"
+                        ? "bg-[#ffc300] border-[#ffc300] text-[#06070a]"
+                        : "bg-white/[0.05] border-white/15 text-[#eef0f3] hover:border-[#ffc300]/60"
                     }`}
                   >
                     {n.name}
@@ -442,23 +442,23 @@ export function LockerRoomHub() {
       {/* TAB 3: RESPECT */}
       {tab === "respect" && (
         <div className="space-y-5">
-          <div className="rounded-[24px] border border-[#E4E4E7] bg-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+          <div className="rounded-[24px] border border-white/15 bg-[#0d1016]/90 backdrop-blur-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
-              <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[#087A58]">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#6dff9c]">
                 <Sparkles className="h-3.5 w-3.5" />
                 Fair-Play Reputation
               </span>
-              <h2 className="text-xl font-black text-[#0A0A0A]">
+              <h2 className="text-xl font-bold text-[#eef0f3]">
                 Elo shows skill. Respect shows who everyone wants to play.
               </h2>
-              <p className="text-xs text-[#3F3F46]">
+              <p className="text-xs text-[#b4bac3]">
                 Badges unlock publicly after 5 ratings from at least 3 different opponents.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setRespectSheetOpen(true)}
-              className="shrink-0 rounded-xl bg-[#FF5A47] hover:bg-[#e94b39] px-5 py-3 text-xs font-black text-white transition-colors cursor-pointer"
+              className="shrink-0 rounded-xl bg-[#ffc300] hover:bg-white px-5 py-3 text-xs font-bold text-[#06070a] transition-colors cursor-pointer"
             >
               Tap Post-Match Respect
             </button>
@@ -468,10 +468,10 @@ export function LockerRoomHub() {
             {RESPECT_TAGS.map((tag) => (
               <div
                 key={tag.id}
-                className="rounded-2xl border border-[#E4E4E7] bg-white p-4 shadow-xs"
+                className="rounded-2xl border border-white/15 bg-[#0d1016]/90 backdrop-blur-sm p-4"
               >
-                <p className="text-sm font-black text-[#0A0A0A]">{tag.label}</p>
-                <p className="text-xs text-[#3F3F46] mt-1 leading-relaxed">{tag.blurb}</p>
+                <p className="text-sm font-bold text-[#eef0f3]">{tag.label}</p>
+                <p className="text-xs text-[#b4bac3] mt-1 leading-relaxed">{tag.blurb}</p>
               </div>
             ))}
           </div>
@@ -480,22 +480,22 @@ export function LockerRoomHub() {
             {DEMO_RESPECT_PROFILES.map((p) => (
               <div
                 key={p.playerId}
-                className="rounded-[24px] border border-[#E4E4E7] bg-white p-5 space-y-3 shadow-xs"
+                className="rounded-[24px] border border-white/15 bg-[#0d1016]/90 backdrop-blur-sm p-5 space-y-3"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h3 className="text-base font-black text-[#0A0A0A]">{p.playerName}</h3>
-                    <p className="text-xs font-medium text-[#3F3F46]">
+                    <h3 className="text-base font-bold text-[#eef0f3]">{p.playerName}</h3>
+                    <p className="text-xs font-medium text-[#9aa0a9]">
                       {p.neighbourhood} · {p.elo} ELO
                     </p>
                   </div>
                   {p.badgeUnlocked ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#E9FFF7] border border-[#3BF0B0]/50 px-2.5 py-1 text-[11px] font-extrabold text-[#087A58]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#6dff9c]/15 border border-[#6dff9c]/35 px-2.5 py-1 text-[11px] font-bold text-[#6dff9c]">
                       <BadgeCheck className="h-3.5 w-3.5" />
                       Verified Fair
                     </span>
                   ) : (
-                    <span className="rounded-full bg-[#F6F6F4] border border-[#E4E4E7] px-2.5 py-1 text-[11px] font-bold text-[#3F3F46]">
+                    <span className="rounded-full bg-white/[0.05] border border-white/15 px-2.5 py-1 text-[11px] font-bold text-[#b4bac3]">
                       {p.ratingCount}/5 toward badge
                     </span>
                   )}

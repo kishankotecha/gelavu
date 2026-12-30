@@ -443,7 +443,12 @@ export class PricingService {
     };
   }
 
-  async attachPublicOffers<T extends { id: string }>(rows: T[]) {
+  async attachPublicOffers<T extends { id: string; sport?: { code?: string } }>(rows: T[]) {
+    const now = new Date();
+    const activeOffers = (await this.offerRepo.find({ order: { created_at: 'DESC' } })).filter(
+      (offer) => isOfferLive(offer, now),
+    );
+
     return rows.map((row) => {
       const categories = Array.isArray(
         (row as unknown as { categories?: Array<{ entry_fee?: number }> }).categories,
@@ -453,11 +458,26 @@ export class PricingService {
       const minEntry = categories.length
         ? Math.min(...categories.map((category) => Number(category.entry_fee) || 0))
         : 0;
+
+      const sportCode = (row.sport?.code || 'BADMINTON').toUpperCase();
+      const matchedOffer =
+        activeOffers.find((o) => o.tournament_id === row.id) ??
+        activeOffers.find((o) => (o.name || '').toUpperCase().includes(sportCode)) ??
+        activeOffers.find((o) => o.scope === 'PLATFORM') ??
+        null;
+
       return {
         ...row,
         min_entry_fee: minEntry,
         entry_fee: minEntry,
-        public_offer: null,
+        public_offer: matchedOffer
+          ? {
+              name: matchedOffer.name,
+              badgeLabel: matchedOffer.badge_label,
+              discountType: matchedOffer.discount_type,
+              discountValue: matchedOffer.discount_value,
+            }
+          : null,
       };
     });
   }

@@ -70,6 +70,14 @@ function UmpireScorecardInner({ matchId }: { matchId: string }) {
   const [aiVoiceEnabled, setAiVoiceEnabled] = useState(false);
   const [aiAnnounceEnabled, setAiAnnounceEnabled] = useState(true);
   const [walkoverOpen, setWalkoverOpen] = useState(false);
+  const [sportCode, setSportCode] = useState<string>(() => (searchParams.get("sport") || "BADMINTON").toUpperCase());
+
+  const isCricket = sportCode === "BOX_CRICKET";
+  const isFutsal = sportCode === "FUTSAL";
+  const isGamesSport = sportCode === "PADEL" || sportCode === "TENNIS";
+  const unitLabel = isCricket ? "Runs" : isFutsal ? "Goals" : isGamesSport ? "Games" : "Points";
+  const periodLabel = isCricket ? "Innings" : isFutsal ? "Half" : isGamesSport ? "Set" : "Game";
+  const actionBtnLabel = isCricket ? "+1 Run" : isFutsal ? "+ Goal" : isGamesSport ? "+ Game" : "+ Point";
 
   const capPoints = pointsPerSet === 21 ? 30 : pointsPerSet === 15 ? 21 : pointsPerSet === 11 ? 15 : pointsPerSet + 9;
   const setsToWin = Math.ceil(bestOfSets / 2);
@@ -89,6 +97,7 @@ function UmpireScorecardInner({ matchId }: { matchId: string }) {
         if (m.team2) setTeam2(String(m.team2));
         if (m.court) setCourtLabel(String(m.court));
         if (m.round) setRoundLabel(String(m.round));
+        if (m.sport) setSportCode(String(m.sport).toUpperCase());
         if (m.assignedUmpireName) {
           setAssignedUmpire(String(m.assignedUmpireName));
           setRefereeNameInput(String(m.assignedUmpireName));
@@ -741,7 +750,7 @@ function UmpireScorecardInner({ matchId }: { matchId: string }) {
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-lg font-black tracking-tight sm:text-xl">Live scoreboard</h2>
             <span className="text-[10px] font-black uppercase tracking-[.18em] text-[#6B6B70]">
-              Game {String(currentGameNum).padStart(2, "0")} / {bestOfSets} · Sets {wins1}–{wins2}
+              {periodLabel} {String(currentGameNum).padStart(2, "0")} / {bestOfSets} · {isCricket ? "Innings" : "Sets"} {wins1}–{wins2}
             </span>
           </div>
           <div className="grid gap-3 md:grid-cols-[1fr_auto_1fr] md:items-stretch">
@@ -759,13 +768,13 @@ function UmpireScorecardInner({ matchId }: { matchId: string }) {
               <div className="flex w-full items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-[10px] font-black uppercase tracking-[.2em] text-[#6B6B70]">
-                    Side A · {servingSide === 1 ? (t1Score % 2 === 0 ? "Right Box (Even)" : "Left Box (Odd)") : "Receiving"}
+                    Side A · {isCricket ? (servingSide === 1 ? "Batting" : "Bowling") : isFutsal ? "Home / Side A" : servingSide === 1 ? (t1Score % 2 === 0 ? "Right Box (Even)" : "Left Box (Odd)") : "Receiving"}
                   </p>
                   <h3 className="mt-1.5 text-lg font-black leading-snug tracking-tight sm:text-2xl">{team1}</h3>
                 </div>
                 {servingSide === 1 && (
                   <span className="shrink-0 rounded-full bg-[#FF5A47] px-3 py-1 text-[9px] font-black uppercase tracking-wider text-white">
-                    Serving
+                    {isCricket ? "Batting" : isFutsal ? "Active" : "Serving"}
                   </span>
                 )}
               </div>
@@ -774,7 +783,7 @@ function UmpireScorecardInner({ matchId }: { matchId: string }) {
                   {String(t1Score).padStart(2, "0")}
                 </span>
                 <span className="inline-flex h-11 items-center gap-1.5 rounded-full bg-[#FF5A47] px-5 text-xs font-extrabold text-white shadow-sm transition group-hover:bg-[#ed4d3b]">
-                  + Point
+                  {actionBtnLabel}
                 </span>
               </div>
             </button>
@@ -797,13 +806,13 @@ function UmpireScorecardInner({ matchId }: { matchId: string }) {
               <div className="flex w-full items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-[10px] font-black uppercase tracking-[.2em] text-[#6B6B70]">
-                    Side B · {servingSide === 2 ? (t2Score % 2 === 0 ? "Right Box (Even)" : "Left Box (Odd)") : "Receiving"}
+                    Side B · {isCricket ? (servingSide === 2 ? "Batting" : "Bowling") : isFutsal ? "Away / Side B" : servingSide === 2 ? (t2Score % 2 === 0 ? "Right Box (Even)" : "Left Box (Odd)") : "Receiving"}
                   </p>
                   <h3 className="mt-1.5 text-lg font-black leading-snug tracking-tight sm:text-2xl">{team2}</h3>
                 </div>
                 {servingSide === 2 && (
                   <span className="shrink-0 rounded-full bg-[#FF5A47] px-3 py-1 text-[9px] font-black uppercase tracking-wider text-white">
-                    Serving
+                    {isCricket ? "Batting" : isFutsal ? "Active" : "Serving"}
                   </span>
                 )}
               </div>
@@ -812,7 +821,7 @@ function UmpireScorecardInner({ matchId }: { matchId: string }) {
                   {String(t2Score).padStart(2, "0")}
                 </span>
                 <span className="inline-flex h-11 items-center gap-1.5 rounded-full bg-[#0A0A0A] px-5 text-xs font-extrabold text-white shadow-sm transition group-hover:bg-[#27272a]">
-                  + Point
+                  {actionBtnLabel}
                 </span>
               </div>
             </button>
@@ -847,7 +856,7 @@ function UmpireScorecardInner({ matchId }: { matchId: string }) {
                   }`}
                 >
                   <p className="text-[9px] font-black uppercase tracking-[.16em]">
-                    Game {String(idx + 1).padStart(2, "0")}
+                    {periodLabel} {String(idx + 1).padStart(2, "0")}
                   </p>
                   <p className="mt-2 font-mono text-xl font-black tabular-nums">{scoreText}</p>
                   <p className="mt-1 truncate text-[9px] font-bold uppercase tracking-wider opacity-75">

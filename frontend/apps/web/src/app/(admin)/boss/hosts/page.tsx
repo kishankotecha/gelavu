@@ -191,6 +191,40 @@ export default function AdminHostsPage() {
                         {h.razorpayAccountId || "Not linked"}
                       </p>
                     </div>
+                    <div className="col-span-2 sm:col-span-4 pt-2 border-t border-[#E4E4E7] flex flex-wrap gap-4">
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#6B6B70] mb-1.5">
+                          PAN Card Photo Proof
+                        </p>
+                        {h.panDocImage ? (
+                          <a href={h.panDocImage} target="_blank" rel="noreferrer" className="inline-block">
+                            <img
+                              src={h.panDocImage}
+                              alt="PAN proof"
+                              className="h-24 w-36 rounded-xl object-cover border border-[#D4D4D8] hover:opacity-90"
+                            />
+                          </a>
+                        ) : (
+                          <span className="text-[#6B6B70]">Not uploaded</span>
+                        )}
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#6B6B70] mb-1.5">
+                          Bank Passbook / Cheque Proof
+                        </p>
+                        {h.bankDocImage ? (
+                          <a href={h.bankDocImage} target="_blank" rel="noreferrer" className="inline-block">
+                            <img
+                              src={h.bankDocImage}
+                              alt="Bank proof"
+                              className="h-24 w-36 rounded-xl object-cover border border-[#D4D4D8] hover:opacity-90"
+                            />
+                          </a>
+                        ) : (
+                          <span className="text-[#6B6B70]">Not uploaded</span>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>

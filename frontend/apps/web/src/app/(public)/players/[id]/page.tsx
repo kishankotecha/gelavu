@@ -48,7 +48,7 @@ export default async function PlayerProfilePage({
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F5F0] text-gray-900 pb-20">
+    <div className="min-h-screen bg-transparent text-[#eef0f3] pb-20">
       {/* Top Header */}
       <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-gray-200">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">

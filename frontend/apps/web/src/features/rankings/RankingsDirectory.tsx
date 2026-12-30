@@ -906,31 +906,31 @@ export function RankingsDirectory() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
-          <div className="p-5 rounded-2xl bg-[#F4EDE0] border border-navy/10 space-y-2">
-            <span className="text-[10px] font-black uppercase text-coral">1800+ ELO</span>
-            <h3 className="text-base font-bold text-navy">Grand Master</h3>
-            <p className="text-xs text-slate-600 leading-relaxed font-normal">
+          <div className="p-5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2">
+            <span className="text-[10px] font-black uppercase text-[#ffc300]">1800+ ELO</span>
+            <h3 className="text-base font-bold text-white">Grand Master</h3>
+            <p className="text-xs text-[#b4bac3] leading-relaxed font-normal">
               State &amp; national circuit champions, top 2% of registered tournament athletes.
             </p>
           </div>
-          <div className="p-5 rounded-2xl bg-[#F4EDE0] border border-navy/10 space-y-2">
-            <span className="text-[10px] font-black uppercase text-coral">1650 – 1799 ELO</span>
-            <h3 className="text-base font-bold text-navy">Master</h3>
-            <p className="text-xs text-slate-600 leading-relaxed font-normal">
+          <div className="p-5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2">
+            <span className="text-[10px] font-black uppercase text-[#ffc300]">1650 – 1799 ELO</span>
+            <h3 className="text-base font-bold text-white">Master</h3>
+            <p className="text-xs text-[#b4bac3] leading-relaxed font-normal">
               Regular tournament semi-finalists and district club tier-1 competitive players.
             </p>
           </div>
-          <div className="p-5 rounded-2xl bg-[#F4EDE0] border border-navy/10 space-y-2">
-            <span className="text-[10px] font-black uppercase text-coral">1500 – 1649 ELO</span>
-            <h3 className="text-base font-bold text-navy">Circuit Pro</h3>
-            <p className="text-xs text-slate-600 leading-relaxed font-normal">
+          <div className="p-5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2">
+            <span className="text-[10px] font-black uppercase text-[#ffc300]">1500 – 1649 ELO</span>
+            <h3 className="text-base font-bold text-white">Circuit Pro</h3>
+            <p className="text-xs text-[#b4bac3] leading-relaxed font-normal">
               Intermediate-plus contenders with verified match wins across city open brackets.
             </p>
           </div>
-          <div className="p-5 rounded-2xl bg-[#F4EDE0] border border-navy/10 space-y-2">
-            <span className="text-[10px] font-black uppercase text-coral">1300 – 1499 ELO</span>
-            <h3 className="text-base font-bold text-navy">Challenger</h3>
-            <p className="text-xs text-slate-600 leading-relaxed font-normal">
+          <div className="p-5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2">
+            <span className="text-[10px] font-black uppercase text-[#ffc300]">1300 – 1499 ELO</span>
+            <h3 className="text-base font-bold text-white">Challenger</h3>
+            <p className="text-xs text-[#b4bac3] leading-relaxed font-normal">
               Amateur &amp; weekend shuttlers entering verified competitive circuits for the first time.
             </p>
           </div>

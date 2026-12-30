@@ -2,23 +2,23 @@ import type { Metadata } from "next";
 import { RankingsDirectory } from "@/features/rankings/RankingsDirectory";
 
 export const metadata: Metadata = {
-  title: "City Circuit Badminton Rankings & Official Elo Leaderboard (2026) | Gelavu",
+  title: "City Circuit Multi-Sport Rankings & Official Elo Leaderboard (2026) | Gelavu",
   description:
-    "Explore real-time amateur badminton rankings, player ratings, tournament match records, and official city circuit leaderboards across Bengaluru, Mumbai, Delhi NCR, and Hyderabad. Powered by Gelavu Circuit Elo.",
+    "Explore real-time Badminton, Pickleball, Padel, Tennis, Table Tennis, Squash, Box Cricket & Futsal rankings, player Elo ratings, and official city circuit leaderboards across India.",
   keywords: [
+    "sports rankings India",
     "badminton rankings",
-    "badminton leaderboard",
-    "amateur badminton elo rating",
+    "pickleball rankings India",
+    "amateur sports elo rating",
     "city circuit rankings",
-    "badminton tournament standings",
-    "Bengaluru badminton player rankings",
-    "Mumbai badminton leaderboard",
-    "Gelavu badminton",
+    "tournament standings leaderboard",
+    "Bengaluru sports player rankings",
+    "Gelavu rankings",
   ],
   openGraph: {
-    title: "City Circuit Badminton Rankings & Official Leaderboard | Gelavu",
+    title: "City Circuit Multi-Sport Rankings & Official Leaderboard | Gelavu",
     description:
-      "Real-time amateur badminton rankings, player ratings, tournament match records, and official city circuit leaderboards.",
+      "Real-time multi-sport rankings, player Elo ratings, tournament match records, and official city circuit leaderboards.",
     url: "https://gelavu.com/rankings",
     siteName: "Gelavu",
     locale: "en_IN",

@@ -81,7 +81,7 @@ export function useCity() {
               const { latitude, longitude } = position.coords;
               const detected = await reverseGeocode(latitude, longitude);
               if (detected) {
-                setStoredCity(detected, "gps");
+                setStoredCity(detected, "gps", { lat: latitude, lng: longitude });
                 setIsDetecting(false);
                 resolve(detected);
                 return;
@@ -161,9 +161,12 @@ export function useCity() {
     }
   }, [detectLocation]);
 
-  const selectCity = useCallback((newCity: string) => {
-    setStoredCity(newCity, "manual");
-  }, []);
+  const selectCity = useCallback(
+    (newCity: string, extra?: { lat?: number; lng?: number; state?: string }) => {
+      setStoredCity(newCity, "manual", extra);
+    },
+    []
+  );
 
   return {
     city,

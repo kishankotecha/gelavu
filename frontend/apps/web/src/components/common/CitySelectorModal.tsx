@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useCity } from "@/hooks/useCity";
 import { useToast } from "@/components/ui/toast";
+import { searchIndiaPlaces, type CityInfo } from "@/lib/location";
 
 interface CitySelectorModalProps {
   isOpen: boolean;
@@ -33,6 +34,33 @@ export function CitySelectorModal({ isOpen, onClose }: CitySelectorModalProps) {
 
   const { showToast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
+  const [remotePlaces, setRemotePlaces] = useState<CityInfo[]>([]);
+  const [searchingIndia, setSearchingIndia] = useState(false);
+
+  // Real-time pan-India place search via Nominatim when query >= 2 chars
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (q.length < 2) {
+      setRemotePlaces([]);
+      setSearchingIndia(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setSearchingIndia(true);
+    const timer = window.setTimeout(async () => {
+      const places = await searchIndiaPlaces(q, controller.signal);
+      if (!controller.signal.aborted) {
+        setRemotePlaces(places);
+        setSearchingIndia(false);
+      }
+    }, 300);
+
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [searchQuery]);
 
   // Close on Escape key
   useEffect(() => {
@@ -49,21 +77,32 @@ export function CitySelectorModal({ isOpen, onClose }: CitySelectorModalProps) {
     };
   }, [isOpen, onClose]);
 
-  // Filtered cities based on search
+  // Merge local hubs + live pan-India Nominatim results
   const filteredCities = useMemo(() => {
-    if (!searchQuery.trim()) return allCities;
     const q = searchQuery.toLowerCase().trim();
-    return allCities.filter(
+    if (!q) return allCities;
+
+    const localMatches = allCities.filter(
       (c) =>
         c.name.toLowerCase().includes(q) ||
         c.state.toLowerCase().includes(q)
     );
-  }, [allCities, searchQuery]);
+
+    const seen = new Set(localMatches.map((c) => c.name.toLowerCase()));
+    const merged = [...localMatches];
+    for (const p of remotePlaces) {
+      if (!seen.has(p.name.toLowerCase())) {
+        seen.add(p.name.toLowerCase());
+        merged.push(p);
+      }
+    }
+    return merged;
+  }, [allCities, remotePlaces, searchQuery]);
 
   if (!isOpen) return null;
 
-  const handleSelect = (cityName: string) => {
-    selectCity(cityName);
+  const handleSelect = (cityName: string, extra?: { lat?: number; lng?: number; state?: string }) => {
+    selectCity(cityName, extra);
     showToast(`Location switched to ${cityName}`, "success");
     onClose();
   };
@@ -90,17 +129,17 @@ export function CitySelectorModal({ isOpen, onClose }: CitySelectorModalProps) {
       aria-labelledby="city-modal-title"
     >
       <div
-        className="relative w-full max-w-lg rounded-3xl bg-white shadow-2xl border border-gray-100 overflow-hidden flex flex-col max-h-[85vh] animate-scale-up"
+        className="relative w-full max-w-lg rounded-3xl bg-[#0d1016] text-[#eef0f3] shadow-2xl border border-white/15 overflow-hidden flex flex-col max-h-[85vh] animate-scale-up"
         onClick={(e) => e.stopPropagation()}
         onMouseDown={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-gray-100">
+        <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-white/10">
           <div>
-            <h2 id="city-modal-title" className="text-lg font-black text-gray-900 tracking-tight">
+            <h2 id="city-modal-title" className="text-lg font-black text-white tracking-tight">
               Select Your City
             </h2>
-            <p className="text-xs text-white/60 mt-0.5">
+            <p className="text-xs text-[#b4bac3] mt-0.5">
               Find tournaments and live matches happening in your area
             </p>
           </div>
@@ -121,7 +160,7 @@ export function CitySelectorModal({ isOpen, onClose }: CitySelectorModalProps) {
               e.stopPropagation();
               onClose();
             }}
-            className="p-2.5 -mr-1.5 rounded-full hover:bg-gray-100 active:bg-gray-200 text-white/70 hover:text-gray-900 transition-colors cursor-pointer flex items-center justify-center shrink-0"
+            className="p-2.5 -mr-1.5 rounded-full hover:bg-white/10 active:bg-white/15 text-[#b4bac3] hover:text-white transition-colors cursor-pointer flex items-center justify-center shrink-0"
             aria-label="Close modal"
             title="Close modal"
           >
@@ -133,19 +172,19 @@ export function CitySelectorModal({ isOpen, onClose }: CitySelectorModalProps) {
         <div className="p-6 pb-2 space-y-3">
           {/* Search Box */}
           <div className="relative">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/70" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8b929c]" />
             <input
               type="text"
               placeholder="Search city, e.g. Bengaluru, Hyderabad, Mumbai, Mysuru..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-11 pl-10 pr-9 rounded-2xl bg-gray-50 border border-gray-200 text-xs sm:text-sm text-gray-900 placeholder:text-white/70 focus:outline-none focus:border-black focus:bg-white transition-all"
+              className="w-full h-11 pl-10 pr-9 rounded-2xl bg-white/[0.04] border border-white/15 text-xs sm:text-sm text-white placeholder:text-[#7c828c] focus:outline-none focus:border-[#ffc300] focus:bg-white/[0.07] transition-all"
               autoFocus
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-white/70 hover:text-gray-600"
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[#8b929c] hover:text-white"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -157,10 +196,10 @@ export function CitySelectorModal({ isOpen, onClose }: CitySelectorModalProps) {
             type="button"
             onClick={handleDetectClick}
             disabled={isDetecting}
-            className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200/80 text-emerald-900 transition-all cursor-pointer group disabled:opacity-60"
+            className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-[#6dff9c]/[0.08] hover:bg-[#6dff9c]/[0.14] border border-[#6dff9c]/30 text-[#eef0f3] transition-all cursor-pointer group disabled:opacity-60"
           >
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-xl bg-coral text-white flex items-center justify-center shrink-0 shadow-xs">
+              <div className="w-8 h-8 rounded-xl bg-[#ffc300] text-[#06070a] flex items-center justify-center shrink-0 shadow-xs">
                 {isDetecting ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
@@ -168,10 +207,10 @@ export function CitySelectorModal({ isOpen, onClose }: CitySelectorModalProps) {
                 )}
               </div>
               <div className="text-left">
-                <span className="text-xs font-bold block text-emerald-950">
+                <span className="text-xs font-bold block text-white">
                   {isDetecting ? "Detecting your exact location..." : "Use current location"}
                 </span>
-                <span className="text-[11px] text-emerald-700/80 block">
+                <span className="text-[11px] text-[#6dff9c] block">
                   {meta?.method === "gps"
                     ? `Currently auto-detected as ${meta.city}`
                     : "Using browser GPS & network"}
@@ -179,13 +218,13 @@ export function CitySelectorModal({ isOpen, onClose }: CitySelectorModalProps) {
               </div>
             </div>
 
-            <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100/80 px-2.5 py-1 rounded-full group-hover:bg-emerald-200 transition-colors">
+            <span className="text-[11px] font-bold text-[#06070a] bg-[#6dff9c] px-2.5 py-1 rounded-full group-hover:bg-white transition-colors">
               Auto-detect
             </span>
           </button>
 
           {detectionError && (
-            <p className="text-[11px] text-coral bg-coral/10 p-2.5 rounded-xl border border-coral/40">
+            <p className="text-[11px] text-[#ffc300] bg-[#ffc300]/10 p-2.5 rounded-xl border border-[#ffc300]/30">
               {detectionError}
             </p>
           )}
@@ -196,10 +235,10 @@ export function CitySelectorModal({ isOpen, onClose }: CitySelectorModalProps) {
           {!searchQuery && (
             <div>
               <div className="flex items-center justify-between mb-3">
-                <span className="text-[11px] font-black uppercase tracking-wider text-white/70">
+                <span className="text-[11px] font-black uppercase tracking-wider text-[#b4bac3]">
                   Popular Sports Hubs
                 </span>
-                <span className="text-[11px] text-white/70">12 major hubs</span>
+                <span className="text-[11px] text-[#7c828c]">12 major hubs</span>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -209,27 +248,27 @@ export function CitySelectorModal({ isOpen, onClose }: CitySelectorModalProps) {
                     <button
                       key={c.id}
                       type="button"
-                      onClick={() => handleSelect(c.name)}
+                      onClick={() => handleSelect(c.name, { lat: c.lat, lng: c.lng, state: c.state })}
                       className={`flex items-center justify-between p-3 rounded-2xl text-left transition-all cursor-pointer ${
                         isSelected
-                          ? "bg-black text-white shadow-sm font-bold ring-2 ring-black"
-                          : "bg-gray-50/80 hover:bg-gray-100/80 text-gray-800 border border-gray-100"
+                          ? "bg-[#ffc300] text-[#06070a] shadow-sm font-bold ring-2 ring-[#ffc300]"
+                          : "bg-white/[0.04] hover:bg-white/[0.09] text-[#eef0f3] border border-white/10"
                       }`}
                     >
                       <div className="min-w-0 pr-2">
                         <span className="text-xs font-bold block truncate">{c.name}</span>
                         <span
                           className={`text-[10px] block truncate ${
-                            isSelected ? "text-white/80" : "text-white/70"
+                            isSelected ? "text-[#06070a]/75" : "text-[#8b929c]"
                           }`}
                         >
                           {c.state}
                         </span>
                       </div>
                       {isSelected ? (
-                        <Check className="w-3.5 h-3.5 text-[#D4FF00] shrink-0" />
+                        <Check className="w-3.5 h-3.5 text-[#06070a] shrink-0" />
                       ) : (
-                        <MapPin className="w-3 h-3 text-white/80 shrink-0" />
+                        <MapPin className="w-3 h-3 text-[#7c828c] shrink-0" />
                       )}
                     </button>
                   );
@@ -240,51 +279,59 @@ export function CitySelectorModal({ isOpen, onClose }: CitySelectorModalProps) {
 
           {/* All Cities / Search Results */}
           <div>
-            <span className="text-[11px] font-black uppercase tracking-wider text-white/70 block mb-3">
-              {searchQuery ? `Search Results (${filteredCities.length})` : "All Other Cities & Towns"}
-            </span>
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-[11px] font-black uppercase tracking-wider text-[#b4bac3]">
+                {searchQuery ? `India Search Results (${filteredCities.length})` : "All Other Cities & Towns"}
+              </span>
+              {searchingIndia && (
+                <span className="inline-flex items-center gap-1.5 text-[11px] text-[#ffc300]">
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                  Searching India...
+                </span>
+              )}
+            </div>
 
-            {filteredCities.length === 0 ? (
-              <div className="text-center py-8 text-white/70">
+            {filteredCities.length === 0 && !searchingIndia ? (
+              <div className="text-center py-8 text-[#b4bac3]">
                 <Building2 className="w-8 h-8 mx-auto mb-2 opacity-40" />
-                <p className="text-xs font-semibold text-gray-600">
-                  No registered tournament city matches &ldquo;{searchQuery}&rdquo;
+                <p className="text-xs font-semibold text-white">
+                  No city or town matched &ldquo;{searchQuery}&rdquo;
                 </p>
-                <p className="text-[11px] text-white/70 mt-1">
-                  You can still host a tournament in your town!
+                <p className="text-[11px] text-[#7c828c] mt-1">
+                  Try another town, district, or use GPS auto-detect above.
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-gray-100">
+              <div className="divide-y divide-white/10">
                 {filteredCities.map((c) => {
                   const isSelected = activeCity.toLowerCase() === c.name.toLowerCase();
                   return (
                     <button
                       key={c.id}
                       type="button"
-                      onClick={() => handleSelect(c.name)}
-                      className="w-full flex items-center justify-between py-3 px-2 rounded-xl hover:bg-gray-50 text-left transition-colors cursor-pointer group"
+                      onClick={() => handleSelect(c.name, { lat: c.lat, lng: c.lng, state: c.state })}
+                      className="w-full flex items-center justify-between py-3 px-2.5 rounded-xl hover:bg-white/[0.05] text-left transition-colors cursor-pointer group"
                     >
                       <div className="flex items-center gap-2.5">
                         <MapPin
                           className={`w-3.5 h-3.5 ${
-                            isSelected ? "text-coral" : "text-white/70 group-hover:text-black"
+                            isSelected ? "text-[#ffc300]" : "text-[#7c828c] group-hover:text-white"
                           }`}
                         />
                         <div>
                           <span
                             className={`text-xs block ${
-                              isSelected ? "font-black text-black" : "font-semibold text-gray-800"
+                              isSelected ? "font-black text-[#ffc300]" : "font-semibold text-[#eef0f3]"
                             }`}
                           >
                             {c.name}
                           </span>
-                          <span className="text-[10px] text-white/70 block">{c.state}</span>
+                          <span className="text-[10px] text-[#8b929c] block">{c.state}</span>
                         </div>
                       </div>
 
                       {isSelected && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#06070a] bg-[#6dff9c] px-2.5 py-0.5 rounded-full">
                           <Check className="w-3 h-3" /> Selected
                         </span>
                       )}
@@ -297,9 +344,9 @@ export function CitySelectorModal({ isOpen, onClose }: CitySelectorModalProps) {
         </div>
 
         {/* Footer info */}
-        <div className="p-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between text-[11px] text-white/60">
+        <div className="p-4 bg-[#06070a]/70 border-t border-white/10 flex items-center justify-between text-[11px] text-[#b4bac3]">
           <div className="flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-coral shrink-0" />
+            <Sparkles className="w-3.5 h-3.5 text-[#ffc300] shrink-0" />
             <span>Tournaments, courts and live draws adapt to your chosen city</span>
           </div>
           <button
@@ -314,7 +361,7 @@ export function CitySelectorModal({ isOpen, onClose }: CitySelectorModalProps) {
               e.stopPropagation();
               onClose();
             }}
-            className="text-xs font-bold text-gray-700 hover:text-black px-3 py-1.5 rounded-lg hover:bg-gray-200/60 transition-colors cursor-pointer"
+            className="text-xs font-bold text-[#eef0f3] hover:text-[#ffc300] px-3 py-1.5 rounded-lg hover:bg-white/[0.06] transition-colors cursor-pointer"
           >
             Done
           </button>

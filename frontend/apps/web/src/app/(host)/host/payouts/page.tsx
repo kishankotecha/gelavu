@@ -35,7 +35,7 @@ export default function HostPayoutsPage() {
   const payouts = data?.payouts ?? [];
 
   return (
-    <HostPageShell className="max-w-5xl">
+    <HostPageShell>
       <Link
         href="/host"
         className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6B6B70] hover:text-[#0A0A0A]"

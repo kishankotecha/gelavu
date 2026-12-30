@@ -5,6 +5,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useToast } from "@/components/ui/toast";
 import { CITIES, liveCities } from "@/config/cities";
 import type { VenueSelection } from "@/types/venue";
+import type { SportType } from "@/types";
+import { SPORT_CATALOG } from "@/config/sports";
+import { RULES_PRESETS } from "@/config/rules-presets";
 import { createNewTournament, getTournament } from "@/lib/tournamentStore";
 import { backendApi, profileApi } from "@/lib/api";
 import { EditSnapshot, STANDARD_TIERS } from "./constants";
@@ -23,7 +26,21 @@ export function useTournamentWizard() {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const initialSnapshotRef = useRef<EditSnapshot | null>(null);
 
+  const [sport, setSport] = useState<SportType>("BADMINTON");
   const [title, setTitle] = useState("Bengaluru City Badminton Grand Slam 2026");
+
+  const handleSportChange = (nextSport: SportType) => {
+    const meta = SPORT_CATALOG[nextSport];
+    const prevMeta = SPORT_CATALOG[sport];
+    setSport(nextSport);
+    if (!title.trim() || title === prevMeta.defaultTitleSample) {
+      setTitle(meta.defaultTitleSample);
+    }
+    setSelectedCategories(meta.defaultCategories);
+    setScoringPreset(RULES_PRESETS[nextSport]?.[0]?.name || meta.scoringSummary);
+    setMatchShuttlecock(meta.equipmentOptions[0] || "Standard Match Equipment");
+    setFixtureFormat(meta.recommendedFormat);
+  };
   const [hostName, setHostName] = useState("Apex Badminton Academy");
   const [tier, setTier] = useState("Open / State Level");
   const [customTier, setCustomTier] = useState("");
@@ -242,7 +259,7 @@ export function useTournamentWizard() {
 
     setIsSubmitting(true);
     const payload = {
-      title: title.trim(), sport: "BADMINTON" as const, tier: effectiveTier,
+      title: title.trim(), sport, tier: effectiveTier,
       hostName: hostName.trim() || "Apex Badminton Academy", city: venue.city || city.name,
       venueName: venue.name, address: venue.address, placeId: venue.placeId, area: venue.area,
       lat: venue.lat, lng: venue.lng, locationSource: venue.source, startDate, endDate: effectiveEndDate,
@@ -275,6 +292,7 @@ export function useTournamentWizard() {
 
   return {
     step, setStep, isAdminReview, isEditMode, city,
+    sport, handleSportChange,
     title, setTitle, hostName, setHostName, tier, setTier, customTier, setCustomTier,
     extraTiers, setExtraTiers, customDivision, setCustomDivision, effectiveTier,
     isMultiDay, setIsMultiDay, startDate, setStartDate, endDate, setEndDate,

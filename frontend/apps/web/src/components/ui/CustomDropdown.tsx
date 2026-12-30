@@ -101,7 +101,7 @@ export function CustomDropdown({
       {isOpen && (
         <div
           role="listbox"
-          className="absolute left-0 min-w-full w-max max-w-[min(92vw,460px)] top-full mt-1.5 z-50 bg-[#0F172A] text-white border border-slate-700 rounded-2xl p-1.5 shadow-[0_20px_50px_rgba(0,0,0,0.55)] animate-in fade-in zoom-in-95 duration-150 space-y-1 max-h-[360px] overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+          className="absolute left-0 right-0 w-full max-w-full top-full mt-1.5 z-20 bg-[#0F172A] text-white border border-slate-700 rounded-2xl p-1.5 shadow-[0_20px_50px_rgba(0,0,0,0.55)] animate-in fade-in zoom-in-95 duration-150 space-y-1 max-h-64 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
         >
           {normalizedOptions.map((opt) => {
             const isSelected = opt.value === value;

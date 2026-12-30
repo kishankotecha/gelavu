@@ -2,6 +2,7 @@
 
 import React, { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ArrowRight, Mail, Trophy, Check } from "lucide-react";
 import { GelavuWordmarkSvg } from "@/components/common/GelavuLogo";
 
@@ -145,8 +146,11 @@ function CrossedRacquetsBadge({ className = "h-4 w-4" }: { className?: string })
 }
 
 export function Footer() {
+  const pathname = usePathname();
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
+
+  if (pathname === "/") return null;
 
   const handleSubscribe = (e: FormEvent) => {
     e.preventDefault();

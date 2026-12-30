@@ -12,7 +12,7 @@ export default async function BigScreenLiveBoardPage({
   const matches = MOCK_BRACKET_MATCHES;
 
   return (
-    <div className="min-h-screen bg-[#05070D] text-white p-4 sm:p-8 flex flex-col">
+    <div className="min-h-screen bg-transparent text-white p-4 sm:p-8 flex flex-col">
       <div className="flex items-center justify-between pb-6 border-b border-gray-800">
         <div className="flex items-center gap-4">
           <div className="p-2.5 bg-red-600 rounded-xl animate-pulse">

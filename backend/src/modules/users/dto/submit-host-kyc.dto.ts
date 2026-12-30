@@ -17,9 +17,16 @@ export class SubmitHostKycDto {
   @Matches(INDIAN_MOBILE_REGEX, { message: 'contact_phone must be a valid 10-digit Indian mobile number' })
   contact_phone: string;
 
-  @ApiProperty({ description: 'City UUID from GET /api/cities' })
+  @ApiPropertyOptional({ description: 'City UUID from GET /api/cities' })
+  @IsOptional()
   @IsUUID()
-  city_id: string;
+  city_id?: string;
+
+  @ApiPropertyOptional({ example: 'Kochi', description: 'Any Indian city name (auto-created if new)' })
+  @IsOptional()
+  @IsString()
+  @Length(2, 100)
+  city_name?: string;
 
   @ApiProperty({ example: 'ABCDE1234F' })
   @Transform(trimmedUpper)
@@ -33,4 +40,33 @@ export class SubmitHostKycDto {
   @IsString()
   @Matches(GSTIN_REGEX, { message: 'gstin must be a valid 15-character GSTIN' })
   gstin?: string | null;
+
+  @ApiPropertyOptional({ example: '123456789012', nullable: true })
+  @IsOptional()
+  @IsString()
+  @Length(6, 32)
+  bank_account_number?: string | null;
+
+  @ApiPropertyOptional({ example: 'HDFC0001234', nullable: true })
+  @IsOptional()
+  @Transform(trimmedUpper)
+  @IsString()
+  @Matches(/^[A-Z]{4}0[A-Z0-9]{6}$/, { message: 'bank_ifsc must be a valid 11-character IFSC code' })
+  bank_ifsc?: string | null;
+
+  @ApiPropertyOptional({ example: 'Bengaluru Smash Club', nullable: true })
+  @IsOptional()
+  @IsString()
+  @Length(2, 100)
+  bank_beneficiary_name?: string | null;
+
+  @ApiPropertyOptional({ description: 'PAN card photo proof (data URL or image URL)', nullable: true })
+  @IsOptional()
+  @IsString()
+  pan_doc_image?: string | null;
+
+  @ApiPropertyOptional({ description: 'Bank passbook / cancelled cheque photo proof (data URL or image URL)', nullable: true })
+  @IsOptional()
+  @IsString()
+  bank_doc_image?: string | null;
 }

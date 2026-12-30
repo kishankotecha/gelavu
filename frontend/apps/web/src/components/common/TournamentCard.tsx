@@ -88,9 +88,9 @@ export function TournamentCard({ t }: { t: TournamentCardData }) {
                 {t.title}
               </Link>
             </h3>
-            <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500 font-medium">
-              <MapPin className="w-3.5 h-3.5 text-coral shrink-0" />
-              <span className="truncate">{t.venueLabel}</span>
+            <p className="mt-1 flex items-start gap-1.5 text-xs text-[#b4bac3] font-medium">
+              <MapPin className="w-3.5 h-3.5 text-[#ffc300] shrink-0 mt-0.5" />
+              <span className="leading-snug">{t.venueLabel}</span>
             </p>
           </div>
 
@@ -121,7 +121,9 @@ export function TournamentCard({ t }: { t: TournamentCardData }) {
             <span className="text-[10px] uppercase font-bold text-slate-400 block">Entry Fee</span>
             <p className="flex items-baseline gap-1">
               <span className="text-xl font-black text-navy">{t.priceLabel}</span>
-              <span className="text-xs text-slate-500 font-medium">/ {t.priceUnit}</span>
+              <span className="text-xs text-[#b4bac3] font-medium">
+                {t.priceUnit?.startsWith("/") ? t.priceUnit : `/ ${t.priceUnit}`}
+              </span>
             </p>
           </div>
 
@@ -133,7 +135,7 @@ export function TournamentCard({ t }: { t: TournamentCardData }) {
               Watch live
             </Link>
           ) : (
-            <span className="relative z-10 inline-flex items-center gap-1.5 rounded-full bg-navy text-white group-hover:bg-coral group-hover:text-navy px-4 py-2 text-xs font-black transition-all shadow-xs">
+            <span className="relative z-10 inline-flex items-center gap-1.5 rounded-full bg-[#ffc300] text-[#06070a] group-hover:bg-white px-4 py-2 text-xs font-bold transition-all shadow-xs">
               <span>Enter</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </span>
@@ -144,7 +146,7 @@ export function TournamentCard({ t }: { t: TournamentCardData }) {
         <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 pt-1 border-t border-slate-100">
           <span className="flex items-center gap-1 text-navy font-bold">
             {t.hostVerified && <BadgeCheck className="h-3.5 w-3.5 text-coral shrink-0" />}
-            <span className="truncate">{t.hostName}</span>
+            <span>{t.hostName}</span>
           </span>
           <span className="text-slate-400">{t.format}</span>
         </div>

@@ -3,6 +3,9 @@
 import React from "react";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
+import { SportIcon } from "@/components/common/SportIcon";
+import { SPORT_LIST, SPORT_CATALOG } from "@/config/sports";
+import type { SportType } from "@/types";
 import { TIER_OPTIONS } from "./constants";
 import {
   addDaysIso,
@@ -15,6 +18,8 @@ import {
 } from "./SchedulePickers";
 
 interface StepDetailsProps {
+  sport: SportType;
+  handleSportChange: (s: SportType) => void;
   title: string;
   setTitle: (v: string) => void;
   hostName: string;
@@ -43,6 +48,7 @@ interface StepDetailsProps {
 
 export function StepDetails(props: StepDetailsProps) {
   const {
+    sport, handleSportChange,
     title, setTitle, hostName, setHostName, tier, setTier, customTier, setCustomTier,
     extraTiers, setExtraTiers, isMultiDay, setIsMultiDay, startDate, setStartDate,
     endDate, setEndDate, registrationDeadline, setRegistrationDeadline,
@@ -124,6 +130,36 @@ export function StepDetails(props: StepDetailsProps) {
         </div>
 
         <div className="space-y-3.5 pt-1">
+          <div>
+            <label className="text-[10px] font-black uppercase tracking-wider text-slate-500 block mb-1.5">
+              SELECT SPORT (ALL 10 SUPPORTED) *
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              {SPORT_LIST.map((sp) => {
+                const active = sport === sp.code;
+                return (
+                  <button
+                    key={sp.code}
+                    type="button"
+                    onClick={() => handleSportChange(sp.code)}
+                    className={`rounded-xl border px-3 py-2 text-left transition-all cursor-pointer ${
+                      active
+                        ? "border-slate-950 bg-slate-950 text-white shadow-xs"
+                        : "border-slate-200 bg-slate-50/70 text-slate-700 hover:border-slate-400 hover:bg-white"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <SportIcon sport={sp.code} className="w-[18px] h-[18px] shrink-0" />
+                      <span className="text-xs font-bold leading-tight">{sp.label}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-1.5 text-[11px] text-slate-500">
+              Auto-configures: <strong className="text-slate-700">{SPORT_CATALOG[sport].scoringSummary}</strong> · Divisions &amp; {SPORT_CATALOG[sport].venueUnitLabel.toLowerCase()}.
+            </p>
+          </div>
           <div>
             <label className="text-[10px] font-black uppercase tracking-wider text-slate-500 block mb-1">
               TITLE *
@@ -233,6 +269,13 @@ export function StepDetails(props: StepDetailsProps) {
               </button>
             ))}
           </div>
+        </div>
+
+        <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 text-[11px] leading-relaxed text-amber-950">
+          <strong className="font-extrabold">Date Edit Rule (Max 2 Edits):</strong>{" "}
+          Once created, you can edit tournament dates at most{" "}
+          <strong className="font-extrabold">2 times</strong> (up to +7 days before start). After 2 date edits or once the tournament starts/expires, dates{" "}
+          <strong className="font-extrabold">freeze permanently</strong>.
         </div>
 
         <div className="space-y-3.5 pt-1">

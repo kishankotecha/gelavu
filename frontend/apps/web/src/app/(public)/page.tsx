@@ -1,12 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { CourtHero } from "@/components/home/CourtHero";
-import { PlayNearYou } from "@/features/play-near-you/PlayNearYou";
-import { HostShowcase } from "@/features/home/HostShowcase";
-import { RankingsShowcase } from "@/features/home/RankingsShowcase";
-import { HomeMiniCourtSection } from "@/features/home/HomeMiniCourtSection";
-import { HowItWorksRally } from "@/features/home/HowItWorksRally";
+import { GelavuLanding } from "@/features/home/GelavuLanding";
 import { JoinModal } from "@/components/common/JoinModal";
 
 export default function HomePage() {
@@ -19,24 +14,8 @@ export default function HomePage() {
   };
 
   return (
-    <div className="w-full overflow-x-hidden flex flex-col font-sans bg-navy">
-      {/* 1. Responsive Shuttlecock Spotlight Hero */}
-      <CourtHero />
-
-      {/* 2. Play Near You: Neighbourhood Map, Match Ticket & Weekend Timeline */}
-      <PlayNearYou />
-
-      {/* 3. Built For Organizers: Realistic Angled Host Command Centre */}
-      <HostShowcase />
-
-      {/* 4. Earn Your Rank: Glowing AM Player of the Month & Circuit Leaderboard */}
-      <RankingsShowcase />
-
-      {/* 5. Interactive Court Simulator: Warm Up, Beat Robo-Pro & Earn Badges */}
-      <HomeMiniCourtSection />
-
-      {/* 6. Three Steps & High-Energy Dark CTA Banner */}
-      <HowItWorksRally onJoin={() => handleOpenJoin("player")} />
+    <div className="w-full overflow-x-clip flex flex-col font-sans bg-[#06070a]">
+      <GelavuLanding onOpenJoin={handleOpenJoin} />
 
       {/* Interactive Join / Login Modal */}
       <JoinModal

@@ -18,7 +18,7 @@ export default async function HostResultsPage({
   const { id } = await params;
 
   return (
-    <HostPageShell className="max-w-5xl">
+    <HostPageShell>
       <Link href={`/host/tournaments/${id}`} className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-[#14212D] mb-2 font-medium">
         <ArrowLeft className="w-3.5 h-3.5" /> Back to tournament
       </Link>

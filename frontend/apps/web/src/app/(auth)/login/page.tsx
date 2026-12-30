@@ -212,17 +212,27 @@ export default function LoginPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
+                placeholder={tab === "register" ? "Min 6 characters" : "••••••••"}
                 className="w-full h-10 px-3.5 pr-10 rounded-xl border border-[#E2E8E5] bg-[#F5F7F6]/60 text-xs font-semibold focus:bg-white focus:border-[#059669] focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => setShowPw((v) => !v)}
+                aria-label={showPw ? "Hide password" : "Show password"}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
               >
                 {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
+            {tab === "register" && (
+              <p
+                className={`mt-1 text-[11px] font-semibold ${
+                  password.length >= 6 ? "text-emerald-600" : "text-slate-500"
+                }`}
+              >
+                {password.length >= 6 ? "Password length looks good (6+ chars)" : "Minimum 6 characters required"}
+              </p>
+            )}
           </div>
 
           {tab === "register" && (

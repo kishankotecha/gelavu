@@ -148,14 +148,14 @@ export function FlexCardStudio({ homeTurf, respectCount }: FlexCardStudioProps) 
   };
 
   return (
-    <div className="rounded-[24px] border border-[#E4E4E7] bg-white p-5 sm:p-6 shadow-xs space-y-4">
+    <div className="rounded-[24px] border border-white/15 bg-[#0d1016]/90 backdrop-blur-sm p-5 sm:p-6 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[#FF5A47]">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#ffc300]">
             <Sparkles className="h-3.5 w-3.5" />
             Viral Flex Card
           </span>
-          <h3 className="text-lg font-black text-[#0A0A0A]">
+          <h3 className="text-lg font-bold text-[#eef0f3]">
             Share your Player Card
           </h3>
         </div>
@@ -229,7 +229,7 @@ export function FlexCardStudio({ homeTurf, respectCount }: FlexCardStudioProps) 
           type="button"
           onClick={() => void handleDownload()}
           disabled={downloading}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#E4E4E7] bg-[#F6F6F4] hover:bg-[#E4E4E7] text-xs font-extrabold text-[#0A0A0A] transition-colors cursor-pointer"
+          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] text-xs font-bold text-[#eef0f3] transition-colors cursor-pointer"
         >
           <Download className="h-4 w-4" />
           <span>{downloading ? "Saving..." : "Download Story"}</span>
@@ -237,7 +237,7 @@ export function FlexCardStudio({ homeTurf, respectCount }: FlexCardStudioProps) 
         <button
           type="button"
           onClick={() => void handleWhatsAppShare()}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#087A58] hover:bg-emerald-700 text-xs font-extrabold text-white transition-colors cursor-pointer"
+          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#ffc300] hover:bg-white text-xs font-bold text-[#06070a] transition-colors cursor-pointer"
         >
           <Share2 className="h-4 w-4" />
           <span>WhatsApp / Share</span>

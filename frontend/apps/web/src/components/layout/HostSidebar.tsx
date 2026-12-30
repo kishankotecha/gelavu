@@ -78,11 +78,12 @@ export function HostSidebar() {
       icon: Calendar,
     },
     { title: "Payouts & escrow", href: "/host/payouts", icon: CreditCard },
+    { title: "Bank & KYC", href: "/host/verify", icon: ShieldCheck },
   ];
 
   const renderNavLinks = (onItemClick?: () => void) => (
     <nav className="space-y-1">
-      <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 block px-3 mb-3">
+      <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400 block px-3 mb-3">
         Tournament ops
       </span>
       {navItems.map((item) => {
@@ -100,6 +101,8 @@ export function HostSidebar() {
           isActive = pathname.includes("/schedule");
         } else if (item.title === "Payouts & escrow") {
           isActive = pathname.includes("/payouts");
+        } else if (item.title === "Bank & KYC") {
+          isActive = pathname.includes("/verify");
         } else {
           isActive = pathname === item.href;
         }
@@ -112,13 +115,13 @@ export function HostSidebar() {
             className={`group flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all ${
               isActive
                 ? "bg-[#10B981]/15 text-[#34D399] border border-[#10B981]/30 font-semibold"
-                : "text-slate-400 hover:bg-white/[0.05] hover:text-slate-100 border border-transparent"
+                : "text-slate-200/90 hover:bg-white/[0.07] hover:text-white border border-transparent"
             }`}
           >
             <div className="flex items-center gap-3">
               <Icon
                 className={`w-4 h-4 ${
-                  isActive ? "text-[#34D399]" : "text-slate-400 group-hover:text-slate-200"
+                  isActive ? "text-[#34D399]" : "text-slate-300 group-hover:text-white"
                 }`}
               />
               <span>{item.title}</span>
@@ -229,7 +232,7 @@ export function HostSidebar() {
 
         {/* Drawer Panel: Positioned on the RIGHT, sliding in/out right-to-left */}
         <div
-          className={`absolute top-0 right-0 bottom-0 w-72 sm:w-80 max-w-[85vw] bg-navy/98 text-white p-5 sm:p-6 flex flex-col justify-between z-50 shadow-[-10px_0_40px_rgba(0,0,0,0.7)] border-l border-slate-800 backdrop-blur-xl transform transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          className={`absolute top-0 right-0 bottom-0 w-72 sm:w-80 max-w-[85vw] bg-navy/98 text-white p-5 sm:p-6 pb-8 flex flex-col justify-between gap-6 overflow-y-auto z-50 shadow-[-10px_0_40px_rgba(0,0,0,0.7)] border-l border-slate-800 backdrop-blur-xl transform transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
             mobileOpen ? "translate-x-0" : "translate-x-full"
           }`}
         >
@@ -239,7 +242,7 @@ export function HostSidebar() {
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
-                className="w-8 h-8 rounded-full bg-slate-900 border border-slate-800 text-slate-400 hover:text-white flex items-center justify-center cursor-pointer transition-transform hover:scale-105 active:scale-95"
+                className="w-8 h-8 rounded-full bg-white/10 border border-white/20 text-white hover:bg-white/20 flex items-center justify-center cursor-pointer transition-transform hover:scale-105 active:scale-95"
                 aria-label="Close menu"
               >
                 <X className="w-4 h-4" />

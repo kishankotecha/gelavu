@@ -17,6 +17,7 @@ import { loadPlayerMatchesAndRegistrations } from './user-matches.helper';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UpdatePlayerProfileDto } from './dto/update-player-profile.dto';
 import { SubmitHostKycDto } from './dto/submit-host-kyc.dto';
+import { ensureCityByName } from '../tournaments/tournaments.helpers';
 import { serializeUser } from './user.serializer';
 import type { SerializedUser } from './users.types';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -125,7 +126,15 @@ export class UsersService {
       );
     }
 
-    await this.assertActiveCity(dto.city_id);
+    let resolvedCityId = dto.city_id;
+    if (dto.city_name && dto.city_name.trim()) {
+      const city = await ensureCityByName(this.cityRepository, dto.city_name.trim());
+      resolvedCityId = city.id;
+    } else if (resolvedCityId) {
+      await this.assertActiveCity(resolvedCityId);
+    } else {
+      throw new BadRequestException('Please provide your city.');
+    }
 
     const host =
       user.host_profile ??
@@ -140,12 +149,26 @@ export class UsersService {
       );
     }
 
+    const existingDocs = (host.kyc_documents ?? {}) as Record<string, unknown>;
     Object.assign(host, {
       organization_name: dto.organization_name.trim(),
       contact_phone: dto.contact_phone,
-      city_id: dto.city_id,
+      city_id: resolvedCityId,
       pan_number: dto.pan_number,
       gstin: dto.gstin ?? null,
+      ...(dto.bank_account_number
+        ? { bank_account_number_encrypted: dto.bank_account_number.trim() }
+        : {}),
+      ...(dto.bank_ifsc ? { bank_ifsc: dto.bank_ifsc } : {}),
+      ...(dto.bank_beneficiary_name
+        ? { bank_beneficiary_name: dto.bank_beneficiary_name.trim() }
+        : {}),
+      kyc_documents: {
+        ...existingDocs,
+        ...(dto.pan_doc_image ? { panDocImage: dto.pan_doc_image } : {}),
+        ...(dto.bank_doc_image ? { bankDocImage: dto.bank_doc_image } : {}),
+        kycSubmittedAt: new Date().toISOString(),
+      },
       kyc_status: KycStatus.PENDING,
       rejection_reason: null,
     });

@@ -70,7 +70,17 @@ export interface User {
   isKycVerified?: boolean;
 }
 
-export type SportType = "BADMINTON" | "PICKLEBALL" | "TABLE_TENNIS" | "TENNIS" | "PADEL";
+export type SportType =
+  | "BADMINTON"
+  | "PICKLEBALL"
+  | "PADEL"
+  | "TABLE_TENNIS"
+  | "TENNIS"
+  | "SQUASH"
+  | "BOX_CRICKET"
+  | "FUTSAL"
+  | "BASKETBALL_3X3"
+  | "VOLLEYBALL";
 
 export type TournamentCategory = 
   | "MEN_SINGLES"

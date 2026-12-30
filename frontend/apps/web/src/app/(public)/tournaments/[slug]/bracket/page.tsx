@@ -33,7 +33,7 @@ export default function PublicBracketPage({
   }, [slug]);
 
   return (
-    <div className="min-h-screen bg-navy px-4 py-8 text-white">
+    <div className="min-h-screen bg-transparent px-4 py-8 text-white">
       <div className="max-w-4xl mx-auto space-y-6">
         <Link href={`/tournaments/${slug}`} className="inline-flex items-center gap-1.5 text-xs text-slate-300">
           <ArrowLeft className="w-3.5 h-3.5" /> Back to tournament

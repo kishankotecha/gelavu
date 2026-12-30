@@ -55,7 +55,7 @@ export function PlayNearYou({
     <section
       id="tournaments"
       aria-labelledby="pny-title"
-      className="relative bg-navy text-white py-12 sm:py-16 border-t border-white/10"
+      className="relative z-[3] bg-[#06070a] text-[#eef0f3] py-16 sm:py-24 border-t border-white/10"
     >
       <div className="relative z-10 mx-auto w-full max-w-6xl space-y-6 sm:space-y-8 px-4 sm:px-6">
         {/* ============================================================ */}
@@ -63,9 +63,9 @@ export function PlayNearYou({
         {/* ============================================================ */}
         <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-1">
           <div className="max-w-xl space-y-2">
-            <div className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-coral">
+            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-[#ffc300]">
               <span
-                className="h-2 w-2 rounded-full bg-coral animate-pulse"
+                className="h-2 w-2 rounded-full bg-[#ffc300] animate-pulse"
                 aria-hidden="true"
               />
               <span>This weekend · {weekend.rangeLabel} · {city}</span>
@@ -91,7 +91,7 @@ export function PlayNearYou({
                 <span>·</span>
                 <span>{areas} neighbourhoods</span>
                 <span>·</span>
-                <span className="text-coral font-bold">{openSpots} open spots</span>
+                <span className="text-[#ffc300] font-bold">{openSpots} open spots</span>
               </div>
             )}
           </div>

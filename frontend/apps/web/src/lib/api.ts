@@ -191,6 +191,24 @@ export const profileApi = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+
+  submitHostKyc: (payload: {
+    organization_name: string;
+    contact_phone: string;
+    city_id?: string;
+    city_name?: string;
+    pan_number: string;
+    gstin?: string | null;
+    bank_account_number: string;
+    bank_ifsc: string;
+    bank_beneficiary_name: string;
+    pan_doc_image?: string | null;
+    bank_doc_image?: string | null;
+  }) =>
+    authRequest<Record<string, unknown>>("/users/me/host-profile/kyc", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 };
 
 export const partnerFinderApi = {
@@ -242,8 +260,17 @@ export const partnerFinderApi = {
 };
 
 export const backendApi = {
-  listTournaments: () =>
-    apiRequest<Array<Record<string, unknown>>>("/tournaments"),
+  listTournaments: (filters?: { city?: string; search?: string; sort?: string; sport?: string; lat?: number; lng?: number }) => {
+    const params = new URLSearchParams();
+    if (filters?.city) params.set("city", filters.city);
+    if (filters?.search) params.set("search", filters.search);
+    if (filters?.sort) params.set("sort", filters.sort);
+    if (filters?.sport && filters.sport !== "ALL") params.set("sport", filters.sport);
+    if (typeof filters?.lat === "number" && Number.isFinite(filters.lat)) params.set("lat", String(filters.lat));
+    if (typeof filters?.lng === "number" && Number.isFinite(filters.lng)) params.set("lng", String(filters.lng));
+    const qs = params.toString();
+    return apiRequest<Array<Record<string, unknown>>>(`/tournaments${qs ? `?${qs}` : ""}`);
+  },
 
   listHostTournaments: () =>
     apiRequest<Array<Record<string, unknown>>>("/tournaments?scope=host"),
@@ -742,6 +769,8 @@ export interface BossHostItem {
   bankBeneficiaryName: string | null;
   razorpayAccountId: string | null;
   kycStatus: "PENDING" | "VERIFIED" | "REJECTED";
+  panDocImage?: string | null;
+  bankDocImage?: string | null;
   isActive: boolean;
   tournamentsCount: number;
   liveTournamentsCount: number;

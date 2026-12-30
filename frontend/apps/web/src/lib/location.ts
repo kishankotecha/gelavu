@@ -42,6 +42,78 @@ export interface CityMeta {
   city: string;
   method: "gps" | "ip" | "manual";
   timestamp: number;
+  lat?: number;
+  lng?: number;
+  state?: string;
+}
+
+interface NominatimItem {
+  place_id: number;
+  lat: string;
+  lon: string;
+  display_name: string;
+  address?: {
+    city?: string;
+    town?: string;
+    village?: string;
+    municipality?: string;
+    state_district?: string;
+    county?: string;
+    state?: string;
+  };
+}
+
+/** Real-time pan-India city/town/district search via OpenStreetMap Nominatim (`countrycodes=in`). */
+export async function searchIndiaPlaces(query: string, signal?: AbortSignal): Promise<CityInfo[]> {
+  const q = query.trim();
+  if (q.length < 2) return [];
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=in&addressdetails=1&limit=12&q=${encodeURIComponent(q)}`;
+    const res = await fetch(url, {
+      headers: { Accept: "application/json" },
+      signal: signal ?? AbortSignal.timeout(4500),
+    });
+    if (!res.ok) return [];
+    const data = (await res.json()) as NominatimItem[];
+    if (!Array.isArray(data)) return [];
+
+    const seen = new Set<string>();
+    const results: CityInfo[] = [];
+
+    for (const item of data) {
+      const addr = item.address ?? {};
+      const rawName =
+        addr.city ||
+        addr.town ||
+        addr.municipality ||
+        addr.village ||
+        addr.state_district ||
+        addr.county ||
+        item.display_name.split(",")[0]?.trim();
+      const name = (rawName || "").replace(/\s+District$/i, "").trim();
+      const state = (addr.state || "India").trim();
+      if (!name) continue;
+
+      const key = `${name.toLowerCase()}::${state.toLowerCase()}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      const lat = Number.parseFloat(item.lat);
+      const lng = Number.parseFloat(item.lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+
+      results.push({
+        id: `in-${item.place_id}`,
+        name,
+        state,
+        lat,
+        lng,
+      });
+    }
+    return results;
+  } catch {
+    return [];
+  }
 }
 
 // Haversine formula to compute distance in km between two lat/lng coordinates
@@ -178,11 +250,23 @@ export function getStoredCityMeta(): CityMeta | null {
 }
 
 // Set city and broadcast change
-export function setStoredCity(city: string, method: "gps" | "ip" | "manual" = "manual") {
+export function setStoredCity(
+  city: string,
+  method: "gps" | "ip" | "manual" = "manual",
+  extra?: { lat?: number; lng?: number; state?: string }
+) {
   if (typeof window === "undefined") return;
   try {
+    const known = CITIES.find((c) => c.name.toLowerCase() === city.toLowerCase());
     localStorage.setItem(STORAGE_KEY, city);
-    const meta: CityMeta = { city, method, timestamp: Date.now() };
+    const meta: CityMeta = {
+      city,
+      method,
+      timestamp: Date.now(),
+      lat: extra?.lat ?? known?.lat,
+      lng: extra?.lng ?? known?.lng,
+      state: extra?.state ?? known?.state,
+    };
     localStorage.setItem(STORAGE_META_KEY, JSON.stringify(meta));
     window.dispatchEvent(new CustomEvent(CITY_EVENT, { detail: meta }));
   } catch {

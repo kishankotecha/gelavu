@@ -65,7 +65,7 @@ export const WHO_DOES_WHAT = {
     "Results and winner posters",
   ],
   host: [
-    "The venue, courts and shuttles",
+    "The venue, courts, turfs and equipment",
     "Your umpires and officials",
     "Rules and fair play on the day",
     "Prize money and presentation",
@@ -75,6 +75,10 @@ export const WHO_DOES_WHAT = {
 } as const;
 
 export const HOST_FAQ = [
+  {
+    q: "Do Box Cricket, Futsal, or other sports cost extra?",
+    a: "No. One Host Studio plan (Starter Pass ₹499, Monthly Pro ₹1,999, or Annual Ace ₹14,999) unlocks all 10 sports—Badminton, Pickleball, Padel, Table Tennis, Tennis, Squash, Box Cricket, Futsal, 3x3 Basketball, and Volleyball. On Public Circuit, the player fee stays capped at ₹39 (< ₹500), ₹59 (₹500–₹1,499), or ₹79 (₹1,500+), making team-sport squad entries ultra-affordable.",
+  },
   {
     q: "Why is pricing no longer based on player count?",
     a: "A 60-player cap made no sense for academies that grow, and it invited hosts to add cash players off-platform. Gelavu now sells two clean event products: Public Circuit for marketplace play, and Private Room for host-managed offline events.",

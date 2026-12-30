@@ -2,17 +2,18 @@
 
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
   CreditCard,
+  ImagePlus,
   Lock,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import { pricingApi, profileApi, walletApi, type HostPlanQuote } from "@/lib/api";
+import { backendApi, pricingApi, profileApi, walletApi, type HostPlanQuote } from "@/lib/api";
 import { HOST_PLANS, type HostPlanCode } from "@/features/host/hostPlans";
 import { useAuthStore } from "@/store/auth-store";
 import { openRazorpayCheckout } from "@/lib/razorpay";
@@ -24,11 +25,37 @@ import {
   HostPageShell,
 } from "@/components/layout/DashboardTypography";
 
+function compressKycImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Failed to read image"));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Invalid image file"));
+      img.onload = () => {
+        const maxDim = 1000;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return reject(new Error("Canvas unavailable"));
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.78));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 function HostVerifyContent() {
   const { showToast } = useToast();
   const { user, updateUser } = useAuthStore();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const planFromUrl = searchParams.get("plan") as HostPlanCode | null;
+  const nextUrl = searchParams.get("next");
   const [loading, setLoading] = useState(true);
   const [hasAccess, setHasAccess] = useState(false);
   const [kycStatus, setKycStatus] = useState<string>("PENDING");
@@ -61,22 +88,35 @@ function HostVerifyContent() {
   const [studioQuote, setStudioQuote] = useState<HostPlanQuote | null>(null);
 
   const [pan, setPan] = useState("");
+  const [gstin, setGstin] = useState("");
   const [account, setAccount] = useState("");
   const [ifsc, setIfsc] = useState("");
+  const [beneficiaryName, setBeneficiaryName] = useState("");
+  const [cityName, setCityName] = useState("");
+  const [citySuggestions, setCitySuggestions] = useState<string[]>([]);
+  const [showCitySuggestions, setShowCitySuggestions] = useState(false);
+  const [panDocImage, setPanDocImage] = useState("");
+  const [bankDocImage, setBankDocImage] = useState("");
+  const [savingKyc, setSavingKyc] = useState(false);
   const [kycSubmitted, setKycSubmitted] = useState(false);
 
   const loadStatus = useCallback(async () => {
     setLoading(true);
-    const me = await profileApi.getMe();
+    const [me, cityList] = await Promise.all([profileApi.getMe(), profileApi.listCities()]);
     if (me) {
       const hp = (me.host_profile ?? null) as {
         organization_name?: string;
         contact_phone?: string;
+        city_id?: string;
         pan_number?: string;
+        gstin?: string;
         bank_ifsc?: string;
+        bank_beneficiary_name?: string;
         kyc_status?: string;
         is_verified?: boolean;
         kyc_documents?: {
+          panDocImage?: string;
+          bankDocImage?: string;
           activationPayment?: {
             paid?: boolean;
             amount?: number;
@@ -94,8 +134,19 @@ function HostVerifyContent() {
       setOrgName(hp?.organization_name || (typeof me.name === "string" ? `${me.name} Club` : ""));
       setContactPhone(hp?.contact_phone || (typeof me.phone === "string" ? me.phone : ""));
       setPan(hp?.pan_number || "");
+      setGstin(hp?.gstin || "");
       setIfsc(hp?.bank_ifsc || "");
+      setBeneficiaryName(
+        hp?.bank_beneficiary_name || (typeof me.name === "string" ? me.name : "")
+      );
+      if (hp?.city_id && Array.isArray(cityList)) {
+        const matched = cityList.find((c) => c.id === hp.city_id);
+        if (matched) setCityName(matched.name);
+      }
       setKycStatus(hp?.kyc_status || "PENDING");
+      setPanDocImage(hp?.kyc_documents?.panDocImage || "");
+      setBankDocImage(hp?.kyc_documents?.bankDocImage || "");
+      setKycSubmitted(Boolean(hp?.pan_number && hp?.bank_ifsc && hp?.kyc_documents?.panDocImage && hp?.kyc_documents?.bankDocImage));
 
       const act = hp?.kyc_documents?.activationPayment;
       const unlocked = Boolean(hp?.is_verified || act?.paid);
@@ -175,14 +226,76 @@ function HostVerifyContent() {
     }
   };
 
-  const handleKycSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    const q = cityName.trim();
+    if (q.length < 2) {
+      setCitySuggestions([]);
+      return;
+    }
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/places/search?q=${encodeURIComponent(q)}`);
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as {
+          results?: Array<{ city?: string; name?: string; area?: string }>;
+        };
+        const list = Array.from(
+          new Set(
+            (data.results || [])
+              .map((r) => r.city || r.name || "")
+              .map((s) => s.trim())
+              .filter(Boolean)
+          )
+        ).slice(0, 6);
+        if (!cancelled) setCitySuggestions(list);
+      } catch {
+        // fallback to manual city input
+      }
+    }, 220);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [cityName]);
+
+  const handleKycSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!cityName.trim() || cityName.trim().length < 2) {
+      showToast("Please enter your city across India.", "error");
+      return;
+    }
+    if (!panDocImage || !bankDocImage) {
+      showToast("Please upload both PAN Card photo and Bank Passbook/Cheque photo.", "error");
+      return;
+    }
+    setSavingKyc(true);
+    const res = await profileApi.submitHostKyc({
+      organization_name: orgName.trim() || "Gelavu Host",
+      contact_phone: contactPhone.trim(),
+      city_name: cityName.trim(),
+      pan_number: pan.trim().toUpperCase(),
+      gstin: gstin.trim() ? gstin.trim().toUpperCase() : null,
+      bank_account_number: account.trim(),
+      bank_ifsc: ifsc.trim().toUpperCase(),
+      bank_beneficiary_name: beneficiaryName.trim() || orgName.trim(),
+      pan_doc_image: panDocImage,
+      bank_doc_image: bankDocImage,
+    });
+    setSavingKyc(false);
+    if (!res.ok) {
+      showToast(res.error || "Could not save Bank & PAN KYC details.", "error");
+      return;
+    }
     setKycSubmitted(true);
-    showToast("KYC details saved for Boss verification.", "success");
+    showToast("Bank & PAN KYC saved for Boss verification!", "success");
+    if (nextUrl && nextUrl.startsWith("/")) {
+      router.push(nextUrl);
+    }
   };
 
   return (
-    <HostPageShell className="max-w-5xl">
+    <HostPageShell>
       {hasAccess && (
         <Link
           href="/host"
@@ -447,39 +560,163 @@ function HostVerifyContent() {
         </div>
 
         {kycSubmitted ? (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-800">
-            KYC details submitted. Boss Ops will verify your bank details before releasing escrow settlements.
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 flex flex-wrap items-center justify-between gap-3 text-xs font-semibold text-emerald-800">
+            <span>
+              KYC details submitted (PAN: <strong>{pan}</strong> · IFSC: <strong>{ifsc}</strong>).
+              Boss Ops will verify your bank details for escrow settlements.
+            </span>
+            <div className="flex items-center gap-2">
+              {kycStatus !== "VERIFIED" && (
+                <button
+                  type="button"
+                  onClick={() => setKycSubmitted(false)}
+                  className="rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100 cursor-pointer"
+                >
+                  Update Details
+                </button>
+              )}
+              <Link
+                href={nextUrl || "/host/tournaments/new"}
+                className="rounded-lg bg-emerald-700 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-800"
+              >
+                Continue to Create Tournament →
+              </Link>
+            </div>
           </div>
         ) : (
           <form onSubmit={handleKycSubmit} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="relative">
+              <input
+                value={cityName}
+                onChange={(e) => {
+                  setCityName(e.target.value);
+                  setShowCitySuggestions(true);
+                }}
+                onFocus={() => setShowCitySuggestions(true)}
+                onBlur={() => setTimeout(() => setShowCitySuggestions(false), 160)}
+                placeholder="City across India (e.g. Bengaluru, Kochi, Jaipur) *"
+                required
+                className="h-10 w-full rounded-xl border-2 border-[#E4E4E7] bg-[#F4F4F5] px-3 text-xs font-bold text-[#0A0A0A]"
+              />
+              {showCitySuggestions && citySuggestions.length > 0 && (
+                <div className="absolute left-0 right-0 top-11 z-20 rounded-xl border border-[#E4E4E7] bg-white shadow-lg overflow-hidden">
+                  {citySuggestions.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onMouseDown={() => {
+                        setCityName(c);
+                        setShowCitySuggestions(false);
+                      }}
+                      className="w-full px-3 py-2 text-left text-xs font-bold text-[#0A0A0A] hover:bg-[#F4F4F5] cursor-pointer"
+                    >
+                      {c}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
             <input
               value={pan}
               onChange={(e) => setPan(e.target.value)}
-              placeholder="PAN (e.g. ABCDE1234F)"
+              placeholder="PAN (e.g. ABCDE1234F) *"
               maxLength={10}
               required
               className="h-10 rounded-xl border-2 border-[#E4E4E7] bg-[#F4F4F5] px-3 text-xs font-bold uppercase text-[#0A0A0A]"
             />
             <input
+              value={gstin}
+              onChange={(e) => setGstin(e.target.value)}
+              placeholder="GSTIN (optional)"
+              maxLength={15}
+              className="h-10 rounded-xl border-2 border-[#E4E4E7] bg-[#F4F4F5] px-3 text-xs font-bold uppercase text-[#0A0A0A]"
+            />
+            <input
+              value={beneficiaryName}
+              onChange={(e) => setBeneficiaryName(e.target.value)}
+              placeholder="Account Holder / Beneficiary Name *"
+              required
+              className="h-10 rounded-xl border-2 border-[#E4E4E7] bg-[#F4F4F5] px-3 text-xs font-bold text-[#0A0A0A]"
+            />
+            <input
               value={account}
               onChange={(e) => setAccount(e.target.value)}
-              placeholder="Bank Account Number"
+              placeholder="Bank Account Number *"
               required
               className="h-10 rounded-xl border-2 border-[#E4E4E7] bg-[#F4F4F5] px-3 text-xs font-bold text-[#0A0A0A]"
             />
             <input
               value={ifsc}
               onChange={(e) => setIfsc(e.target.value)}
-              placeholder="IFSC Code"
+              placeholder="IFSC Code (e.g. HDFC0001234) *"
               required
               className="h-10 rounded-xl border-2 border-[#E4E4E7] bg-[#F4F4F5] px-3 text-xs font-bold uppercase text-[#0A0A0A]"
             />
-            <button
-              type="submit"
-              className="sm:col-span-3 h-10 rounded-xl bg-[#0A0A0A] text-xs font-extrabold text-white hover:bg-[#27272a] cursor-pointer"
-            >
-              Save Bank &amp; PAN for Boss KYC
-            </button>
+
+            {/* Photo Proofs (PAN + Bank Passbook / Cancelled Cheque) */}
+            <div className="sm:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              {[
+                {
+                  label: "PAN Card Photo Proof *",
+                  value: panDocImage,
+                  onPick: async (file: File) => setPanDocImage(await compressKycImage(file)),
+                },
+                {
+                  label: "Cancelled Cheque / Bank Passbook Photo *",
+                  value: bankDocImage,
+                  onPick: async (file: File) => setBankDocImage(await compressKycImage(file)),
+                },
+              ].map((doc) => (
+                <label
+                  key={doc.label}
+                  className="flex items-center justify-between gap-3 rounded-xl border-2 border-dashed border-[#D4D4D8] bg-[#FAFAFA] p-3 hover:border-[#0A0A0A] cursor-pointer transition-colors"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    {doc.value ? (
+                      <img
+                        src={doc.value}
+                        alt={doc.label}
+                        className="h-12 w-16 shrink-0 rounded-lg object-cover border border-[#E4E4E7]"
+                      />
+                    ) : (
+                      <div className="grid h-12 w-16 shrink-0 place-items-center rounded-lg bg-[#F4F4F5] text-[#6B6B70]">
+                        <ImagePlus className="h-5 w-5" />
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-[#0A0A0A]">{doc.label}</p>
+                      <p className="text-[11px] text-[#6B6B70]">
+                        {doc.value ? "Photo attached · Click to replace" : "Upload clear JPG/PNG photo"}
+                      </p>
+                    </div>
+                  </div>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      try {
+                        await doc.onPick(f);
+                      } catch {
+                        showToast("Could not process image. Try another JPG/PNG.", "error");
+                      }
+                    }}
+                  />
+                </label>
+              ))}
+            </div>
+
+            <div className="sm:col-span-3 flex justify-end pt-1">
+              <button
+                type="submit"
+                disabled={savingKyc}
+                className="h-10 w-full sm:w-auto rounded-full bg-[#0A0A0A] px-6 text-xs font-extrabold text-white hover:bg-[#27272a] cursor-pointer disabled:opacity-50"
+              >
+                {savingKyc ? "Saving Bank & PAN KYC..." : "Save Bank & PAN for Boss KYC"}
+              </button>
+            </div>
           </form>
         )}
       </section>
@@ -489,7 +726,7 @@ function HostVerifyContent() {
 
 export default function HostVerifyAndActivatePage() {
   return (
-    <Suspense fallback={<HostPageShell className="max-w-5xl"><div className="p-8 text-xs text-slate-500">Loading plans...</div></HostPageShell>}>
+    <Suspense fallback={<HostPageShell><div className="p-8 text-xs text-slate-500">Loading plans...</div></HostPageShell>}>
       <HostVerifyContent />
     </Suspense>
   );

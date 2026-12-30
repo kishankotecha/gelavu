@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, OnModuleInit, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Not, Repository } from 'typeorm';
 import { repoOf, runInTransaction } from '../../common/database';
@@ -22,6 +22,7 @@ import {
   buildUniqueSlug,
   ensureCityByName,
   ensureDefaultSport,
+  ensureSportByCode,
   listQueryForMode,
 } from './tournaments.helpers';
 import {
@@ -36,7 +37,7 @@ import { assertHostOrAdmin } from './access.helper';
 import { verifyRazorpayPayment } from '../../common/razorpay-verify';
 
 @Injectable()
-export class TournamentsService {
+export class TournamentsService implements OnModuleInit {
   constructor(
     @InjectRepository(Tournament)
     private readonly tournamentRepo: Repository<Tournament>,
@@ -51,10 +52,17 @@ export class TournamentsService {
     private readonly pricing: PricingService,
   ) {}
 
+  async onModuleInit() {
+    await this.dataSource.query(
+      'ALTER TABLE "tournaments" ADD COLUMN IF NOT EXISTS "date_edit_count" integer NOT NULL DEFAULT 0',
+    );
+  }
+
   async list(
     mode: 'public' | 'archived' | 'admin' | 'host' = 'public',
     hostUserId?: string,
     isAdmin = false,
+    filters?: { sport?: string; city?: string; search?: string },
   ) {
     const query = listQueryForMode(mode);
     const rows = await this.tournamentRepo.find({
@@ -62,7 +70,7 @@ export class TournamentsService {
       ...(mode === 'host' && hostUserId && !isAdmin
         ? { where: { ...(query.where as object), host_id: hostUserId } }
         : {}),
-      relations: { city: true, categories: true },
+      relations: { city: true, categories: true, sport: true },
     });
 
     // Auto-expire tournaments whose end date has already passed
@@ -90,7 +98,53 @@ export class TournamentsService {
         .execute();
     }
 
-    return this.pricing.attachPublicOffers(rows);
+    let filtered = rows;
+    if (mode === 'public' && filters) {
+      const sportFilter = filters.sport?.trim().toUpperCase();
+      const cityFilter = filters.city?.trim().toLowerCase();
+      const q = filters.search?.trim().toLowerCase();
+
+      if (sportFilter && sportFilter !== 'ALL') {
+        filtered = filtered.filter(
+          (r) => (r.sport?.code || 'BADMINTON').toUpperCase() === sportFilter,
+        );
+      }
+      if (cityFilter) {
+        const CITY_ALIASES: Record<string, string[]> = {
+          bengaluru: ['bengaluru', 'bangalore'],
+          bangalore: ['bengaluru', 'bangalore'],
+          mumbai: ['mumbai', 'bombay'],
+          gurugram: ['gurugram', 'gurgaon'],
+          kochi: ['kochi', 'cochin'],
+          thiruvananthapuram: ['thiruvananthapuram', 'trivandrum'],
+          'delhi ncr': ['delhi ncr', 'delhi', 'new delhi', 'noida', 'gurugram', 'faridabad'],
+        };
+        const aliases = CITY_ALIASES[cityFilter] || [cityFilter];
+        filtered = filtered.filter((r) => {
+          const cName = (r.city?.name || '').toLowerCase();
+          const area = (r.area || '').toLowerCase();
+          const addr = (r.address || '').toLowerCase();
+          return aliases.some(
+            (alias) =>
+              cName.includes(alias) || area.includes(alias) || addr.includes(alias),
+          );
+        });
+      }
+      if (q) {
+        filtered = filtered.filter((r) =>
+          [
+            r.title,
+            r.venue_name,
+            r.area,
+            r.series,
+            r.city?.name,
+            r.sport?.name,
+          ].some((v) => (v || '').toLowerCase().includes(q)),
+        );
+      }
+    }
+
+    return this.pricing.attachPublicOffers(filtered);
   }
 
   async getByIdOrSlug(idOrSlug: string) {
@@ -181,7 +235,7 @@ export class TournamentsService {
 
       const [slug, sport, city] = await Promise.all([
         buildUniqueSlug(tournamentRepo, dto.title),
-        ensureDefaultSport(sportRepo),
+        ensureSportByCode(sportRepo, dto.sport),
         ensureCityByName(cityRepo, dto.city),
       ]);
 
@@ -242,6 +296,62 @@ export class TournamentsService {
   async updateById(id: string, dto: UpdateTournamentDto, user: AuthUser) {
     const existing = await this.getByIdOrSlug(id);
     assertHostOrAdmin(user, existing);
+
+    const isAdmin = Boolean(user.roles?.includes('ADMIN'));
+    if (!isAdmin) {
+      const hasDateOrTitleChange =
+        dto.startDate !== undefined ||
+        dto.endDate !== undefined ||
+        dto.title !== undefined;
+
+      if (hasDateOrTitleChange) {
+        const now = new Date();
+        const isLockedLifecycle =
+          existing.status === TournamentStatus.LIVE ||
+          existing.status === TournamentStatus.COMPLETED ||
+          existing.status === TournamentStatus.CANCELLED ||
+          (existing.ends_at && new Date(existing.ends_at) < now);
+
+        if (isLockedLifecycle) {
+          throw new BadRequestException(
+            'This tournament has already started or expired. Dates and title are locked — create a new tournament slot instead of reusing this one.',
+          );
+        }
+
+        if (dto.endDate !== undefined && existing.ends_at) {
+          const prevEnd = new Date(existing.ends_at).getTime();
+          const nextEnd = new Date(dto.endDate).getTime();
+          const maxShiftMs = 7 * 24 * 60 * 60 * 1000;
+          if (nextEnd - prevEnd > maxShiftMs) {
+            throw new BadRequestException(
+              'Hosts can postpone an upcoming event by at most 7 days. Contact Gelavu Boss support for major reschedules.',
+            );
+          }
+        }
+
+        const startChanged =
+          dto.startDate !== undefined &&
+          (!existing.starts_at ||
+            new Date(dto.startDate).toISOString().slice(0, 10) !==
+              new Date(existing.starts_at).toISOString().slice(0, 10));
+        const endChanged =
+          dto.endDate !== undefined &&
+          (!existing.ends_at ||
+            new Date(dto.endDate).toISOString().slice(0, 10) !==
+              new Date(existing.ends_at).toISOString().slice(0, 10));
+
+        if (startChanged || endChanged) {
+          const editsUsed = existing.date_edit_count ?? 0;
+          if (editsUsed >= 2) {
+            throw new BadRequestException(
+              'Date edit limit reached (2/2 used). Tournament dates are now frozen — contact Gelavu Boss support for assistance.',
+            );
+          }
+          existing.date_edit_count = editsUsed + 1;
+        }
+      }
+    }
+
     applyTournamentUpdates(existing, dto);
     return this.tournamentRepo.save(existing);
   }

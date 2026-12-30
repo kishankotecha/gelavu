@@ -88,7 +88,7 @@ export const TOURNAMENT_FORMAT_OPTIONS: {
 }[] = [
   {
     value: "POOLS_KNOCKOUT",
-    label: "Pools + Knockout (BWF Group Stage)",
+    label: "Pools + Knockout (Group Stage)",
     badge: "Popular",
     desc: "Players split into groups (A–D), play everyone in their group, top finishers advance to QF / SF / Final.",
   },

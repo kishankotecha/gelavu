@@ -176,6 +176,9 @@ export class Tournament {
   @Column({ type: 'int', default: 15 })
   min_rest_minutes: number;
 
+  @Column({ type: 'int', default: 0 })
+  date_edit_count: number;
+
   @Column({ type: 'boolean', default: false })
   is_suspended: boolean;
 

@@ -297,6 +297,8 @@ export class BossService {
         bankBeneficiaryName: h.bank_beneficiary_name,
         razorpayAccountId: h.razorpay_account_id,
         kycStatus: h.kyc_status,
+        panDocImage: (h.kyc_documents as Record<string, unknown> | null)?.panDocImage ?? null,
+        bankDocImage: (h.kyc_documents as Record<string, unknown> | null)?.bankDocImage ?? null,
         isActive: h.user?.is_active ?? true,
         tournamentsCount: stats.total,
         liveTournamentsCount: stats.live,

@@ -65,22 +65,22 @@ export function WizardLiveSummary(p: WizardLiveSummaryProps) {
           </div>
         </div>
 
-        <div className="relative z-10 rounded-xl bg-white/[0.06] border border-white/10 p-3 space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center rounded-md bg-coral/20 border border-coral/30 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-coral truncate max-w-[140px]">
+        <div className="relative z-10 rounded-xl bg-white/[0.06] border border-white/10 p-3 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center rounded-md bg-coral/20 border border-coral/30 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-coral">
               {p.effectiveTier}
             </span>
-            <span className="text-[10px] font-semibold text-slate-300 shrink-0">
+            <span className="text-[11px] font-semibold text-white/80 shrink-0">
               {p.isMultiDay ? `${p.startDate} → ${p.endDate}` : p.startDate}
             </span>
           </div>
-          <h3 className="text-sm font-extrabold text-white leading-snug line-clamp-2">
+          <h3 className="text-sm font-extrabold text-white leading-snug">
             {p.title || "Untitled Championship"}
           </h3>
-          <div className="pt-1.5 border-t border-white/10 flex items-center justify-between gap-2 text-[11px]">
-            <span className="text-slate-400 shrink-0">Venue</span>
+          <div className="pt-1.5 border-t border-white/10 flex items-start justify-between gap-3 text-[11px]">
+            <span className="text-white/70 font-medium shrink-0">Venue</span>
             {p.venue ? (
-              <span className="font-bold text-white truncate text-right" title={`${p.venue.name} · ${p.venue.area}`}>
+              <span className="font-bold text-white text-right leading-snug">
                 {p.venue.name}
               </span>
             ) : (
@@ -119,14 +119,14 @@ export function WizardLiveSummary(p: WizardLiveSummaryProps) {
         </div>
 
         {p.selectedCategories.length > 0 && (
-          <div className="relative z-10 flex flex-wrap gap-1">
+          <div className="relative z-10 flex flex-wrap gap-1.5">
             {p.selectedCategories.slice(0, 3).map((cat) => (
-              <span key={cat} className="rounded-full bg-white/[0.08] border border-white/10 px-2 py-0.5 text-[9px] font-bold text-slate-200 truncate max-w-[140px]">
+              <span key={cat} className="rounded-full bg-white/[0.1] border border-white/15 px-2.5 py-0.5 text-[10px] font-bold text-white/95">
                 {cat}
               </span>
             ))}
             {p.selectedCategories.length > 3 && (
-              <span className="rounded-full bg-white/[0.05] px-2 py-0.5 text-[9px] font-semibold text-slate-400">
+              <span className="rounded-full bg-white/[0.06] px-2.5 py-0.5 text-[10px] font-semibold text-white/75">
                 +{p.selectedCategories.length - 3} more
               </span>
             )}
@@ -150,9 +150,9 @@ export function WizardLiveSummary(p: WizardLiveSummaryProps) {
             : "Publish & launch entries"}
         </button>
 
-        <div className="relative z-10 flex items-center justify-center text-[10px] text-slate-400 font-medium">
-          <span className="flex items-center gap-1">
-            <ShieldCheck className="w-3 h-3 text-coral" />
+        <div className="relative z-10 flex items-center justify-center text-[11px] text-white/75 font-medium">
+          <span className="flex items-center gap-1.5">
+            <ShieldCheck className="w-3.5 h-3.5 text-coral" />
             <span>100% escrow protected · Direct payout</span>
           </span>
         </div>
@@ -163,8 +163,8 @@ export function WizardLiveSummary(p: WizardLiveSummaryProps) {
 
 function MetricBox({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
-    <div className="rounded-lg bg-white/[0.05] border border-white/[0.08] py-2 px-1.5 text-center">
-      <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
+    <div className="rounded-lg bg-white/[0.07] border border-white/10 py-2 px-1.5 text-center">
+      <p className="text-[10px] font-bold uppercase tracking-wider text-white/70">{label}</p>
       <p className={`mt-0.5 text-xs font-black text-white ${mono ? "font-mono" : ""}`}>{value}</p>
     </div>
   );

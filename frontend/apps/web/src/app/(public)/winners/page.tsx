@@ -27,7 +27,7 @@ export default function WinnersPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-navy text-white pb-20">
+    <div className="min-h-screen bg-transparent text-white pb-20">
       <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
         <div className="text-center max-w-2xl mx-auto space-y-3">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-coral/30 bg-coral/10 text-coral text-xs font-bold uppercase tracking-wider">

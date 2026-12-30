@@ -23,6 +23,8 @@ import { CitySelectorModal } from "@/components/common/CitySelectorModal";
 import { useCity } from "@/hooks/useCity";
 import type { TournamentCardData, Category } from "@/types/tournament";
 import { backendApi } from "@/lib/api";
+import { SPORTS } from "@/config/constants";
+import { SportIcon } from "@/components/common/SportIcon";
 import {
   apiTournamentToCard,
   type ApiTournamentRow,
@@ -69,51 +71,90 @@ interface TournamentsCatalogProps {
   initialTournaments: TournamentCardData[];
 }
 
+const CITY_ALIASES: Record<string, string[]> = {
+  bengaluru: ["bengaluru", "bangalore"],
+  bangalore: ["bengaluru", "bangalore"],
+  mumbai: ["mumbai", "bombay"],
+  gurugram: ["gurugram", "gurgaon"],
+  kochi: ["kochi", "cochin"],
+  "delhi ncr": ["delhi ncr", "delhi", "new delhi", "noida", "gurugram", "faridabad"],
+};
+
+function matchesCity(tournamentCity: string | undefined, venueLabel: string | undefined, selectedCity: string) {
+  const target = selectedCity.trim().toLowerCase();
+  const aliases = CITY_ALIASES[target] || [target];
+  const cityVal = (tournamentCity || "").toLowerCase();
+  const venueVal = (venueLabel || "").toLowerCase();
+  return aliases.some((a) => cityVal.includes(a) || venueVal.includes(a));
+}
+
+const SORT_OPTIONS: Array<{ value: "priority" | "prize" | "soonest" | "slots" | "price"; label: string }> = [
+  { value: "priority", label: "Sort: High Priority & Featured" },
+  { value: "prize", label: "Sort: Highest Prize Pool (₹)" },
+  { value: "soonest", label: "Sort: Date (Soonest)" },
+  { value: "slots", label: "Sort: Filling Fast" },
+  { value: "price", label: "Sort: Entry Fee (Low to High)" },
+];
+
 export function TournamentsCatalog({
   initialTournaments,
 }: TournamentsCatalogProps) {
-  const { city } = useCity();
+  const { city, meta } = useCity();
   const [showCityModal, setShowCityModal] = useState(false);
   const [activeFilter, setActiveFilter] = useState<string>("All");
   const [selectedNeighborhood, setSelectedNeighborhood] = useState<string>("All Neighbourhoods");
+  const [selectedSport, setSelectedSport] = useState<string>("ALL");
   const [sortBy, setSortBy] = useState<"priority" | "prize" | "soonest" | "slots" | "price">("priority");
+  const [sortOpen, setSortOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [scope, setScope] = useState<"city" | "all">("all");
-  const [liveTournaments, setLiveTournaments] = useState<TournamentCardData[]>([]);
+  const [liveTournaments, setLiveTournaments] = useState<TournamentCardData[]>(initialTournaments);
 
-  // Load only live approved tournaments from backend GET /tournaments
+  // Load live approved tournaments from backend GET /tournaments with debounced search/city/sport/sort
   useEffect(() => {
     let cancelled = false;
 
     const refresh = async () => {
-      const remote = await backendApi.listTournaments();
-      const fromApi = Array.isArray(remote)
-        ? remote.map((row) => apiTournamentToCard(row as ApiTournamentRow))
-        : [];
-      if (cancelled) return;
-      setLiveTournaments(fromApi);
+      const remote = await backendApi.listTournaments({
+        city: scope === "city" ? city : undefined,
+        search: searchQuery.trim() || undefined,
+        sport: selectedSport !== "ALL" ? selectedSport : undefined,
+        sort: sortBy,
+        lat: meta?.lat,
+        lng: meta?.lng,
+      });
+      if (cancelled || !Array.isArray(remote)) return;
+      setLiveTournaments(remote.map((row) => apiTournamentToCard(row as ApiTournamentRow)));
     };
 
-    void refresh();
+    const timer = window.setTimeout(() => {
+      void refresh();
+    }, searchQuery.trim() ? 280 : 0);
+
     const onUpdate = () => void refresh();
     window.addEventListener("gelavu_tournaments_updated", onUpdate);
     window.addEventListener("storage", onUpdate);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
       window.removeEventListener("gelavu_tournaments_updated", onUpdate);
       window.removeEventListener("storage", onUpdate);
     };
-  }, [initialTournaments]);
+  }, [initialTournaments, city, meta?.lat, meta?.lng, scope, searchQuery, selectedSport, sortBy]);
 
-  const cityNeighborhoods = NEIGHBORHOODS[city] || ["All Neighbourhoods"];
+  const cityNeighborhoods = useMemo(() => {
+    const base = NEIGHBORHOODS[city] || ["All Neighbourhoods"];
+    const dynamicAreas = liveTournaments
+      .filter((t) => matchesCity(t.city, t.venueLabel, city))
+      .map((t) => t.area?.trim())
+      .filter((a): a is string => Boolean(a && a.toLowerCase() !== city.toLowerCase()));
+    return Array.from(new Set([...base, ...dynamicAreas]));
+  }, [city, liveTournaments]);
 
   const filtered = useMemo(() => {
     const list = liveTournaments.filter((t) => {
       // City scope
-      if (
-        scope === "city" &&
-        (t.city || "Bengaluru").toLowerCase() !== city.toLowerCase()
-      ) {
+      if (scope === "city" && !matchesCity(t.city, t.venueLabel, city)) {
         return false;
       }
 
@@ -300,22 +341,79 @@ export function TournamentsCatalog({
               />
             </div>
 
-            {/* Sort Dropdown */}
+            {/* Designed Sort Dropdown */}
             <div className="relative">
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                className="h-10 pl-3.5 pr-8 rounded-full bg-white/5 border border-white/20 text-xs font-bold text-slate-200 focus:outline-none focus:border-coral appearance-none cursor-pointer"
+              <button
+                type="button"
+                onClick={() => setSortOpen((v) => !v)}
+                aria-expanded={sortOpen}
+                className="h-10 pl-4 pr-3.5 rounded-full bg-[#0d1016] border border-white/20 hover:border-[#ffc300]/60 text-xs font-bold text-[#eef0f3] inline-flex items-center gap-2 transition-colors cursor-pointer"
               >
-                <option value="priority" className="bg-navy text-white">Sort: High Priority &amp; Featured</option>
-                <option value="prize" className="bg-navy text-white">Sort: Highest Prize Pool (₹)</option>
-                <option value="soonest" className="bg-navy text-white">Sort: Date (Soonest)</option>
-                <option value="slots" className="bg-navy text-white">Sort: Filling Fast</option>
-                <option value="price" className="bg-navy text-white">Sort: Entry Fee (Low to High)</option>
-              </select>
-              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
+                <span>{SORT_OPTIONS.find((o) => o.value === sortBy)?.label}</span>
+                <ChevronDown className={`w-3.5 h-3.5 text-[#b4bac3] transition-transform ${sortOpen ? "rotate-180" : ""}`} />
+              </button>
+              {sortOpen && (
+                <>
+                  <div className="fixed inset-0 z-30" onClick={() => setSortOpen(false)} />
+                  <div className="absolute right-0 mt-2 w-60 rounded-2xl border border-white/15 bg-[#0d1016] p-1.5 shadow-2xl z-40">
+                    {SORT_OPTIONS.map((opt) => {
+                      const active = opt.value === sortBy;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => {
+                            setSortBy(opt.value);
+                            setSortOpen(false);
+                          }}
+                          className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                            active
+                              ? "bg-[#ffc300] text-[#06070a] font-bold"
+                              : "text-[#eef0f3] hover:bg-white/[0.08]"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
             </div>
           </div>
+        </div>
+
+        {/* Multi-Sport Selector Strip (All 10 Sports) */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setSelectedSport("ALL")}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+              selectedSport === "ALL"
+                ? "bg-[#ffc300] text-[#06070a] shadow-xs"
+                : "bg-white/[0.04] border border-white/10 text-[#b4bac3] hover:text-white hover:border-white/25"
+            }`}
+          >
+            All 10 Sports
+          </button>
+          {SPORTS.map((s) => {
+            const active = selectedSport === s.value;
+            return (
+              <button
+                key={s.value}
+                type="button"
+                onClick={() => setSelectedSport(s.value)}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+                  active
+                    ? "bg-[#ffc300] text-[#06070a] font-bold shadow-xs"
+                    : "bg-white/[0.04] border border-white/10 text-[#b4bac3] hover:text-white hover:border-white/25"
+                }`}
+              >
+                <SportIcon sport={s.value} className="w-3.5 h-3.5 shrink-0" />
+                <span>{s.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Localized Neighborhood SEO Pills */}
@@ -435,7 +533,7 @@ export function TournamentsCatalog({
             <div className="pt-6">
               <Link
                 href="/host/tournaments/new"
-                className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-coral text-navy px-5 py-2.5 text-xs font-black transition-all shadow-md hover:brightness-105"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#ffc300] text-[#06070a] hover:bg-white px-5 py-2.5 text-xs font-bold transition-all shadow-md"
               >
                 <span>Launch Tournament Free</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -448,16 +546,16 @@ export function TournamentsCatalog({
       {/* ============================================================ */}
       {/* Player FAQ Section (High-Intent SEO Ranking Keywords)         */}
       {/* ============================================================ */}
-      <section className="rounded-3xl bg-white border border-navy/15 p-6 sm:p-10 shadow-2xl space-y-6 text-navy">
+      <section className="rounded-3xl bg-[#0d1016]/90 border border-white/10 p-6 sm:p-10 shadow-2xl space-y-6 text-[#eef0f3] backdrop-blur-md">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-coral text-xs font-black uppercase tracking-wider">
+          <div className="inline-flex items-center gap-1.5 text-[#ffc300] text-xs font-black uppercase tracking-wider">
             <HelpCircle className="w-3.5 h-3.5" />
             <span>FREQUENTLY ASKED QUESTIONS</span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-black text-navy mt-1">
+          <h2 className="text-2xl sm:text-3xl font-black text-white mt-1">
             Player Guide &amp; Tournament FAQs
           </h2>
-          <p className="text-xs sm:text-sm text-slate-600 mt-1">
+          <p className="text-xs sm:text-sm text-[#b4bac3] mt-1">
             Everything you need to know about entering, scoring, refunds, and
             rankings on Gelavu.
           </p>
@@ -467,13 +565,13 @@ export function TournamentsCatalog({
           {TOURNAMENT_FAQS.map((faq, i) => (
             <div
               key={i}
-              className="p-5 rounded-2xl bg-[#F4EDE0] border border-navy/10 space-y-2"
+              className="p-5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2 transition-colors hover:border-[#ffc300]/40"
             >
-              <h3 className="text-sm font-bold text-navy flex items-start gap-2">
-                <span className="text-coral font-black">{i + 1}.</span>
+              <h3 className="text-sm font-bold text-white flex items-start gap-2">
+                <span className="text-[#ffc300] font-black">{i + 1}.</span>
                 <span>{faq.q}</span>
               </h3>
-              <p className="text-xs text-slate-600 leading-relaxed pl-5 font-normal">
+              <p className="text-xs text-[#b4bac3] leading-relaxed pl-5 font-normal">
                 {faq.a}
               </p>
             </div>

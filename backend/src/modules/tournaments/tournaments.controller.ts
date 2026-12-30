@@ -38,6 +38,9 @@ export class TournamentsController {
     @CurrentUser() user: User | undefined,
     @Query('archived') archived?: string,
     @Query('scope') scope?: string,
+    @Query('sport') sport?: string,
+    @Query('city') city?: string,
+    @Query('search') search?: string,
   ) {
     if (archived === '1' || archived === 'true') {
       assertAdmin(user);
@@ -51,7 +54,11 @@ export class TournamentsController {
       const actor = requireUser(user);
       return this.tournamentsService.list('host', actor.id, actor.roles?.includes('ADMIN'));
     }
-    return this.tournamentsService.list('public');
+    return this.tournamentsService.list('public', undefined, false, {
+      sport,
+      city,
+      search,
+    });
   }
 
   @Get('host/payouts')

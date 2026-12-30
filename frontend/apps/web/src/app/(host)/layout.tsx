@@ -63,8 +63,8 @@ export default function HostLayout({
       const paid = Boolean(hp?.is_verified || hp?.kyc_documents?.activationPayment?.paid);
       setHasHostAccess(paid);
       setCheckingPayment(false);
-      if (!paid && pathname !== "/host/verify") {
-        router.replace("/for-hosts#pricing");
+      if (!paid) {
+        router.replace("/host-activate");
       }
     });
     return () => {
@@ -88,7 +88,7 @@ export default function HostLayout({
     );
   }
 
-  if (checkingPayment && pathname !== "/host/verify") {
+  if (checkingPayment) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F4F4F5] text-xs font-semibold text-[#6B6B70]">
         Verifying Host Studio activation...
@@ -96,10 +96,10 @@ export default function HostLayout({
     );
   }
 
-  if (!hasHostAccess && pathname !== "/host/verify") {
+  if (!hasHostAccess) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F4F4F5] text-xs font-semibold text-[#6B6B70]">
-        Host Activation Payment required — redirecting...
+        Host Activation Payment required — redirecting to Host Onboarding...
       </div>
     );
   }

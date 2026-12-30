@@ -1,9 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { BarChart3, Check, Dices, X } from "lucide-react";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
+import { SPORT_CATALOG } from "@/config/sports";
+import { RULES_PRESETS } from "@/config/rules-presets";
+import type { SportType } from "@/types";
 import {
   ChampionIcon,
   DivisionBadge,
@@ -21,6 +24,7 @@ import {
 } from "./constants";
 
 interface StepPrizeDivisionsProps {
+  sport?: SportType;
   selectedCategories: string[];
   setSelectedCategories: React.Dispatch<React.SetStateAction<string[]>>;
   toggleCategory: (id: string) => void;
@@ -57,7 +61,19 @@ interface StepPrizeDivisionsProps {
 }
 
 export function StepPrizeDivisions(p: StepPrizeDivisionsProps) {
-  const isPresetScoring = SCORING_OPTIONS.some(
+  const sportRules = p.sport && p.sport !== "BADMINTON" ? RULES_PRESETS[p.sport] : undefined;
+  const activeScoringOptions = sportRules?.length
+    ? [
+        ...sportRules.map((r) => ({
+          value: r.name,
+          label: r.name,
+          badge: r.totalSets === 1 ? "1 Set" : `Bo${r.totalSets}`,
+        })),
+        { value: "__CUSTOM__", label: "Custom format (adjust sets & points)", badge: "Custom" },
+      ]
+    : SCORING_OPTIONS;
+
+  const isPresetScoring = activeScoringOptions.some(
     (o) => o.value !== "__CUSTOM__" && o.value === p.scoringPreset
   );
 
@@ -73,7 +89,9 @@ export function StepPrizeDivisions(p: StepPrizeDivisionsProps) {
   );
 
   const [customScoringOpen, setCustomScoringOpen] = useState(!isPresetScoring);
-  const [customEquipOpen, setCustomEquipOpen] = useState(!isPresetModel);
+  const [customEquipOpen, setCustomEquipOpen] = useState(
+    !p.sport || p.sport === "BADMINTON" ? !isPresetModel : false
+  );
   const [customShuttleDraft, setCustomShuttleDraft] = useState(
     isPresetModel ? "" : parsedShuttleModel
   );
@@ -86,6 +104,40 @@ export function StepPrizeDivisions(p: StepPrizeDivisionsProps) {
   );
   const [customSets, setCustomSets] = useState<number>(3);
   const [customPoints, setCustomPoints] = useState<number>(21);
+
+  useEffect(() => {
+    setCustomScoringOpen(false);
+    setCustomEquipOpen(false);
+    setCustomFormatOpen(false);
+  }, [p.sport]);
+
+  const activeDivisions =
+    !p.sport || p.sport === "BADMINTON"
+      ? DIVISION_CATALOGUE
+      : [
+          ...SPORT_CATALOG[p.sport].defaultCategories.map((cat) => ({
+            id: cat,
+            code: cat
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((w) => w[0]?.toUpperCase() || "")
+              .join(""),
+            title: cat,
+            subtitle: `${SPORT_CATALOG[p.sport!].label} division`,
+          })),
+          {
+            id: "Open Knockout",
+            code: "OP",
+            title: "Open Knockout",
+            subtitle: "All-comers open bracket",
+          },
+          {
+            id: "Veterans 35+",
+            code: "35+",
+            title: "Veterans 35+",
+            subtitle: "Masters / senior category",
+          },
+        ];
 
   const setShuttle = (type: ShuttleType, model: string) => {
     p.setMatchShuttlecock(`${type} · ${model}`);
@@ -129,7 +181,7 @@ export function StepPrizeDivisions(p: StepPrizeDivisionsProps) {
 
         <div className="space-y-4 pt-1">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {DIVISION_CATALOGUE.map((div) => {
+            {activeDivisions.map((div) => {
               const isSelected = p.selectedCategories.includes(div.id);
               return (
                 <button
@@ -145,7 +197,13 @@ export function StepPrizeDivisions(p: StepPrizeDivisionsProps) {
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="shrink-0">
-                      <DivisionBadge code={div.code} />
+                      {!p.sport || p.sport === "BADMINTON" ? (
+                        <DivisionBadge code={div.code as "MD" | "XD" | "MS" | "RD" | "WS" | "40+" | "WD"} />
+                      ) : (
+                        <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-xs font-black text-slate-900">
+                          {div.code}
+                        </span>
+                      )}
                     </div>
                     <div className="min-w-0">
                       <span className="text-xs font-bold text-slate-900 block truncate">{div.title}</span>
@@ -167,7 +225,7 @@ export function StepPrizeDivisions(p: StepPrizeDivisionsProps) {
             })}
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-2 pt-1">
+          <div className="flex items-center gap-2 pt-1">
             <input
               type="text"
               value={p.customDivision}
@@ -178,16 +236,16 @@ export function StepPrizeDivisions(p: StepPrizeDivisionsProps) {
                   addCustomDivision();
                 }
               }}
-              placeholder="Add your own division (e.g. U-15 Boys Singles, 45+ Doubles)"
-              className="flex-1 h-9 px-3.5 rounded-xl border border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:border-coral/40 focus:bg-white focus:outline-none"
+              placeholder="Add custom division (e.g. U-15 Singles)"
+              className="min-w-0 flex-1 h-10 px-3.5 rounded-xl border border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:border-coral/40 focus:bg-white focus:outline-none"
             />
             <button
               type="button"
               disabled={!p.customDivision.trim()}
               onClick={addCustomDivision}
-              className="h-9 px-4 rounded-xl bg-slate-950 hover:bg-slate-800 text-white text-xs font-bold disabled:opacity-40 cursor-pointer shrink-0"
+              className="h-10 px-4 rounded-xl bg-navy hover:bg-slate-800 text-white text-xs font-bold disabled:opacity-40 cursor-pointer shrink-0 whitespace-nowrap"
             >
-              + Add division
+              + Add
             </button>
           </div>
 
@@ -249,55 +307,138 @@ export function StepPrizeDivisions(p: StepPrizeDivisionsProps) {
                   !isPresetScoring && p.scoringPreset.trim()
                     ? [
                         { value: p.scoringPreset, label: p.scoringPreset, badge: "Custom" },
-                        ...SCORING_OPTIONS,
+                        ...activeScoringOptions,
                       ]
-                    : SCORING_OPTIONS
+                    : activeScoringOptions
                 }
               />
               {customScoringOpen && (
                 <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs space-y-3 animate-in fade-in slide-in-from-top-1 duration-150">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 w-12">
-                      Sets
-                    </span>
-                    <div className="flex gap-1.5">
-                      {[1, 3, 5].map((s) => (
-                        <button
-                          key={s}
-                          type="button"
-                          onClick={() => applyCustomSetsPoints(s, customPoints)}
-                          className={`h-7 px-2.5 rounded-lg text-[11px] font-bold border transition-all active:scale-95 cursor-pointer ${
-                            customSets === s
-                              ? "bg-[#0A0A0A] border-[#0A0A0A] text-white shadow-2xs"
-                              : "bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-400"
-                          }`}
-                        >
-                          {s === 1 ? "1 Set" : `Best of ${s}`}
-                        </button>
-                      ))}
+                  {p.sport === "BOX_CRICKET" ? (
+                    <>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 w-14">
+                          Innings
+                        </span>
+                        <div className="flex gap-1.5">
+                          {[1, 2].map((inn) => (
+                            <button
+                              key={inn}
+                              type="button"
+                              onClick={() => {
+                                setCustomSets(inn);
+                                p.setScoringPreset(`${customPoints || 6} Overs · ${inn} Innings`);
+                              }}
+                              className={`h-7 px-2.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                                customSets === inn
+                                  ? "bg-[#0A0A0A] border-[#0A0A0A] text-white shadow-2xs"
+                                  : "bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-400"
+                              }`}
+                            >
+                              {inn} Innings
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 w-14">
+                          Overs
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {[5, 6, 8, 10, 12].map((ov) => (
+                            <button
+                              key={ov}
+                              type="button"
+                              onClick={() => {
+                                setCustomPoints(ov);
+                                p.setScoringPreset(`${ov} Overs · ${customSets === 2 ? 2 : 1} Innings`);
+                              }}
+                              className={`h-7 px-2.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                                customPoints === ov
+                                  ? "bg-[#FF5A47] border-[#FF5A47] text-white shadow-2xs"
+                                  : "bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-400"
+                              }`}
+                            >
+                              {ov} Overs
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </>
+                  ) : p.sport === "FUTSAL" ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 w-14">
+                        Halves
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {[10, 15, 20, 25].map((mins) => (
+                          <button
+                            key={mins}
+                            type="button"
+                            onClick={() => {
+                              setCustomPoints(mins);
+                              p.setScoringPreset(`2 × ${mins} Min Halves`);
+                            }}
+                            className={`h-7 px-2.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                              customPoints === mins
+                                ? "bg-[#FF5A47] border-[#FF5A47] text-white shadow-2xs"
+                                : "bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-400"
+                            }`}
+                          >
+                            2 × {mins} min
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 w-12">
-                      Points
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {[11, 15, 21, 25, 30].map((pts) => (
-                        <button
-                          key={pts}
-                          type="button"
-                          onClick={() => applyCustomSetsPoints(customSets, pts)}
-                          className={`h-7 px-2.5 rounded-lg text-[11px] font-bold border transition-all active:scale-95 cursor-pointer ${
-                            customPoints === pts
-                              ? "bg-[#FF5A47] border-[#FF5A47] text-white shadow-2xs"
-                              : "bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-400"
-                          }`}
-                        >
-                          {pts}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  ) : (
+                    <>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 w-12">
+                          Sets
+                        </span>
+                        <div className="flex gap-1.5">
+                          {[1, 3, 5].map((s) => (
+                            <button
+                              key={s}
+                              type="button"
+                              onClick={() => applyCustomSetsPoints(s, customPoints)}
+                              className={`h-7 px-2.5 rounded-lg text-[11px] font-bold border transition-all active:scale-95 cursor-pointer ${
+                                customSets === s
+                                  ? "bg-[#0A0A0A] border-[#0A0A0A] text-white shadow-2xs"
+                                  : "bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-400"
+                              }`}
+                            >
+                              {s === 1 ? "1 Set" : `Best of ${s}`}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 w-12">
+                          {p.sport === "PADEL" || p.sport === "TENNIS" ? "Games" : "Points"}
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {(p.sport === "PADEL" || p.sport === "TENNIS"
+                            ? [4, 6, 8, 9]
+                            : [11, 15, 21, 25, 30]
+                          ).map((pts) => (
+                            <button
+                              key={pts}
+                              type="button"
+                              onClick={() => applyCustomSetsPoints(customSets, pts)}
+                              className={`h-7 px-2.5 rounded-lg text-[11px] font-bold border transition-all active:scale-95 cursor-pointer ${
+                                customPoints === pts
+                                  ? "bg-[#FF5A47] border-[#FF5A47] text-white shadow-2xs"
+                                  : "bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-400"
+                              }`}
+                            >
+                              {pts}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </>
+                  )}
                   <div className="flex gap-2 pt-0.5">
                     <input
                       type="text"
@@ -326,89 +467,145 @@ export function StepPrizeDivisions(p: StepPrizeDivisionsProps) {
               )}
             </div>
 
-            {/* Match Shuttlecock */}
-            <div className="space-y-2">
-              <div className="h-7 flex items-center justify-between gap-2">
-                <label className="text-[10px] font-black uppercase tracking-wider text-slate-500">
-                  MATCH SHUTTLECOCK
-                </label>
-                <div className="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
-                  {SHUTTLE_TYPES.map((type) => (
-                    <button
-                      key={type}
-                      type="button"
-                      onClick={() => {
-                        const firstModel = SHUTTLE_MODELS_BY_TYPE[type][0].value;
-                        setCustomEquipOpen(false);
-                        setCustomShuttleDraft("");
-                        setShuttle(type, firstModel);
-                      }}
-                      className={`px-2.5 py-0.5 rounded-md text-[10px] font-black transition-all duration-150 cursor-pointer ${
-                        parsedShuttleType === type
-                          ? "bg-[#0A0A0A] text-white shadow-2xs"
-                          : "text-slate-500 hover:text-slate-900"
-                      }`}
-                    >
-                      {type}
-                    </button>
-                  ))}
+            {/* Match Shuttlecock / Sport Equipment */}
+            {(!p.sport || p.sport === "BADMINTON") ? (
+              <div className="space-y-2">
+                <div className="h-7 flex items-center justify-between gap-2">
+                  <label className="text-[10px] font-black uppercase tracking-wider text-slate-500">
+                    MATCH SHUTTLECOCK
+                  </label>
+                  <div className="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+                    {SHUTTLE_TYPES.map((type) => (
+                      <button
+                        key={type}
+                        type="button"
+                        onClick={() => {
+                          const firstModel = SHUTTLE_MODELS_BY_TYPE[type][0].value;
+                          setCustomEquipOpen(false);
+                          setCustomShuttleDraft("");
+                          setShuttle(type, firstModel);
+                        }}
+                        className={`px-2.5 py-0.5 rounded-md text-[10px] font-black transition-all duration-150 cursor-pointer ${
+                          parsedShuttleType === type
+                            ? "bg-[#0A0A0A] text-white shadow-2xs"
+                            : "text-slate-500 hover:text-slate-900"
+                        }`}
+                      >
+                        {type}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
-              <CustomDropdown
-                value={customEquipOpen ? "__CUSTOM__" : parsedShuttleModel}
-                onChange={(val) => {
-                  if (val === "__CUSTOM__") {
-                    setCustomEquipOpen(true);
-                    setCustomShuttleDraft(isPresetModel ? "" : parsedShuttleModel);
-                  } else {
-                    setCustomEquipOpen(false);
-                    setShuttle(parsedShuttleType, val);
+                <CustomDropdown
+                  value={customEquipOpen ? "__CUSTOM__" : parsedShuttleModel}
+                  onChange={(val) => {
+                    if (val === "__CUSTOM__") {
+                      setCustomEquipOpen(true);
+                      setCustomShuttleDraft(isPresetModel ? "" : parsedShuttleModel);
+                    } else {
+                      setCustomEquipOpen(false);
+                      setShuttle(parsedShuttleType, val);
+                    }
+                  }}
+                  options={
+                    !isPresetModel && parsedShuttleModel.trim()
+                      ? [
+                          { value: parsedShuttleModel, label: parsedShuttleModel, badge: "Custom" },
+                          ...shuttleModels,
+                        ]
+                      : shuttleModels
                   }
-                }}
-                options={
-                  !isPresetModel && parsedShuttleModel.trim()
-                    ? [
-                        { value: parsedShuttleModel, label: parsedShuttleModel, badge: "Custom" },
-                        ...shuttleModels,
-                      ]
-                    : shuttleModels
-                }
-              />
-              {customEquipOpen && (
-                <div className="flex gap-2 animate-in fade-in slide-in-from-top-1 duration-150">
-                  <input
-                    type="text"
-                    value={customShuttleDraft}
-                    onChange={(e) => setCustomShuttleDraft(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && customShuttleDraft.trim()) {
-                        e.preventDefault();
+                />
+                {customEquipOpen && (
+                  <div className="flex gap-2 animate-in fade-in slide-in-from-top-1 duration-150">
+                    <input
+                      type="text"
+                      value={customShuttleDraft}
+                      onChange={(e) => setCustomShuttleDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && customShuttleDraft.trim()) {
+                          e.preventDefault();
+                          setShuttle(parsedShuttleType, customShuttleDraft.trim());
+                          setCustomEquipOpen(false);
+                        }
+                      }}
+                      placeholder={
+                        parsedShuttleType === "Nylon"
+                          ? "Enter nylon shuttle (e.g. Yonex Mavis 350)"
+                          : "Enter feather shuttle (e.g. Yonex AS-20)"
+                      }
+                      className="min-w-0 flex-1 h-9 px-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:border-[#0A0A0A] focus:outline-none transition-colors"
+                    />
+                    <button
+                      type="button"
+                      disabled={!customShuttleDraft.trim()}
+                      onClick={() => {
                         setShuttle(parsedShuttleType, customShuttleDraft.trim());
                         setCustomEquipOpen(false);
-                      }
-                    }}
-                    placeholder={
-                      parsedShuttleType === "Nylon"
-                        ? "Enter nylon shuttle (e.g. Yonex Mavis 350)"
-                        : "Enter feather shuttle (e.g. Yonex AS-20)"
-                    }
-                    className="min-w-0 flex-1 h-9 px-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:border-[#0A0A0A] focus:outline-none transition-colors"
-                  />
-                  <button
-                    type="button"
-                    disabled={!customShuttleDraft.trim()}
-                    onClick={() => {
-                      setShuttle(parsedShuttleType, customShuttleDraft.trim());
-                      setCustomEquipOpen(false);
-                    }}
-                    className="h-9 px-3.5 rounded-xl bg-[#0A0A0A] hover:bg-slate-800 text-white text-xs font-bold disabled:opacity-40 cursor-pointer shrink-0 inline-flex items-center gap-1 transition-all active:scale-95"
-                  >
-                    <Check className="w-3.5 h-3.5" />
-                    Apply
-                  </button>
+                      }}
+                      className="h-9 px-3.5 rounded-xl bg-[#0A0A0A] hover:bg-slate-800 text-white text-xs font-bold disabled:opacity-40 cursor-pointer shrink-0 inline-flex items-center gap-1 transition-all active:scale-95"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      Apply
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <div className="h-7 flex items-center justify-between gap-2">
+                  <label className="text-[10px] font-black uppercase tracking-wider text-slate-500">
+                    OFFICIAL MATCH BALL / GEAR ({SPORT_CATALOG[p.sport].label.toUpperCase()})
+                  </label>
                 </div>
-              )}
-            </div>
+                <CustomDropdown
+                  value={
+                    SPORT_CATALOG[p.sport].equipmentOptions.includes(p.matchShuttlecock)
+                      ? p.matchShuttlecock
+                      : "__CUSTOM__"
+                  }
+                  onChange={(val) => {
+                    if (val === "__CUSTOM__") {
+                      setCustomEquipOpen(true);
+                      setCustomShuttleDraft(p.matchShuttlecock);
+                    } else {
+                      setCustomEquipOpen(false);
+                      p.setMatchShuttlecock(val);
+                    }
+                  }}
+                  options={[
+                    ...SPORT_CATALOG[p.sport].equipmentOptions.map((item) => ({
+                      value: item,
+                      label: item,
+                    })),
+                    { value: "__CUSTOM__", label: "Custom Equipment...", badge: "Custom" },
+                  ]}
+                />
+                {customEquipOpen && (
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={customShuttleDraft}
+                      onChange={(e) => setCustomShuttleDraft(e.target.value)}
+                      placeholder={`Enter ${SPORT_CATALOG[p.sport].label} ball or gear`}
+                      className="min-w-0 flex-1 h-9 px-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:border-[#0A0A0A] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={!customShuttleDraft.trim()}
+                      onClick={() => {
+                        p.setMatchShuttlecock(customShuttleDraft.trim());
+                        setCustomEquipOpen(false);
+                      }}
+                      className="h-9 px-3.5 rounded-xl bg-[#0A0A0A] hover:bg-slate-800 text-white text-xs font-bold disabled:opacity-40 cursor-pointer shrink-0 inline-flex items-center gap-1"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      Apply
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </section>

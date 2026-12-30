@@ -10,9 +10,14 @@ export const USER_ROLES: Record<UserRole, string> = {
 export const SPORTS: { label: string; value: SportType; icon: string }[] = [
   { label: "Badminton", value: "BADMINTON", icon: "🏸" },
   { label: "Pickleball", value: "PICKLEBALL", icon: "🏓" },
+  { label: "Padel", value: "PADEL", icon: "🎾" },
   { label: "Table Tennis", value: "TABLE_TENNIS", icon: "🏓" },
   { label: "Tennis", value: "TENNIS", icon: "🎾" },
-  { label: "Padel", value: "PADEL", icon: "🎾" },
+  { label: "Squash", value: "SQUASH", icon: "🥎" },
+  { label: "Box Cricket", value: "BOX_CRICKET", icon: "🏏" },
+  { label: "Futsal / 5s", value: "FUTSAL", icon: "⚽" },
+  { label: "3x3 Basketball", value: "BASKETBALL_3X3", icon: "🏀" },
+  { label: "Volleyball", value: "VOLLEYBALL", icon: "🏐" },
 ];
 
 export const TOURNAMENT_STATUSES: Record<TournamentStatus, { label: string; color: string }> = {

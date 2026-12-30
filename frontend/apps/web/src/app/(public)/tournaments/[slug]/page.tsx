@@ -107,7 +107,7 @@ export default function TournamentDetailPage({ params }: PageProps) {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-navy text-sm font-bold text-white">
+      <div className="flex min-h-screen items-center justify-center bg-transparent text-sm font-bold text-white">
         Loading tournament...
       </div>
     );
@@ -115,7 +115,7 @@ export default function TournamentDetailPage({ params }: PageProps) {
 
   if (missing || !tournament) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-navy px-6 text-center text-white">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-transparent px-6 text-center text-white">
         <h1 className="text-2xl font-black">This tournament is not available</h1>
         <p className="text-sm text-slate-300 max-w-md">
           The link may be old, or the event is still waiting for Boss approval.
@@ -133,7 +133,7 @@ export default function TournamentDetailPage({ params }: PageProps) {
   const quotedTotal = quote?.total ?? quotedEntry + quotedFee;
 
   return (
-    <div className="min-h-screen bg-navy pb-20 text-white">
+    <div className="min-h-screen bg-transparent pb-20 text-white">
       <div className="sticky top-0 z-30 border-b border-white/10 bg-navy/80 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
           <Link href="/tournaments" className="flex items-center gap-1.5 text-xs font-bold text-slate-300 hover:text-white">
