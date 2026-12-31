@@ -81,7 +81,7 @@ export function JoinModal({
   const roleLabel = role === "host" ? "Host" : "Player";
 
   const finalizeBackendAuth = async (res: AuthApiResponse, label?: string) => {
-    let activeToken = res.accessToken;
+    const activeToken = res.accessToken;
     let rawUser = res.user;
     const isHost = role === "host";
     const roles = Array.isArray(rawUser.roles)
@@ -167,7 +167,7 @@ export function JoinModal({
       aria-modal="true"
     >
       <div
-        className="relative w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl bg-white border border-navy/10 p-6 sm:p-8 shadow-2xl text-navy"
+        className="nh-light-card [color-scheme:light] relative w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl bg-white border border-white/15 p-6 sm:p-8 shadow-[0_32px_90px_rgba(0,0,0,0.75)] text-[#0f1320] animate-[fade-up_0.3s_cubic-bezier(0.22,1,0.36,1)_both]"
         onClick={(e) => e.stopPropagation()}
         onMouseDown={(e) => e.stopPropagation()}
       >
@@ -181,7 +181,7 @@ export function JoinModal({
           type="button"
           aria-label="Close dialog"
           title="Close dialog"
-          className="absolute right-5 top-5 p-2 rounded-full text-navy/50 hover:text-navy hover:bg-[#F8F5EF] transition-colors cursor-pointer z-10 flex items-center justify-center"
+          className="absolute right-5 top-5 p-2 rounded-full text-[#0f1320]/50 hover:text-[#0f1320] hover:bg-[#f3f4f6] transition-colors cursor-pointer z-10 flex items-center justify-center"
         >
           <X className="w-5 h-5" />
         </button>
@@ -190,14 +190,14 @@ export function JoinModal({
         <GelavuLogo variant="light" size="md" href="" className="mb-4" />
 
         {/* Mode Switcher Tabs */}
-        <div className="inline-flex rounded-full bg-[#F8F5EF] p-1 border border-navy/10 text-xs font-bold mb-4">
+        <div className="inline-flex rounded-full bg-[#f3f4f6] p-1 border border-[#0f1320]/10 text-xs font-bold mb-4">
           <button
             type="button"
             onClick={() => setModalMode("login")}
             className={`flex items-center gap-1.5 px-4 py-1.5 rounded-full transition-all cursor-pointer ${
               isLogin
-                ? "bg-navy text-white shadow-sm font-black"
-                : "text-navy/60 hover:text-navy"
+                ? "bg-[#0f1320] text-[#ffc300] shadow-sm font-bold"
+                : "text-[#0f1320]/60 hover:text-[#0f1320]"
             }`}
           >
             <LogIn className="w-3.5 h-3.5" />
@@ -208,8 +208,8 @@ export function JoinModal({
             onClick={() => setModalMode("join")}
             className={`flex items-center gap-1.5 px-4 py-1.5 rounded-full transition-all cursor-pointer ${
               !isLogin
-                ? "bg-navy text-white shadow-sm font-black"
-                : "text-navy/60 hover:text-navy"
+                ? "bg-[#0f1320] text-[#ffc300] shadow-sm font-bold"
+                : "text-[#0f1320]/60 hover:text-[#0f1320]"
             }`}
           >
             <UserPlus className="w-3.5 h-3.5" />
@@ -219,13 +219,13 @@ export function JoinModal({
 
         {/* Heading */}
         <div>
-          <span className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-coral block">
+          <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#0f1320]/55 block">
             {isLogin ? "Welcome back" : "Your game starts here"}
           </span>
-          <h2 className="text-2xl font-black text-navy tracking-tight mt-1">
+          <h2 className="text-2xl font-bold text-[#0f1320] tracking-tight mt-1">
             {isLogin ? "Sign in to your account" : "Create your account"}
           </h2>
-          <p className="text-xs text-navy/60 mt-1 leading-relaxed">
+          <p className="text-xs sm:text-sm text-[#0f1320]/65 mt-1 leading-relaxed">
             Pick Player or Host, then continue with Google or email.
           </p>
         </div>
@@ -235,29 +235,29 @@ export function JoinModal({
           <button
             type="button"
             onClick={() => setRole("player")}
-            className={`p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between ${
+            className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
               role === "player"
-                ? "border-navy bg-navy text-white shadow-md"
-                : "border-navy/10 bg-[#F8F5EF] hover:border-navy/25 hover:bg-[#F4EDE0] text-navy"
+                ? "border-[#0f1320] bg-[#0f1320] text-white shadow-md"
+                : "border-[#0f1320]/12 bg-[#f6f7f9] hover:border-[#0f1320]/30 text-[#0f1320]"
             }`}
           >
             <div className="flex items-center justify-between mb-2">
-              <Trophy className={`w-4 h-4 ${role === "player" ? "text-coral" : "text-navy/60"}`} />
+              <Trophy className={`w-4 h-4 ${role === "player" ? "text-[#ffc300]" : "text-[#0f1320]/60"}`} />
               <span
                 className={`flex h-4 w-4 items-center justify-center rounded-full border ${
                   role === "player"
-                    ? "border-coral bg-coral text-white"
-                    : "border-navy/20 bg-white"
+                    ? "border-[#ffc300] bg-[#ffc300] text-[#06070a]"
+                    : "border-[#0f1320]/20 bg-white"
                 }`}
               >
                 {role === "player" && <Check className="w-2.5 h-2.5 stroke-[3]" />}
               </span>
             </div>
             <div>
-              <strong className="block text-sm font-black">Player</strong>
+              <strong className="block text-sm font-bold">Player</strong>
               <small
                 className={`text-[11px] block mt-0.5 leading-snug ${
-                  role === "player" ? "text-white/75" : "text-navy/60"
+                  role === "player" ? "text-white/75" : "text-[#0f1320]/60"
                 }`}
               >
                 Find events &amp; track rank
@@ -268,29 +268,29 @@ export function JoinModal({
           <button
             type="button"
             onClick={() => setRole("host")}
-            className={`p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between ${
+            className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
               role === "host"
-                ? "border-navy bg-navy text-white shadow-md"
-                : "border-navy/10 bg-[#F8F5EF] hover:border-navy/25 hover:bg-[#F4EDE0] text-navy"
+                ? "border-[#0f1320] bg-[#0f1320] text-white shadow-md"
+                : "border-[#0f1320]/12 bg-[#f6f7f9] hover:border-[#0f1320]/30 text-[#0f1320]"
             }`}
           >
             <div className="flex items-center justify-between mb-2">
-              <Building2 className={`w-4 h-4 ${role === "host" ? "text-coral" : "text-navy/60"}`} />
+              <Building2 className={`w-4 h-4 ${role === "host" ? "text-[#ffc300]" : "text-[#0f1320]/60"}`} />
               <span
                 className={`flex h-4 w-4 items-center justify-center rounded-full border ${
                   role === "host"
-                    ? "border-coral bg-coral text-white"
-                    : "border-navy/20 bg-white"
+                    ? "border-[#ffc300] bg-[#ffc300] text-[#06070a]"
+                    : "border-[#0f1320]/20 bg-white"
                 }`}
               >
                 {role === "host" && <Check className="w-2.5 h-2.5 stroke-[3]" />}
               </span>
             </div>
             <div>
-              <strong className="block text-sm font-black">Host</strong>
+              <strong className="block text-sm font-bold">Host</strong>
               <small
                 className={`text-[11px] block mt-0.5 leading-snug ${
-                  role === "host" ? "text-white/75" : "text-navy/60"
+                  role === "host" ? "text-white/75" : "text-[#0f1320]/60"
                 }`}
               >
                 Create &amp; run tournaments
@@ -308,47 +308,47 @@ export function JoinModal({
 
         {/* Divider */}
         <div className="relative my-4 flex items-center">
-          <div className="flex-grow border-t border-navy/10" />
-          <span className="mx-3 shrink-0 text-[10px] font-bold uppercase tracking-wider text-navy/40">
+          <div className="flex-grow border-t border-[#0f1320]/12" />
+          <span className="mx-3 shrink-0 text-[10px] font-bold uppercase tracking-wider text-[#0f1320]/45">
             or with email
           </span>
-          <div className="flex-grow border-t border-navy/10" />
+          <div className="flex-grow border-t border-[#0f1320]/12" />
         </div>
 
         {/* Email & Password Form */}
-        <form onSubmit={handleSubmit} className="space-y-3">
+        <form onSubmit={handleSubmit} className="space-y-3.5">
           {!isLogin && (
             <div>
-              <label className="block text-xs font-bold text-navy mb-1">
+              <label className="block text-xs font-bold text-[#0f1320] mb-1.5">
                 Full name
               </label>
-              <div className="flex items-center rounded-2xl border border-navy/15 bg-[#F8F5EF]/70 px-3.5 py-2.5 focus-within:border-navy focus-within:bg-white focus-within:ring-2 focus-within:ring-coral/20 transition-all">
-                <UserIcon className="w-4 h-4 text-navy/45 mr-2.5 shrink-0" />
+              <div className="flex items-center rounded-2xl border border-[#0f1320]/15 bg-[#f6f7f9] px-3.5 py-2.5 focus-within:bg-white focus-within:border-[#0f1320] transition-all">
+                <UserIcon className="w-4 h-4 text-[#0f1320]/45 mr-2.5 shrink-0" />
                 <input
                   type="text"
                   autoComplete="name"
                   placeholder="Arjun Rao"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="w-full bg-transparent text-sm font-semibold text-navy placeholder:text-navy/35 outline-none"
+                  className="w-full bg-transparent text-sm font-semibold text-[#0f1320] placeholder:text-[#0f1320]/40 outline-none"
                   required
                 />
               </div>
             </div>
           )}
           <div>
-            <label className="block text-xs font-bold text-navy mb-1">
+            <label className="block text-xs font-bold text-[#0f1320] mb-1.5">
               Email address
             </label>
-            <div className="flex items-center rounded-2xl border border-navy/15 bg-[#F8F5EF]/70 px-3.5 py-2.5 focus-within:border-navy focus-within:bg-white focus-within:ring-2 focus-within:ring-coral/20 transition-all">
-              <Mail className="w-4 h-4 text-navy/45 mr-2.5 shrink-0" />
+            <div className="flex items-center rounded-2xl border border-[#0f1320]/15 bg-[#f6f7f9] px-3.5 py-2.5 focus-within:bg-white focus-within:border-[#0f1320] transition-all">
+              <Mail className="w-4 h-4 text-[#0f1320]/45 mr-2.5 shrink-0" />
               <input
                 type="email"
                 autoComplete="email"
                 placeholder="you@gmail.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-transparent text-sm font-semibold text-navy placeholder:text-navy/35 outline-none"
+                className="w-full bg-transparent text-sm font-semibold text-[#0f1320] placeholder:text-[#0f1320]/40 outline-none"
                 required
                 autoFocus
               />
@@ -356,25 +356,25 @@ export function JoinModal({
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-navy mb-1">
+            <label className="block text-xs font-bold text-[#0f1320] mb-1.5">
               Password
             </label>
-            <div className="flex items-center rounded-2xl border border-navy/15 bg-[#F8F5EF]/70 px-3.5 py-2.5 focus-within:border-navy focus-within:bg-white focus-within:ring-2 focus-within:ring-coral/20 transition-all">
-              <Lock className="w-4 h-4 text-navy/45 mr-2.5 shrink-0" />
+            <div className="flex items-center rounded-2xl border border-[#0f1320]/15 bg-[#f6f7f9] px-3.5 py-2.5 focus-within:bg-white focus-within:border-[#0f1320] transition-all">
+              <Lock className="w-4 h-4 text-[#0f1320]/45 mr-2.5 shrink-0" />
               <input
                 type={showPassword ? "text" : "password"}
                 autoComplete={isLogin ? "current-password" : "new-password"}
                 placeholder={isLogin ? "Enter your password" : "Min 8 characters"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-transparent text-sm font-semibold text-navy placeholder:text-navy/35 outline-none"
+                className="w-full bg-transparent text-sm font-semibold text-[#0f1320] placeholder:text-[#0f1320]/40 outline-none"
                 required
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
                 aria-label={showPassword ? "Hide password" : "Show password"}
-                className="ml-2 text-navy/45 hover:text-navy transition-colors cursor-pointer"
+                className="ml-2 text-[#0f1320]/45 hover:text-[#0f1320] transition-colors cursor-pointer"
               >
                 {showPassword ? (
                   <EyeOff className="w-4 h-4" />
@@ -387,31 +387,31 @@ export function JoinModal({
 
           {!isLogin && (
             <div>
-              <label className="block text-xs font-bold text-navy mb-1">
+              <label className="block text-xs font-bold text-[#0f1320] mb-1.5">
                 Confirm password
               </label>
               <div
-                className={`flex items-center rounded-2xl border bg-[#F8F5EF]/70 px-3.5 py-2.5 focus-within:bg-white focus-within:ring-2 transition-all ${
+                className={`flex items-center rounded-2xl border bg-[#f6f7f9] px-3.5 py-2.5 focus-within:bg-white transition-all ${
                   confirmPassword && confirmPassword !== password
-                    ? "border-rose-400 focus-within:border-rose-500 focus-within:ring-rose-200"
-                    : "border-navy/15 focus-within:border-navy focus-within:ring-coral/20"
+                    ? "border-rose-400 focus-within:border-rose-500"
+                    : "border-[#0f1320]/15 focus-within:border-[#0f1320]"
                 }`}
               >
-                <Lock className="w-4 h-4 text-navy/45 mr-2.5 shrink-0" />
+                <Lock className="w-4 h-4 text-[#0f1320]/45 mr-2.5 shrink-0" />
                 <input
                   type={showConfirmPassword ? "text" : "password"}
                   autoComplete="new-password"
                   placeholder="Re-enter your password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="w-full bg-transparent text-sm font-semibold text-navy placeholder:text-navy/35 outline-none"
+                  className="w-full bg-transparent text-sm font-semibold text-[#0f1320] placeholder:text-[#0f1320]/40 outline-none"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword((v) => !v)}
                   aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
-                  className="ml-2 text-navy/45 hover:text-navy transition-colors cursor-pointer"
+                  className="ml-2 text-[#0f1320]/45 hover:text-[#0f1320] transition-colors cursor-pointer"
                 >
                   {showConfirmPassword ? (
                     <EyeOff className="w-4 h-4" />
@@ -421,7 +421,7 @@ export function JoinModal({
                 </button>
               </div>
               {confirmPassword && confirmPassword !== password && (
-                <p className="mt-1 text-[11px] font-semibold text-rose-500">
+                <p className="mt-1 text-xs font-semibold text-rose-500">
                   Passwords do not match
                 </p>
               )}
@@ -431,7 +431,7 @@ export function JoinModal({
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full rounded-full bg-coral hover:bg-[#f05648] active:scale-[0.99] disabled:opacity-60 text-white py-3 px-5 text-sm font-extrabold transition-all flex items-center justify-center gap-2 cursor-pointer shadow-[0_10px_24px_rgba(255,104,91,0.3)]"
+            className="w-full rounded-full bg-gradient-to-r from-[#ffc300] to-[#ff9f00] hover:brightness-105 active:scale-[0.99] disabled:opacity-60 text-[#06070a] py-3.5 px-5 text-sm font-bold transition-all flex items-center justify-center gap-2 cursor-pointer shadow-[0_10px_28px_rgba(255,180,0,0.3)]"
           >
             <span>
               {isLoading
@@ -452,17 +452,17 @@ export function JoinModal({
             <button
               type="button"
               onClick={() => setModalMode("join")}
-              className="text-xs text-navy/60 hover:text-navy transition-colors font-medium cursor-pointer"
+              className="text-xs text-[#0f1320]/65 hover:text-[#0f1320] transition-colors font-medium cursor-pointer"
             >
-              New to Gelavu? <strong className="text-navy underline">Create an account</strong>
+              New to Gelavu? <strong className="text-[#0f1320] underline">Create an account</strong>
             </button>
           ) : (
             <button
               type="button"
               onClick={() => setModalMode("login")}
-              className="text-xs text-navy/60 hover:text-navy transition-colors font-medium cursor-pointer"
+              className="text-xs text-[#0f1320]/65 hover:text-[#0f1320] transition-colors font-medium cursor-pointer"
             >
-              Already have an account? <strong className="text-navy underline">Log in here</strong>
+              Already have an account? <strong className="text-[#0f1320] underline">Log in here</strong>
             </button>
           )}
         </div>

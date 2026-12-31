@@ -10,6 +10,7 @@ interface PartnerRequestRow {
   recipient_id: string;
   category: string;
   court_role?: string;
+  message?: string | null;
   compatibility_score: number;
   ai_reason?: string | null;
   status: "PENDING" | "ACCEPTED" | "DECLINED" | "CANCELLED";
@@ -23,8 +24,15 @@ interface PartnerRequestRow {
   tournament?: { id: string; title: string; slug: string } | null;
 }
 
+const ROLE_LABELS: Record<string, string> = {
+  FRONT_NET: "Net / Front",
+  BACK_SMASH: "Back / Baseline",
+  LEFT_COURT: "Left Side (Ad)",
+  RIGHT_COURT: "Right Side (Deuce)",
+};
+
 function CountdownBadge({ expiresAt }: { expiresAt?: string | null }) {
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
@@ -34,7 +42,7 @@ function CountdownBadge({ expiresAt }: { expiresAt?: string | null }) {
   const m = Math.floor(diff / 60);
   const s = diff % 60;
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-800">
+    <span className="inline-flex items-center gap-1 rounded-full bg-[#ffc300]/15 border border-[#ffc300]/30 px-2.5 py-0.5 text-[11px] font-bold text-[#ffc300]">
       <Clock className="w-3 h-3" />
       <span>{diff > 0 ? `${m}:${String(s).padStart(2, "0")}` : "Expired"}</span>
     </span>
@@ -47,6 +55,7 @@ export function PartnerRequestsList({
   outgoing,
   busyId,
   onRespond,
+  onCancel,
   onPayShare,
   onRefundOrRematch,
 }: {
@@ -55,9 +64,16 @@ export function PartnerRequestsList({
   outgoing: PartnerRequestRow[];
   busyId: string | null;
   onRespond: (id: string, action: "ACCEPTED" | "DECLINED") => void;
+  onCancel: (id: string) => void;
   onPayShare: (id: string, mode: "HALF" | "COVER_REMAINING") => void;
   onRefundOrRematch: (id: string, choice: "REMATCH_CREDIT" | "INSTANT_REFUND") => void;
 }) {
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNowMs(Date.now()), 15000);
+    return () => clearInterval(t);
+  }, []);
+
   const all = [
     ...incoming.map((r) => ({ ...r, direction: "IN" as const })),
     ...outgoing.map((r) => ({ ...r, direction: "OUT" as const })),
@@ -65,7 +81,7 @@ export function PartnerRequestsList({
 
   if (all.length === 0) {
     return (
-      <div className="rounded-3xl bg-white border border-[#E8E2D8] p-8 text-center text-xs text-slate-500">
+      <div className="rounded-3xl bg-[#0d1016] border border-white/10 p-8 text-center text-sm text-[#9aa0a9]">
         No partner challenges yet. Send a Court Formation challenge from skill matches.
       </div>
     );
@@ -80,83 +96,122 @@ export function PartnerRequestsList({
         const partnerPaid = isSender ? r.recipient_paid_amount || 0 : r.sender_paid_amount || 0;
         const total = r.entry_fee_total || 1200;
         const half = Math.ceil(total / 2);
+        const isExpired =
+          Boolean(r.expires_at) && new Date(r.expires_at!).getTime() < nowMs;
+        const roleLabel = ROLE_LABELS[r.court_role || "FRONT_NET"] || r.court_role || "Net / Front";
 
         return (
           <div
             key={r.id}
-            className="rounded-3xl bg-white border border-[#E8E2D8] p-4 sm:p-5 space-y-3 shadow-2xs"
+            className="rounded-3xl bg-gradient-to-br from-[#13161f] to-[#090b10] border border-white/15 p-5 space-y-3.5 shadow-[0_16px_45px_rgba(0,0,0,0.45)]"
           >
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-coral">
-                  {r.direction === "IN" ? "Incoming Challenge" : "Sent Challenge"} • {r.court_role || "FRONT_NET"}
+                <span className="text-xs font-bold uppercase tracking-wider text-[#ffc300]">
+                  {r.direction === "IN" ? "Incoming Invite" : "Sent Invite"} · {roleLabel}
                 </span>
-                <p className="text-sm font-black text-slate-900 truncate mt-0.5">
+                <p className="text-lg font-bold text-white truncate mt-0.5">
                   {partnerName || "Player"}
                 </p>
-                <p className="text-[11px] text-slate-500 truncate">
+                <p className="text-sm text-[#c7dad9]/85 truncate">
                   {r.category}
-                  {r.tournament ? ` • ${r.tournament.title}` : ""}
+                  {r.tournament ? ` · ${r.tournament.title}` : ""}
                 </p>
               </div>
-              <div className="flex flex-col items-end gap-1 shrink-0">
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-black text-emerald-700">
-                  <Sparkles className="w-3 h-3" />
+              <div className="flex flex-col items-end gap-1.5 shrink-0">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#6dff9c]/10 border border-[#6dff9c]/30 px-3 py-0.5 text-xs font-bold text-[#6dff9c]">
+                  <Sparkles className="w-3.5 h-3.5" />
                   {r.compatibility_score}%
                 </span>
-                {r.status !== "DECLINED" && r.split_status !== "BOTH_PAID" && (
-                  <CountdownBadge expiresAt={r.expires_at} />
-                )}
+                {r.status !== "DECLINED" &&
+                  r.status !== "CANCELLED" &&
+                  r.split_status !== "BOTH_PAID" && (
+                    <CountdownBadge expiresAt={r.expires_at} />
+                  )}
               </div>
             </div>
 
+            {r.message && (
+              <p className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-sm text-[#eef0f3] leading-relaxed">
+                &ldquo;{r.message}&rdquo;
+              </p>
+            )}
+
+            {r.status === "PENDING" && r.direction === "OUT" && (
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
+                <span className="text-sm text-[#c7dad9]">
+                  {isExpired ? (
+                    "Invite expired — send a new one from Suggestions."
+                  ) : (
+                    <>
+                      Waiting for <strong className="text-white">{partnerName || "partner"}</strong> to accept · Split-Pay opens next
+                    </>
+                  )}
+                </span>
+                {!isExpired && (
+                  <button
+                    type="button"
+                    disabled={busyId === r.id}
+                    onClick={() => onCancel(r.id)}
+                    className="shrink-0 rounded-full border border-white/15 px-3.5 py-1.5 text-xs font-semibold text-[#eef0f3] hover:border-[#ff5c7a]/60 hover:text-[#ff5c7a] transition cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
+            )}
+
             {r.status === "PENDING" && r.direction === "IN" && (
-              <div className="grid grid-cols-2 gap-2 pt-1">
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
                 <button
                   type="button"
                   disabled={busyId === r.id}
                   onClick={() => onRespond(r.id, "DECLINED")}
-                  className="min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-full border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                  className="min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-full border border-white/15 text-sm font-bold text-[#c7dad9] hover:bg-white/10 hover:text-white cursor-pointer"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-4 h-4" />
                   <span>Decline</span>
                 </button>
                 <button
                   type="button"
                   disabled={busyId === r.id}
                   onClick={() => onRespond(r.id, "ACCEPTED")}
-                  className="min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer"
+                  className="min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-full bg-[#6dff9c] hover:bg-white text-[#06070a] text-sm font-bold cursor-pointer"
                 >
-                  <Check className="w-3.5 h-3.5" />
+                  <Check className="w-4 h-4" />
                   <span>Accept &amp; Split-Pay</span>
                 </button>
               </div>
             )}
 
             {r.status === "ACCEPTED" && r.split_status !== "BOTH_PAID" && (
-              <div className="rounded-2xl bg-[#FAF8F4] border border-[#E8E2D8] p-3 space-y-2.5">
-                <div className="flex items-center justify-between text-[11px] font-bold text-slate-700">
+              <div className="rounded-2xl bg-white/[0.03] border border-white/10 p-4 space-y-3">
+                <div className="flex items-center justify-between text-sm font-semibold text-[#c7dad9]">
                   <span>Your 50%: {myPaid > 0 ? `Paid ₹${myPaid}` : `Due ₹${half}`}</span>
                   <span>Partner: {partnerPaid > 0 ? `Paid ₹${partnerPaid}` : "Pending"}</span>
                 </div>
 
-                {myPaid === 0 ? (
+                {isExpired && myPaid === 0 ? (
+                  <p className="text-xs text-[#ffc300] font-semibold">
+                    15-minute split-pay hold expired. Send a fresh invite to pair up.
+                  </p>
+                ) : myPaid === 0 ? (
                   <button
                     type="button"
                     disabled={busyId === r.id}
                     onClick={() => onPayShare(r.id, "HALF")}
-                    className="w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-full bg-coral hover:bg-[#f05648] text-white text-xs font-extrabold cursor-pointer"
+                    className="w-full min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#ffc300] to-[#ff9f00] hover:brightness-110 text-[#06070a] text-xs font-bold cursor-pointer"
                   >
                     <CreditCard className="w-3.5 h-3.5" />
                     <span>Pay My 50% (₹{half})</span>
                   </button>
                 ) : (
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-3 gap-2">
                     <button
                       type="button"
                       disabled={busyId === r.id}
                       onClick={() => onPayShare(r.id, "COVER_REMAINING")}
-                      className="min-h-[38px] rounded-full bg-slate-900 text-white text-[11px] font-bold cursor-pointer px-2"
+                      className="min-h-[38px] rounded-full bg-[#ffc300] hover:bg-white text-[#06070a] text-xs font-bold cursor-pointer px-2 transition-colors"
                     >
                       Cover Rest (₹{total - myPaid})
                     </button>
@@ -164,10 +219,18 @@ export function PartnerRequestsList({
                       type="button"
                       disabled={busyId === r.id}
                       onClick={() => onRefundOrRematch(r.id, "REMATCH_CREDIT")}
-                      className="min-h-[38px] inline-flex items-center justify-center gap-1 rounded-full border border-slate-300 bg-white text-[11px] font-bold text-slate-700 cursor-pointer px-2"
+                      className="min-h-[38px] inline-flex items-center justify-center gap-1 rounded-full border border-white/15 bg-white/[0.04] hover:border-[#ffc300] text-xs font-semibold text-[#eef0f3] cursor-pointer px-2 transition-colors"
                     >
                       <RefreshCw className="w-3 h-3" />
-                      <span>Rematch / Refund</span>
+                      <span>Wallet Credit</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyId === r.id}
+                      onClick={() => onRefundOrRematch(r.id, "INSTANT_REFUND")}
+                      className="min-h-[38px] inline-flex items-center justify-center rounded-full border border-white/15 bg-white/[0.04] hover:border-[#6dff9c] text-xs font-semibold text-[#eef0f3] cursor-pointer px-2 transition-colors"
+                    >
+                      Instant Refund
                     </button>
                   </div>
                 )}
@@ -175,15 +238,15 @@ export function PartnerRequestsList({
             )}
 
             {r.split_status === "BOTH_PAID" && (
-              <div className="flex items-center justify-between rounded-2xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5">
-                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-800">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+              <div className="flex items-center justify-between rounded-2xl bg-[#6dff9c]/10 border border-[#6dff9c]/30 px-3.5 py-2.5">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6dff9c]">
+                  <ShieldCheck className="w-4 h-4" />
                   <span>Duo Locked &amp; Registered!</span>
                 </span>
                 {r.tournament && (
                   <Link
                     href={`/tournaments/${r.tournament.slug}`}
-                    className="text-xs font-extrabold text-coral hover:underline"
+                    className="text-xs font-bold text-[#ffc300] hover:underline"
                   >
                     View Event →
                   </Link>
@@ -192,7 +255,7 @@ export function PartnerRequestsList({
             )}
 
             {(r.status === "DECLINED" || r.status === "CANCELLED") && (
-              <span className="inline-block rounded-full bg-slate-100 px-3 py-1 text-[10px] font-bold text-slate-500">
+              <span className="inline-block rounded-full bg-white/[0.06] px-3 py-1 text-xs font-semibold text-[#9aa0a9]">
                 {r.split_status === "REFUNDED_CREDIT" ? "Refunded / Rematch Credit Issued" : r.status}
               </span>
             )}

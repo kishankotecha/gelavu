@@ -18,6 +18,16 @@ const GEO_AREAS: Record<string, GeoArea> = {
   "HSR Layout": { name: "HSR Layout", lat: 12.9121, lng: 77.6446 },
   Sarjapur: { name: "Sarjapur", lat: 12.8988, lng: 77.6824 },
   Whitefield: { name: "Whitefield", lat: 12.9698, lng: 77.7499 },
+  "JP Nagar": { name: "JP Nagar", lat: 12.9063, lng: 77.5857 },
+  Jayanagar: { name: "Jayanagar", lat: 12.9299, lng: 77.5824 },
+  "BTM Layout": { name: "BTM Layout", lat: 12.9166, lng: 77.6101 },
+  "Electronic City": { name: "Electronic City", lat: 12.8452, lng: 77.6602 },
+  Marathahalli: { name: "Marathahalli", lat: 12.9591, lng: 77.6974 },
+  Bellandur: { name: "Bellandur", lat: 12.926, lng: 77.6762 },
+  Hebbal: { name: "Hebbal", lat: 13.0358, lng: 77.597 },
+  Yelahanka: { name: "Yelahanka", lat: 13.1007, lng: 77.5963 },
+  Malleshwaram: { name: "Malleshwaram", lat: 13.0055, lng: 77.5692 },
+  Rajajinagar: { name: "Rajajinagar", lat: 12.9982, lng: 77.553 },
 
   // Maharashtra (Mumbai)
   Bandra: { name: "Bandra", lat: 19.0596, lng: 72.8295 },
@@ -55,6 +65,25 @@ const GEO_AREAS: Record<string, GeoArea> = {
 
 const DEFAULT_CENTER = { lat: 12.942, lng: 77.672 };
 const DEFAULT_ZOOM = 12;
+
+function resolveGeo(area: string, items: NearbyTournament[]): GeoArea {
+  const withCoords = items.find(
+    (t) => typeof t.lat === "number" && Number.isFinite(t.lat) && typeof t.lng === "number" && Number.isFinite(t.lng)
+  );
+  if (withCoords && withCoords.lat != null && withCoords.lng != null) {
+    return { name: area, lat: withCoords.lat, lng: withCoords.lng };
+  }
+  if (GEO_AREAS[area]) return GEO_AREAS[area];
+  const lowerArea = area.toLowerCase();
+  const venueText = (items[0]?.venue || "").toLowerCase();
+  for (const [key, geo] of Object.entries(GEO_AREAS)) {
+    const lk = key.toLowerCase();
+    if (lowerArea.includes(lk) || lk.includes(lowerArea) || venueText.includes(lk)) {
+      return geo;
+    }
+  }
+  return { name: area, lat: DEFAULT_CENTER.lat, lng: DEFAULT_CENTER.lng };
+}
 
 // Standard Web Mercator projection
 function projectMercator(
@@ -108,24 +137,6 @@ export function NeighbourhoodMap({
   const containerRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ w: 520, h: 430 });
 
-  // Dynamically calculate the geographic center of the current tournaments' city/state
-  const cityCenter = useMemo(() => {
-    const validCoords = tournaments
-      .map((t) => GEO_AREAS[t.area])
-      .filter((g): g is GeoArea => Boolean(g));
-    if (validCoords.length === 0) return DEFAULT_CENTER;
-    const avgLat =
-      validCoords.reduce((sum, g) => sum + g.lat, 0) / validCoords.length;
-    const avgLng =
-      validCoords.reduce((sum, g) => sum + g.lng, 0) / validCoords.length;
-    return { lat: avgLat, lng: avgLng };
-  }, [tournaments]);
-
-  // Reset panOffset and zoom when switching cities/tournaments
-  useEffect(() => {
-    setPanOffset({ x: 0, y: 0 });
-    setZoom(DEFAULT_ZOOM);
-  }, [tournaments]);
 
   // Dynamically track container size for responsive pin alignment
   useEffect(() => {
@@ -187,22 +198,36 @@ export function NeighbourhoodMap({
     tournaments.forEach((t) =>
       map.set(t.area, [...(map.get(t.area) ?? []), t])
     );
-    return [...map.entries()].filter(([area]) => GEO_AREAS[area]);
+    return [...map.entries()];
   }, [tournaments]);
+
+  // Dynamically calculate the geographic center of the current tournaments
+  const cityCenter = useMemo(() => {
+    if (groups.length === 0) return DEFAULT_CENTER;
+    const validCoords = groups.map(([area, items]) => resolveGeo(area, items));
+    const avgLat =
+      validCoords.reduce((sum, g) => sum + g.lat, 0) / validCoords.length;
+    const avgLng =
+      validCoords.reduce((sum, g) => sum + g.lng, 0) / validCoords.length;
+    return { lat: avgLat, lng: avgLng };
+  }, [groups]);
 
   const selectedArea = tournaments.find((t) => t.id === selectedId)?.area;
 
   // Center smoothly on selected area within the active city/state
   const activeCenter = useMemo(() => {
-    if (selectedArea && GEO_AREAS[selectedArea]) {
-      const g = GEO_AREAS[selectedArea];
-      return {
-        lat: cityCenter.lat * 0.3 + g.lat * 0.7,
-        lng: cityCenter.lng * 0.3 + g.lng * 0.7,
-      };
+    if (selectedArea) {
+      const match = groups.find(([area]) => area === selectedArea);
+      if (match) {
+        const g = resolveGeo(match[0], match[1]);
+        return {
+          lat: cityCenter.lat * 0.3 + g.lat * 0.7,
+          lng: cityCenter.lng * 0.3 + g.lng * 0.7,
+        };
+      }
     }
     return cityCenter;
-  }, [selectedArea, cityCenter]);
+  }, [selectedArea, groups, cityCenter]);
 
   // Drag handlers for smooth map panning
   const handleMouseDown = (e: React.MouseEvent) => {
@@ -310,8 +335,7 @@ export function NeighbourhoodMap({
       {/* REAL GPS ARENA TOURNAMENT PINS                              */}
       {/* ============================================================ */}
       {groups.map(([area, items]) => {
-        const geo = GEO_AREAS[area];
-        if (!geo) return null;
+        const geo = resolveGeo(area, items);
 
         const pt = projectMercator(
           geo.lat,
@@ -350,14 +374,14 @@ export function NeighbourhoodMap({
               {on && (
                 <span
                   aria-hidden="true"
-                  className="absolute inset-0 rounded-full bg-coral/80 motion-safe:animate-ping"
+                  className="absolute inset-0 rounded-full bg-[#ffc300]/80 motion-safe:animate-ping"
                 />
               )}
               <span
-                className={`relative grid h-10 w-10 place-items-center rounded-full text-xs font-black transition duration-200 shadow-lg group-focus-visible:ring-2 group-focus-visible:ring-coral ${
+                className={`relative grid h-10 w-10 place-items-center rounded-full text-xs font-black transition duration-200 shadow-lg group-focus-visible:ring-2 group-focus-visible:ring-[#ffc300] ${
                   on
-                    ? "scale-115 bg-coral text-navy ring-2 ring-white shadow-[0_0_24px_rgba(255,104,91,0.6)]"
-                    : "border-2 border-white/20 bg-[#121929] text-white hover:bg-[#1C263D] group-hover:-translate-y-0.5 group-hover:scale-105"
+                    ? "scale-115 bg-[#ffc300] text-[#0f1320] ring-2 ring-white shadow-[0_0_24px_rgba(255,195,0,0.6)]"
+                    : "border-2 border-white/20 bg-[#0f1320] text-white hover:bg-[#192b88] group-hover:-translate-y-0.5 group-hover:scale-105"
                 }`}
               >
                 {items.length}
@@ -365,10 +389,10 @@ export function NeighbourhoodMap({
             </span>
 
             <span
-              className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold shadow-md whitespace-nowrap transition-colors ${
+              className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold shadow-md whitespace-nowrap transition-colors ${
                 on
-                  ? "bg-coral text-navy font-black ring-1 ring-white/20"
-                  : "bg-navy/95 text-slate-200 border border-white/15 backdrop-blur-md"
+                  ? "bg-[#ffc300] text-[#0f1320] font-bold ring-1 ring-white/20"
+                  : "bg-[#0f1320]/95 text-[#ebebeb] border border-white/15 backdrop-blur-md"
               }`}
             >
               {area}
@@ -381,8 +405,8 @@ export function NeighbourhoodMap({
       {/* MAP CONTROLS & ATTRIBUTION                                   */}
       {/* ============================================================ */}
       {/* Top Left Status Badge */}
-      <div className="absolute top-3 left-3 z-30 flex items-center gap-2 rounded-full bg-navy/90 px-3 py-1.5 border border-white/15 shadow-md backdrop-blur-md text-xs font-bold text-white">
-        <span className="h-2 w-2 rounded-full bg-coral motion-safe:animate-pulse" />
+      <div className="absolute top-3 left-3 z-30 flex items-center gap-2 rounded-full bg-[#0f1320]/90 px-3.5 py-1.5 border border-white/15 shadow-md backdrop-blur-md font-mono text-xs font-bold text-[#ebebeb]">
+        <span className="h-2 w-2 rounded-full bg-[#ffc300] motion-safe:animate-pulse" />
         <span>{city || "Bengaluru"} Arenas</span>
       </div>
 
@@ -418,7 +442,7 @@ export function NeighbourhoodMap({
 
       {/* Bottom Left Footnote */}
       <div className="absolute bottom-2.5 left-3.5 z-20 flex items-center gap-2 text-[10px] text-slate-400 bg-navy/85 px-2.5 py-1 rounded-md backdrop-blur-md border border-white/10">
-        <Compass className="w-3 h-3 text-coral" />
+        <Compass className="w-3 h-3 text-[#ffc300]" />
         <span>Scroll to Zoom · Drag to Pan · © OpenStreetMap</span>
       </div>
     </div>

@@ -1,4 +1,5 @@
 import type { NearbyTournament, WeekendInfo, Weekday } from "@/types/nearby";
+import type { ApiTournamentRow } from "@/lib/tournamentCards";
 import { formatHour } from "@/utils/format";
 
 export interface RawNearby {
@@ -298,5 +299,106 @@ export function getNearbyTournaments(city: string = "Bengaluru"): { items: Nearb
       sunLabel: fmt(sun, { day: "numeric", month: "short" }),
       rangeLabel: `${fmt(sat, { day: "numeric" })}–${fmt(sun, { day: "numeric", month: "short" })}`,
     },
+  };
+}
+
+/** Map a backend GET /tournaments row into the NearbyTournament shape used by PlayNearYou. */
+export function apiRowToNearbyTournament(
+  row: ApiTournamentRow & {
+    distance_km?: number;
+    format?: string;
+    courts?: string;
+    organizer_note?: string;
+    partners_wanted?: number;
+    guaranteed_matches?: number;
+    verified?: boolean;
+    latitude?: number | string | null;
+    longitude?: number | string | null;
+    lat?: number | string | null;
+    lng?: number | string | null;
+  },
+  weekend: WeekendInfo
+): NearbyTournament {
+  const rawStart = row.starts_at || row.start_date || row.startDate;
+  const rawEnd = row.ends_at || row.end_date || row.endDate;
+  const startDate = rawStart ? new Date(rawStart) : null;
+  const validStart = startDate && !Number.isNaN(startDate.getTime()) ? startDate : null;
+  const endDate = rawEnd ? new Date(rawEnd) : null;
+  const validEnd = endDate && !Number.isNaN(endDate.getTime()) ? endDate : null;
+
+  const day: Weekday = validStart && validStart.getDay() === 0 ? "Sun" : "Sat";
+  const startHour = validStart && validStart.getHours() > 0 ? validStart.getHours() : 8;
+  const endHour =
+    validEnd && validEnd.getHours() > startHour
+      ? validEnd.getHours()
+      : Math.min(23, startHour + 6);
+
+  const venue = row.venue_name || row.venueName || row.address || "Venue TBA";
+  const area =
+    (typeof row.area === "string" && row.area.trim()) ||
+    (venue.includes(",") ? venue.split(",")[1]?.trim() : "") ||
+    venue;
+
+  const categoryFees = (row.categories || [])
+    .map((item) => (typeof item === "string" ? 0 : Number(item.entry_fee) || 0))
+    .filter((v) => v > 0);
+  const fee =
+    Number(row.min_entry_fee) ||
+    Number(row.entry_fee) ||
+    Number(row.entryFee) ||
+    (categoryFees.length ? Math.min(...categoryFees) : 499);
+
+  const slotsTotal = Number(row.max_entries ?? row.maxEntries ?? 32) || 32;
+  const slotsFilled = Math.min(
+    slotsTotal,
+    Number(row.registered_count ?? row.registeredCount ?? 0) || 0
+  );
+
+  const dateLabel = validStart
+    ? validStart.toLocaleDateString("en-IN", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        timeZone: TZ,
+      })
+    : day === "Sat"
+      ? `Sat, ${weekend.satLabel}`
+      : `Sun, ${weekend.sunLabel}`;
+
+  const rawLat = Number(row.latitude ?? row.lat);
+  const rawLng = Number(row.longitude ?? row.lng);
+  const lat = Number.isFinite(rawLat) && rawLat !== 0 ? rawLat : undefined;
+  const lng = Number.isFinite(rawLng) && rawLng !== 0 ? rawLng : undefined;
+
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    series: row.series || row.host_name || row.hostName || "City Circuit",
+    area,
+    venue,
+    distanceLabel:
+      typeof row.distance_km === "number" && Number.isFinite(row.distance_km)
+        ? `${row.distance_km.toFixed(1)} km away`
+        : "Nearby arena",
+    day,
+    dateLabel,
+    startHour,
+    endHour,
+    timeLabel: `${formatHour(startHour)} – ${formatHour(endHour)}`,
+    entryLabel: `₹${fee.toLocaleString("en-IN")}`,
+    slotsTotal,
+    slotsFilled,
+    partnersWanted: Number(row.partners_wanted ?? 0) || 0,
+    format: row.format || "Knockout",
+    guaranteedMatches: Number(row.guaranteed_matches ?? 2) || 2,
+    organizer: row.host_name || row.hostName || "Verified Gelavu Host",
+    organizerNote:
+      row.organizer_note ||
+      "Escrow-protected registration with live QR court scoring.",
+    courts: row.courts || "Tournament courts",
+    verified: row.verified ?? true,
+    lat,
+    lng,
   };
 }

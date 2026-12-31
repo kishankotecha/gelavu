@@ -14,7 +14,7 @@ export function NearYouSection({ tournaments }: { tournaments: TournamentCardDat
       <div id="near-you">
         <SectionHeader
           title="Near you"
-          subtitle={`Upcoming tournaments in ${city}`}
+          subtitle={`Upcoming tournaments in ${city || "your network city"}`}
           href="/tournaments"
           linkLabel="See all"
         />

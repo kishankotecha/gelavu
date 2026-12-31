@@ -23,6 +23,8 @@ export interface NearbyTournament {
   organizerNote: string;
   courts: string;
   verified: boolean;
+  lat?: number;
+  lng?: number;
 }
 
 export interface WeekendInfo {

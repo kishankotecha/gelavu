@@ -1,3 +1,7 @@
+html {
+  scroll-behavior: smooth;
+}
+
 @import "tailwindcss";
 @config "../../tailwind.config.ts";
 @import "../styles/tokens.css";
@@ -38,7 +42,7 @@
   --color-cta: #FF685B;
   --color-brand: #14212D;
 
-  --font-sans: var(--font-instrument), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Google Sans Flex", var(--font-instrument), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-display: var(--font-rogenz), 'Rogenz', Impact, sans-serif;
   --font-rogenz: var(--font-rogenz), 'Rogenz', Impact, sans-serif;
   --font-harmond: var(--font-rogenz), 'Rogenz', Impact, sans-serif;

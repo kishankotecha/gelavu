@@ -9,17 +9,37 @@ import {
   type LiveNotification,
 } from "@/store/notifications-store";
 
-export function triggerBrowserNotification(n: Pick<LiveNotification, "title" | "message">) {
+export function triggerBrowserNotification(
+  n: Pick<LiveNotification, "title" | "message"> & { id?: string; href?: string }
+) {
   if (typeof window === "undefined" || !("Notification" in window)) return;
   if (Notification.permission !== "granted") return;
+
+  const opts: NotificationOptions = {
+    body: n.message,
+    icon: "/Logo.png",
+    badge: "/Logo.png",
+    tag: n.id || n.title,
+    data: { href: n.href || "/partner-finder?tab=requests" },
+  };
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.ready
+      .then((reg) => reg.showNotification(n.title, opts))
+      .catch(() => {
+        try {
+          new Notification(n.title, opts);
+        } catch {
+          // Ignore on restricted browsers
+        }
+      });
+    return;
+  }
+
   try {
-    new Notification(n.title, {
-      body: n.message,
-      icon: "/favicon.ico",
-      tag: n.title,
-    });
+    new Notification(n.title, opts);
   } catch {
-    // Some mobile browsers require ServiceWorkerRegistration.showNotification
+    // Ignore on restricted browsers
   }
 }
 

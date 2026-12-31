@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, Suspense, useMemo } from "react";
+import React, { useState, Suspense, useMemo, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Trophy,
@@ -56,7 +56,21 @@ function OnboardingContent() {
 
   const [activeMode, setActiveMode] = useState<"PLAY" | "HOST">(initialMode);
   const [name, setName] = useState("");
-  const [city, setCity] = useState("Bengaluru");
+  const [city, setCity] = useState("");
+  const [cityLocked, setCityLocked] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetch("/api/places/ip-location", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data: { city?: string }) => {
+        if (!cancelled && data.city && !cityLocked) setCity(data.city);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [cityLocked]);
   const [avatarUrl, setAvatarUrl] = useState<string>("sticker:rocket-birdie");
   const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
 
@@ -86,6 +100,10 @@ function OnboardingContent() {
     e.preventDefault();
     if (!name.trim()) {
       showToast("Please enter your full name", "error");
+      return;
+    }
+    if (!city.trim()) {
+      showToast("Wait for network city detection, or choose a home city", "error");
       return;
     }
     if (activeMode === "HOST" && !organizationName.trim()) {
@@ -292,8 +310,14 @@ function OnboardingContent() {
               </label>
               <CustomDropdown
                 value={city}
-                onChange={setCity}
-                options={CITIES.map((c) => ({ value: c, label: c }))}
+                onChange={(next) => {
+                  setCityLocked(true);
+                  setCity(next);
+                }}
+                options={[
+                  ...(city && !CITIES.includes(city) ? [{ value: city, label: city }] : []),
+                  ...CITIES.map((c) => ({ value: c, label: c })),
+                ]}
                 buttonClassName="h-11 rounded-2xl border-gray-200 bg-gray-50/80 text-sm font-semibold"
               />
             </div>

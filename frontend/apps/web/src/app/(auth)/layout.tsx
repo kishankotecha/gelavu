@@ -1,5 +1,6 @@
 import React from "react";
-import { Footer } from "@/components/layout/Footer";
+import { GelavuFooter } from "@/components/layout/GelavuFooter";
+import "@/features/home/gelavuLanding.css";
 
 export default function AuthLayout({
   children,
@@ -7,9 +8,12 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   return (
-    <>
-      {children}
-      <Footer />
-    </>
+    <div
+      className="bg-black text-white min-h-screen flex flex-col"
+      style={{ fontFamily: '"Google Sans Flex", "Inter", system-ui, sans-serif' }}
+    >
+      <div className="flex-1 pt-[72px]">{children}</div>
+      <GelavuFooter />
+    </div>
   );
 }

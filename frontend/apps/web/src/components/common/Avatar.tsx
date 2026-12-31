@@ -8,6 +8,7 @@ interface AvatarProps {
   size?: "xs" | "sm" | "md" | "lg" | "xl" | "2xl";
   className?: string;
   showStickerBadge?: boolean;
+  variant?: "sticker" | "monogram";
 }
 
 export function Avatar({
@@ -16,6 +17,7 @@ export function Avatar({
   size = "md",
   className,
   showStickerBadge = false,
+  variant = "sticker",
 }: AvatarProps) {
   const sizeMap = {
     xs: "w-6 h-6 text-[10px]",
@@ -45,10 +47,13 @@ export function Avatar({
     );
   }
 
-  // Case 2: Selected Crazy Sticker
-  const sticker = isSticker
-    ? getStickerById(url)
-    : getStickerForName(name);
+  // Case 2: Selected Crazy Sticker (skip when monogram variant is requested)
+  const sticker =
+    variant === "sticker"
+      ? isSticker
+        ? getStickerById(url)
+        : getStickerForName(name)
+      : null;
 
   if (sticker) {
     const Svg = sticker.SvgComponent;
@@ -87,7 +92,7 @@ export function Avatar({
   return (
     <div
       className={cn(
-        "rounded-full bg-coral text-white font-black flex items-center justify-center border-2 border-white/20 select-none shadow-md shrink-0",
+        "rounded-full bg-gradient-to-br from-[#192b88] to-[#0d1016] text-white font-extrabold tracking-tight flex items-center justify-center border-2 border-[#ffc300]/75 select-none shadow-[0_0_24px_rgba(255,195,0,0.18)] shrink-0",
         sizeMap[size],
         className
       )}

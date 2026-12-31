@@ -9,8 +9,8 @@ const START = 6;
 const END = 24;
 const SPAN = END - START;
 const TICKS = [6, 9, 12, 15, 18, 21];
-const LANE_H = 38;
-const pct = (h: number) => ((h - START) / SPAN) * 100;
+const LANE_H = 42;
+const pct = (h: number) => Math.max(0, Math.min(100, ((h - START) / SPAN) * 100));
 const tick = (h: number) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`;
 
 function assignLanes(items: NearbyTournament[]) {
@@ -59,35 +59,35 @@ export function WeekendTimeline({ tournaments, selectedId, onSelect, weekend }: 
   return (
     <section
       aria-labelledby="plan-title"
-      className="rounded-3xl border border-white/15 bg-[#0F1722] p-4 sm:p-5 shadow-xl text-white transition-all duration-200 hover:border-white/20"
+      className="rounded-3xl border border-white/15 bg-[#0d1016]/90 p-5 sm:p-6 shadow-[0_20px_60px_rgba(0,0,0,0.45)] text-[#eef0f3] transition-all duration-300 hover:border-white/25"
     >
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
         <div>
-          <h3 id="plan-title" className="text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-coral" />
+          <h3 id="plan-title" className="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
+            <Calendar className="w-4 h-4 text-[#ffc300]" />
             <span>Weekend Match Schedule Matrix</span>
           </h3>
-          <p className="mt-0.5 text-xs text-slate-400">
+          <p className="mt-1 text-xs sm:text-sm text-[#9aa0a9]">
             Timeline spans 6:00 AM to Midnight. Click any match block to view venue location above.
           </p>
         </div>
-        <span className="self-start sm:self-center rounded-full bg-coral/15 border border-coral/30 px-3 py-0.5 text-xs font-black uppercase tracking-wider text-coral">
+        <span className="self-start sm:self-center rounded-full bg-[#ffc300]/15 border border-[#ffc300]/35 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#ffc300]">
           {weekend.rangeLabel}
         </span>
       </div>
 
       {/* Timeline Matrix */}
-      <div className="mt-3.5 overflow-x-auto">
-        <div className="min-w-[600px]">
+      <div className="mt-4 overflow-x-auto">
+        <div className="min-w-[640px]">
           {/* Time scale ruler */}
-          <div className="grid grid-cols-[90px_1fr] sm:grid-cols-[110px_1fr] gap-x-3">
+          <div className="grid grid-cols-[105px_1fr] sm:grid-cols-[120px_1fr] gap-x-4">
             <span />
-            <div className="relative h-5" aria-hidden="true">
+            <div className="relative h-6" aria-hidden="true">
               {TICKS.map((h) => (
                 <span
                   key={h}
-                  className="absolute -translate-x-1/2 text-[10px] font-bold text-slate-400 uppercase tracking-wider"
+                  className="absolute -translate-x-1/2 font-mono text-[10.5px] font-bold text-[#c7dad9]/70 uppercase tracking-wider"
                   style={{ left: `${pct(h)}%` }}
                 >
                   {tick(h)}
@@ -103,16 +103,16 @@ export function WeekendTimeline({ tournaments, selectedId, onSelect, weekend }: 
             return (
               <div
                 key={day.key}
-                className="grid grid-cols-[90px_1fr] sm:grid-cols-[110px_1fr] gap-x-3 border-t border-white/10 py-2.5 items-start"
+                className="grid grid-cols-[105px_1fr] sm:grid-cols-[120px_1fr] gap-x-4 border-t border-white/10 py-3 items-start"
               >
-                <div className="space-y-0.5 pt-0.5">
-                  <p className="text-xs sm:text-sm font-extrabold text-white">{day.name}</p>
-                  <p className="text-[10px] font-semibold text-slate-300 bg-white/5 px-2 py-0.2 rounded border border-white/10 inline-block">
+                <div className="space-y-1 pt-0.5 pr-2">
+                  <p className="text-sm font-bold text-white">{day.name}</p>
+                  <p className="font-mono text-[10.5px] font-semibold text-[#c7dad9]/80 bg-white/[0.04] px-2 py-0.5 rounded border border-white/10 inline-block">
                     {day.label}
                   </p>
                 </div>
 
-                <div className="relative" style={{ height: count * LANE_H }}>
+                <div className="relative overflow-hidden" style={{ height: count * LANE_H }}>
                   {/* Vertical hour guidelines */}
                   {TICKS.map((h) => (
                     <span
@@ -124,13 +124,17 @@ export function WeekendTimeline({ tournaments, selectedId, onSelect, weekend }: 
                   ))}
 
                   {items.length === 0 && (
-                    <p className="absolute inset-0 grid place-items-center text-xs text-slate-400">
+                    <p className="absolute inset-0 grid place-items-center font-mono text-xs text-[#c7dad9]/55">
                       No matches scheduled
                     </p>
                   )}
 
                   {items.map((t) => {
                     const on = t.id === selectedId;
+                    const clampedStart = Math.max(START, Math.min(END - 0.5, t.startHour));
+                    const clampedEnd = Math.max(clampedStart + 0.5, Math.min(END, t.endHour));
+                    const leftPct = pct(clampedStart);
+                    const widthPct = Math.max(8, pct(clampedEnd) - leftPct);
                     return (
                       <button
                         key={t.id}
@@ -138,22 +142,22 @@ export function WeekendTimeline({ tournaments, selectedId, onSelect, weekend }: 
                         aria-pressed={on}
                         onClick={() => onSelect(t.id)}
                         style={{
-                          left: `${pct(t.startHour)}%`,
-                          width: `${((t.endHour - t.startHour) / SPAN) * 100}%`,
+                          left: `${leftPct}%`,
+                          width: `${widthPct}%`,
                           top: (lane.get(t.id) ?? 0) * LANE_H,
                           height: LANE_H - 4,
                         }}
-                        className={`absolute flex flex-col justify-center overflow-hidden rounded-lg px-2.5 text-left transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral cursor-pointer shadow-sm ${
+                        className={`absolute flex flex-col justify-center overflow-hidden rounded-xl px-3 text-left transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffc300] cursor-pointer ${
                           on
-                            ? "bg-coral text-navy ring-1 ring-coral shadow-[0_0_15px_rgba(255,104,91,0.35)] scale-[1.01] z-10 font-bold"
-                            : "border border-white/15 bg-white/5 text-slate-200 hover:border-coral/50 hover:bg-white/10 hover:text-white"
+                            ? "bg-[#ffc300] text-[#0f1320] ring-1 ring-[#ffc300] shadow-[0_0_20px_rgba(255,195,0,0.3)] z-10 font-bold"
+                            : "border border-white/15 bg-white/[0.04] text-[#ebebeb] hover:border-[#ffc300]/60 hover:bg-[#192b88]/30 hover:text-white"
                         }`}
                       >
-                        <span className="truncate text-[11px] font-black flex items-center gap-1 leading-tight">
-                          {on && <span className="h-1.5 w-1.5 rounded-full bg-navy shrink-0" />}
+                        <span className="truncate text-xs font-bold flex items-center gap-1.5 leading-tight">
+                          {on && <span className="h-1.5 w-1.5 rounded-full bg-[#06070a] shrink-0" />}
                           {t.series}
                         </span>
-                        <span className={`truncate text-[9px] leading-tight ${on ? "text-navy/80 font-bold" : "text-slate-400"}`}>
+                        <span className={`truncate text-[11px] leading-tight ${on ? "text-[#06070a]/80 font-bold" : "text-[#9aa0a9]"}`}>
                           {t.area} · {formatHour(t.startHour)} – {formatHour(t.endHour)}
                         </span>
                       </button>
@@ -169,17 +173,17 @@ export function WeekendTimeline({ tournaments, selectedId, onSelect, weekend }: 
       {/* Smart Concierge Insight */}
       {tip && (
         <div
-          className="mt-3 rounded-xl bg-coral/10 border border-coral/30 p-2.5 sm:p-3 flex items-start gap-2.5 text-xs text-slate-300 shadow-sm"
+          className="mt-4 rounded-xl bg-[#192b88]/20 border border-[#ffc300]/25 p-3 sm:p-3.5 flex items-start gap-2.5 text-xs text-[#c7dad9]"
           aria-live="polite"
         >
-          <span className="p-1 rounded-lg bg-coral/20 text-coral shrink-0 mt-0.5">
+          <span className="p-1.5 rounded-lg bg-[#ffc300]/15 text-[#ffc300] shrink-0 mt-0.5">
             <Sparkles className="w-3.5 h-3.5" />
           </span>
           <div className="space-y-0.5">
-            <strong className="block text-[10px] uppercase tracking-wider text-coral font-black">
+            <strong className="block font-mono text-[10.5px] uppercase tracking-wider text-[#ffc300] font-bold">
               Weekend Match Tip
             </strong>
-            <p className="text-slate-300 leading-snug">{tip}</p>
+            <p className="text-[#ebebeb]/90 leading-snug">{tip}</p>
           </div>
         </div>
       )}

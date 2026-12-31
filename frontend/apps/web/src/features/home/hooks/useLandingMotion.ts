@@ -110,9 +110,9 @@ export function useLandingMotion(
     revealEls.forEach((el) => {
       const d = el.dataset.delay || "0";
       el.style.opacity = "0";
-      el.style.transform = "translateY(48px)";
-      el.style.filter = "blur(10px)";
-      el.style.transition = `opacity 1.2s cubic-bezier(.2,.7,.1,1) ${d}ms, transform 1.4s cubic-bezier(.2,.7,.1,1) ${d}ms, filter 1.2s ease ${d}ms`;
+      el.style.transform = "translate3d(0, 28px, 0)";
+      el.style.willChange = "opacity, transform";
+      el.style.transition = `opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1) ${d}ms, transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) ${d}ms`;
       el.__pending = true;
     });
 
@@ -122,34 +122,65 @@ export function useLandingMotion(
       el.textContent = "0";
     });
 
-    let pendingQueue: RevealEl[] = [...revealEls, ...countEls];
+    const pendingSet = new Set<RevealEl>([...revealEls, ...countEls]);
 
-    const checkPending = (vh: number) => {
-      if (!pendingQueue.length) return;
-      pendingQueue = pendingQueue.filter((el) => {
-        if (el.getBoundingClientRect().top > vh * 0.9) return true;
-        if (el.__pending) {
-          el.style.opacity = "1";
-          el.style.transform = "none";
-          el.style.filter = "none";
-          el.__pending = false;
-        }
-        if (el.__target != null && !el.__counted) {
-          el.__counted = true;
-          const start = performance.now();
-          const dur = 1800;
-          const target = el.__target;
-          const step = (now: number) => {
-            const t = Math.min(1, (now - start) / dur);
-            const eased = 1 - Math.pow(1 - t, 4);
-            el.textContent = Math.round(target * eased).toLocaleString("en-US");
-            if (t < 1) requestAnimationFrame(step);
-          };
-          requestAnimationFrame(step);
-        }
-        return false;
-      });
+    const triggerReveal = (el: RevealEl) => {
+      pendingSet.delete(el);
+      if (el.__pending) {
+        el.style.opacity = "1";
+        el.style.transform = "translate3d(0, 0, 0)";
+        el.__pending = false;
+        const delayMs = Number(el.dataset.delay || 0);
+        setTimeout(() => {
+          el.style.willChange = "auto";
+        }, 900 + delayMs);
+      }
+      if (el.__target != null && !el.__counted) {
+        el.__counted = true;
+        const start = performance.now();
+        const dur = 1600;
+        const target = el.__target;
+        const step = (now: number) => {
+          const t = Math.min(1, (now - start) / dur);
+          const eased = 1 - Math.pow(1 - t, 4);
+          el.textContent = Math.round(target * eased).toLocaleString("en-US");
+          if (t < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
     };
+
+    const checkPendingFallback = (vh: number) => {
+      if (pendingSet.size === 0) return;
+      for (const el of Array.from(pendingSet)) {
+        if (el.getBoundingClientRect().top <= vh * 0.98) {
+          triggerReveal(el);
+          revealObserver?.unobserve(el);
+        }
+      }
+    };
+
+    let revealObserver: IntersectionObserver | null = null;
+    if ("IntersectionObserver" in window) {
+      revealObserver = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            const el = entry.target as RevealEl;
+            triggerReveal(el);
+            revealObserver?.unobserve(el);
+          }
+        },
+        { rootMargin: "0px 0px 50px 0px", threshold: 0 }
+      );
+      for (const el of pendingSet) {
+        revealObserver.observe(el);
+      }
+    } else {
+      for (const el of Array.from(pendingSet)) {
+        triggerReveal(el);
+      }
+    }
 
     const tickBolts = (elapsed: number) => {
       const cv = centerBoltState.canvas;
@@ -268,6 +299,8 @@ export function useLandingMotion(
     let activePillarIdx = -1;
     let neonStart = 0;
     let lastNeonVal = -1;
+    let lastSy = -1;
+    let lastVh = -1;
     const closingEl = root.querySelector<HTMLElement>("#contact");
     const startT = performance.now();
     let rafId = 0;
@@ -276,76 +309,81 @@ export function useLandingMotion(
       const vh = window.innerHeight;
       const sy = window.scrollY;
       const elapsed = (performance.now() - startT) / 1000;
+      const scrollChanged = sy !== lastSy || vh !== lastVh;
+      lastSy = sy;
+      lastVh = vh;
 
-      checkPending(vh);
       tickBolts(elapsed);
       tickHorizontalBolts(elapsed);
 
-      let stage = smoothstep(vh * 0.03, vh * 0.5, sy) + smoothstep(vh * 0.5, vh * 1.5, sy);
-      morphEls.forEach((el, idx) => {
-        if (idx === 0) return;
-        const endY = idx === morphEls.length - 1 ? vh * 0.55 : vh * 0.2;
-        stage += smoothstep(vh * 0.95, endY, el.getBoundingClientRect().top);
-      });
-      stageValue = stage;
-
-      if (closingEl && sceneCanvasRef.current) {
-        const cRect = closingEl.getBoundingClientRect();
-        const lockY = Math.min(0, cRect.bottom - vh * 0.92);
-        sceneCanvasRef.current.style.transform = lockY < 0 ? `translate3d(0,${lockY}px,0)` : "";
-      }
-
-      if (heroLines.length) {
-        const t = Math.min(1, Math.max(0, sy / vh));
-        const [line1, line2] = heroLines;
-        if (line1) {
-          line1.style.transform = `translate3d(${-t * 18}vw,0,0)`;
-          line1.style.opacity = String(1 - t * 0.9);
-          if (isDesktop) line1.style.fontVariationSettings = `'wdth' ${88 + t * 60}, 'opsz' 144`;
-        }
-        if (line2) {
-          line2.style.transform = `translate3d(${t * 10}vw,0,0)`;
-          line2.style.opacity = String(1 - t * 0.9);
-          if (isDesktop) line2.style.fontVariationSettings = `'wdth' ${88 - t * 30}, 'opsz' 144`;
-        }
-        if (heroSub) {
-          heroSub.style.opacity = String(Math.max(0, 1 - t * 1.6));
-          heroSub.style.transform = `translate3d(0,${-t * 60}px,0)`;
-        }
-      }
-
-      for (const f of flexItems) {
-        if (!isDesktop) {
-          if (f.last !== "m") {
-            f.last = "m";
-            f.el.style.fontVariationSettings = `'wdth' ${f.v[2]}, 'wght' ${f.v[3]}, 'opsz' 144`;
-            f.el.style.opacity = "1";
-          }
-          continue;
-        }
-        const rect = f.el.getBoundingClientRect();
-        if (rect.bottom < -200 || rect.top > vh + 200) continue;
-        const p = Math.round(smoothstep(vh * 1, vh * 0.45, rect.top) * 200) / 200;
-        if (p === f.last) continue;
-        f.last = p;
-        const [w0, wt0, w1, wt1] = f.v;
-        f.el.style.fontVariationSettings = `'wdth' ${w0 + (w1 - w0) * p}, 'wght' ${wt0 + (wt1 - wt0) * p}, 'opsz' 144`;
-        f.el.style.opacity = String(0.25 + 0.75 * p);
-      }
-
-      for (const sc of scrubItems) {
-        const rect = sc.el.getBoundingClientRect();
-        if (rect.bottom < -100 || rect.top > vh + 100) continue;
-        const p = Math.max(0, Math.min(1, (vh * 0.85 - rect.top) / (rect.height + vh * 0.25)));
-        const nWords = sc.words.length;
-        const cursor = p * (nWords + 2);
-        sc.words.forEach((span, idx) => {
-          const val = Math.round((0.14 + 0.86 * Math.max(0, Math.min(1, cursor - idx))) * 50) / 50;
-          if (sc.last[idx] !== val) {
-            sc.last[idx] = val;
-            span.style.opacity = String(val);
-          }
+      if (scrollChanged) {
+        checkPendingFallback(vh);
+        let stage = smoothstep(vh * 0.03, vh * 0.5, sy) + smoothstep(vh * 0.5, vh * 1.5, sy);
+        morphEls.forEach((el, idx) => {
+          if (idx === 0) return;
+          const endY = idx === morphEls.length - 1 ? vh * 0.55 : vh * 0.2;
+          stage += smoothstep(vh * 0.95, endY, el.getBoundingClientRect().top);
         });
+        stageValue = stage;
+
+        if (closingEl && sceneCanvasRef.current) {
+          const cRect = closingEl.getBoundingClientRect();
+          const lockY = Math.min(0, cRect.bottom - vh * 0.92);
+          sceneCanvasRef.current.style.transform = lockY < 0 ? `translate3d(0,${lockY}px,0)` : "";
+        }
+
+        if (heroLines.length) {
+          const t = Math.min(1, Math.max(0, sy / vh));
+          const [line1, line2] = heroLines;
+          if (line1) {
+            line1.style.transform = `translate3d(${-t * 18}vw,0,0)`;
+            line1.style.opacity = String(1 - t * 0.9);
+            if (isDesktop) line1.style.fontVariationSettings = `'wdth' ${88 + t * 60}, 'opsz' 144`;
+          }
+          if (line2) {
+            line2.style.transform = `translate3d(${t * 10}vw,0,0)`;
+            line2.style.opacity = String(1 - t * 0.9);
+            if (isDesktop) line2.style.fontVariationSettings = `'wdth' ${88 - t * 30}, 'opsz' 144`;
+          }
+          if (heroSub) {
+            heroSub.style.opacity = String(Math.max(0, 1 - t * 1.6));
+            heroSub.style.transform = `translate3d(0,${-t * 60}px,0)`;
+          }
+        }
+
+        for (const f of flexItems) {
+          if (!isDesktop) {
+            if (f.last !== "m") {
+              f.last = "m";
+              f.el.style.fontVariationSettings = `'wdth' ${f.v[2]}, 'wght' ${f.v[3]}, 'opsz' 144`;
+              f.el.style.opacity = "1";
+            }
+            continue;
+          }
+          const rect = f.el.getBoundingClientRect();
+          if (rect.bottom < -200 || rect.top > vh + 200) continue;
+          const p = Math.round(smoothstep(vh * 1, vh * 0.45, rect.top) * 200) / 200;
+          if (p === f.last) continue;
+          f.last = p;
+          const [w0, wt0, w1, wt1] = f.v;
+          f.el.style.fontVariationSettings = `'wdth' ${w0 + (w1 - w0) * p}, 'wght' ${wt0 + (wt1 - wt0) * p}, 'opsz' 144`;
+          f.el.style.opacity = String(0.25 + 0.75 * p);
+        }
+
+        for (const sc of scrubItems) {
+          const rect = sc.el.getBoundingClientRect();
+          if (rect.bottom < -100 || rect.top > vh + 100) continue;
+          const p = Math.max(0, Math.min(1, (vh * 0.85 - rect.top) / (rect.height + vh * 0.25)));
+          const nWords = sc.words.length;
+          const cursor = p * (nWords + 2);
+          sc.words.forEach((span, idx) => {
+            const val = Math.round((0.14 + 0.86 * Math.max(0, Math.min(1, cursor - idx))) * 50) / 50;
+            if (sc.last[idx] !== val) {
+              sc.last[idx] = val;
+              span.style.opacity = String(val);
+            }
+          });
+        }
       }
 
       if (marqueeEl) {
@@ -476,6 +514,7 @@ export function useLandingMotion(
     return () => {
       sceneCancelled = true;
       cancelAnimationFrame(rafId);
+      revealObserver?.disconnect();
       mqDesktop.removeEventListener("change", onMqChange);
       sceneHandle?.destroy();
     };

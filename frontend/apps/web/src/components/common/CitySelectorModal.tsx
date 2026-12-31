@@ -208,12 +208,14 @@ export function CitySelectorModal({ isOpen, onClose }: CitySelectorModalProps) {
               </div>
               <div className="text-left">
                 <span className="text-xs font-bold block text-white">
-                  {isDetecting ? "Detecting your exact location..." : "Use current location"}
+                  {isDetecting ? "Detecting your live location..." : "Use current location"}
                 </span>
                 <span className="text-[11px] text-[#6dff9c] block">
                   {meta?.method === "gps"
-                    ? `Currently auto-detected as ${meta.city}`
-                    : "Using browser GPS & network"}
+                    ? `Live GPS location: ${meta.city}`
+                    : meta?.method === "ip"
+                      ? `Network city: ${meta.city}`
+                      : "Uses GPS first, then this network IP"}
                 </span>
               </div>
             </div>
@@ -298,7 +300,7 @@ export function CitySelectorModal({ isOpen, onClose }: CitySelectorModalProps) {
                   No city or town matched &ldquo;{searchQuery}&rdquo;
                 </p>
                 <p className="text-[11px] text-[#7c828c] mt-1">
-                  Try another town, district, or use GPS auto-detect above.
+                  Try another town, district, or detect the city from this network IP.
                 </p>
               </div>
             ) : (

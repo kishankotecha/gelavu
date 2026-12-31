@@ -7,6 +7,7 @@ import { Navbar } from "@/components/layout/Navbar";
 import { ToastProvider } from "@/components/ui/toast";
 import { RealtimeNotificationsProvider } from "@/components/common/RealtimeNotificationsProvider";
 import { SupportChatWidget } from "@/features/support/SupportChatWidget";
+import { PwaRegistrar } from "@/components/common/PwaRegistrar";
 import { siteConfig } from "@/config/site";
 
 const spaceGrotesk = Space_Grotesk({
@@ -157,11 +158,12 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      <body suppressHydrationWarning className="font-sans antialiased min-h-screen bg-navy text-white">
+      <body suppressHydrationWarning className="font-sans antialiased min-h-screen bg-[#06070a] text-[#eef0f3]">
         <ToastProvider>
+          <PwaRegistrar />
           <RealtimeNotificationsProvider />
           <SupportChatWidget />
-          <div className="flex min-h-screen flex-col bg-navy">
+          <div className="flex min-h-screen flex-col bg-[#06070a]">
             <Suspense fallback={<div className="h-16 w-full" />}>
               <Navbar />
             </Suspense>

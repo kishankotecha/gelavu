@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { GelavuWordmarkSvg } from "@/components/common/GelavuLogo";
 import { JoinModal } from "@/components/common/JoinModal";
+import { NotificationBell } from "@/components/layout/NotificationBell";
+import { UserMenu } from "@/components/layout/UserMenu";
 import { useAuth } from "@/hooks/useAuth";
 import "@/features/home/gelavuLanding.css";
 
@@ -18,7 +20,7 @@ const NAV_LINKS = [
 
 export function GelavuNavbar() {
   const pathname = usePathname();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
@@ -35,7 +37,8 @@ export function GelavuNavbar() {
   }, [pathname]);
 
   useEffect(() => {
-    setMenuOpen(false);
+    const t = window.setTimeout(() => setMenuOpen(false), 0);
+    return () => window.clearTimeout(t);
   }, [pathname]);
 
   useEffect(() => {
@@ -78,9 +81,18 @@ export function GelavuNavbar() {
             </div>
 
             {user ? (
-              <Link href={user.active_mode === "HOST" ? "/host" : "/locker-room"} className="nh-cta">
-                {user.active_mode === "HOST" ? "Host Studio" : "Locker Room"}
-              </Link>
+              <div className="flex items-center gap-3">
+                <Link href={user.active_mode === "HOST" ? "/host" : "/locker-room"} className="nh-cta">
+                  {user.active_mode === "HOST" ? "Host Studio" : "Locker Room"}
+                </Link>
+                <NotificationBell />
+                <UserMenu
+                  name={user.name}
+                  role={user.active_mode === "HOST" ? "HOST" : "PLAYER"}
+                  avatarUrl={user.avatarUrl || undefined}
+                  onLogout={logout}
+                />
+              </div>
             ) : (
               <button
                 type="button"
@@ -92,16 +104,19 @@ export function GelavuNavbar() {
             )}
           </nav>
 
-          <button
-            type="button"
-            className={`nh-burger${menuOpen ? " is-open" : ""}`}
-            aria-label={menuOpen ? "Close menu" : "Open menu"}
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((v) => !v)}
-          >
-            <span data-bar="1" />
-            <span data-bar="2" />
-          </button>
+          <div className="flex items-center gap-2 lg:hidden">
+            {user && <NotificationBell />}
+            <button
+              type="button"
+              className={`nh-burger${menuOpen ? " is-open" : ""}`}
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((v) => !v)}
+            >
+              <span data-bar="1" />
+              <span data-bar="2" />
+            </button>
+          </div>
         </div>
       </header>
 
@@ -116,6 +131,11 @@ export function GelavuNavbar() {
               {item.label}
             </Link>
           ))}
+          {user && (
+            <Link href="/profile" onClick={() => setMenuOpen(false)}>
+              Profile
+            </Link>
+          )}
         </nav>
 
         {user ? (

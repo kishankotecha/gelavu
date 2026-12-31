@@ -162,13 +162,13 @@ export function Footer() {
   };
 
   return (
-    <footer className="relative w-full bg-navy text-white font-sans overflow-hidden border-t border-[#14212D]/40">
+    <footer className="relative w-full bg-[#06070a] text-[#eef0f3] font-sans overflow-hidden border-t border-white/10">
       
       {/* ============================================================== */}
       {/* AMBIENT BACKGROUND GLOW                                         */}
       {/* ============================================================== */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden select-none" aria-hidden="true">
-        <div className="absolute -top-32 -left-20 w-[520px] h-[520px] rounded-full bg-coral/[0.03] blur-[140px]" />
+        <div className="absolute -top-32 -left-20 w-[520px] h-[520px] rounded-full bg-[#192b88]/20 blur-[140px]" />
       </div>
 
       {/* ============================================================== */}
@@ -184,16 +184,16 @@ export function Footer() {
           {/* Mobile Non-Scrolling Responsive Sports Grid */}
           <div className="py-3 lg:hidden space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] sm:text-xs font-black uppercase tracking-widest text-coral">
+              <span className="text-[11px] sm:text-xs font-black uppercase tracking-widest text-[#ffc300]">
                 ONE ARENA · EVERY SPORT
               </span>
               <Link
                 href="/tournaments?sport=badminton"
-                className="inline-flex items-center gap-1.5 rounded-full bg-coral hover:bg-coral px-3 py-1 text-xs font-black text-navy transition-all shadow-xs"
+                className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#ffc300] to-[#ff9f00] px-3 py-1 text-xs font-black text-[#06070a] transition-all shadow-xs"
               >
-                <BadmintonIcon className="h-3.5 w-3.5 text-navy" />
+                <BadmintonIcon className="h-3.5 w-3.5 text-[#06070a]" />
                 <span>Badminton</span>
-                <span className="rounded-full bg-navy text-coral text-[9px] font-black px-1.5 py-0.5 tracking-wider">
+                <span className="rounded-full bg-[#06070a] text-[#6dff9c] text-[9px] font-black px-1.5 py-0.5 tracking-wider">
                   LIVE
                 </span>
               </Link>
@@ -203,43 +203,43 @@ export function Footer() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2">
               <Link
                 href="/tournaments?sport=tennis"
-                className="inline-flex items-center justify-between rounded-full border border-[#14212D]/60 bg-navy hover:bg-[#1a2133] px-3 py-1.5 text-xs font-medium text-white/80 transition-all"
+                className="inline-flex items-center justify-between rounded-full border border-white/12 bg-[#0d1016] hover:border-[#ffc300]/50 px-3 py-1.5 text-xs font-medium text-[#c7dad9] transition-all"
               >
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <TennisBallIcon className="h-3.5 w-3.5 text-white/70 shrink-0" />
+                  <TennisBallIcon className="h-3.5 w-3.5 text-[#c7dad9] shrink-0" />
                   <span className="truncate">Tennis</span>
                 </div>
-                <span className="text-[9px] font-bold text-white/70 shrink-0">SOON</span>
+                <span className="text-[9px] font-bold text-[#6dff9c] shrink-0">LIVE</span>
               </Link>
               <Link
                 href="/tournaments?sport=football"
-                className="inline-flex items-center justify-between rounded-full border border-[#14212D]/60 bg-navy hover:bg-[#1a2133] px-3 py-1.5 text-xs font-medium text-white/80 transition-all"
+                className="inline-flex items-center justify-between rounded-full border border-white/12 bg-[#0d1016] hover:border-[#ffc300]/50 px-3 py-1.5 text-xs font-medium text-[#c7dad9] transition-all"
               >
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <FootballIcon className="h-3.5 w-3.5 text-white/70 shrink-0" />
-                  <span className="truncate">Football</span>
+                  <FootballIcon className="h-3.5 w-3.5 text-[#c7dad9] shrink-0" />
+                  <span className="truncate">Futsal</span>
                 </div>
-                <span className="text-[9px] font-bold text-white/70 shrink-0">SOON</span>
+                <span className="text-[9px] font-bold text-[#6dff9c] shrink-0">LIVE</span>
               </Link>
               <Link
                 href="/tournaments?sport=basketball"
-                className="inline-flex items-center justify-between rounded-full border border-[#14212D]/60 bg-navy hover:bg-[#1a2133] px-3 py-1.5 text-xs font-medium text-white/80 transition-all"
+                className="inline-flex items-center justify-between rounded-full border border-white/12 bg-[#0d1016] hover:border-[#ffc300]/50 px-3 py-1.5 text-xs font-medium text-[#c7dad9] transition-all"
               >
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <BasketballIcon className="h-3.5 w-3.5 text-white/70 shrink-0" />
+                  <BasketballIcon className="h-3.5 w-3.5 text-[#c7dad9] shrink-0" />
                   <span className="truncate">Basketball</span>
                 </div>
-                <span className="text-[9px] font-bold text-white/70 shrink-0">SOON</span>
+                <span className="text-[9px] font-bold text-[#6dff9c] shrink-0">LIVE</span>
               </Link>
               <Link
                 href="/tournaments?sport=cricket"
-                className="inline-flex items-center justify-between rounded-full border border-[#14212D]/60 bg-navy hover:bg-[#1a2133] px-3 py-1.5 text-xs font-medium text-white/80 transition-all"
+                className="inline-flex items-center justify-between rounded-full border border-white/12 bg-[#0d1016] hover:border-[#ffc300]/50 px-3 py-1.5 text-xs font-medium text-[#c7dad9] transition-all"
               >
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <CricketIcon className="h-3.5 w-3.5 text-white/70 shrink-0" />
-                  <span className="truncate">Cricket</span>
+                  <CricketIcon className="h-3.5 w-3.5 text-[#c7dad9] shrink-0" />
+                  <span className="truncate">Box Cricket</span>
                 </div>
-                <span className="text-[9px] font-bold text-white/70 shrink-0">SOON</span>
+                <span className="text-[9px] font-bold text-[#6dff9c] shrink-0">LIVE</span>
               </Link>
             </div>
           </div>
@@ -248,7 +248,7 @@ export function Footer() {
           <div className="hidden lg:grid lg:grid-cols-[1.6fr_1fr_1.1fr_1fr_1.5fr] items-center">
             {/* Col 1 Header */}
             <div className="py-2.5 pr-6 lg:pr-10">
-              <span className="text-xs sm:text-sm font-black uppercase tracking-widest text-coral">
+              <span className="text-xs sm:text-sm font-black uppercase tracking-widest text-[#ffc300]">
                 ONE ARENA · EVERY SPORT
               </span>
             </div>
@@ -257,33 +257,33 @@ export function Footer() {
             <div className="py-2.5 px-4 sm:px-6 lg:px-8">
               <Link
                 href="/tournaments?sport=badminton"
-                className="inline-flex items-center gap-2.5 rounded-full bg-coral hover:bg-coral px-4 py-1.5 text-sm font-black text-navy transition-all shadow-xs"
+                className="inline-flex items-center gap-2.5 rounded-full bg-gradient-to-r from-[#ffc300] to-[#ff9f00] hover:brightness-110 px-4 py-1.5 text-sm font-black text-[#06070a] transition-all shadow-xs"
               >
-                <BadmintonIcon className="h-4 w-4 text-navy" />
+                <BadmintonIcon className="h-4 w-4 text-[#06070a]" />
                 <span>Badminton</span>
-                <span className="rounded-full bg-navy text-coral text-[10px] font-black px-2 py-0.5 tracking-wider">
+                <span className="rounded-full bg-[#06070a] text-[#6dff9c] text-[10px] font-black px-2 py-0.5 tracking-wider">
                   LIVE
                 </span>
               </Link>
             </div>
 
-            {/* Col 3 Pills: Tennis & Football */}
+            {/* Col 3 Pills: Tennis & Futsal */}
             <div className="py-2.5 px-4 sm:px-6 lg:px-8 flex items-center gap-2.5">
               <Link
                 href="/tournaments?sport=tennis"
-                className="inline-flex items-center gap-2 rounded-full border border-[#14212D]/60 bg-navy hover:bg-[#1a2133] px-3 py-1.5 text-sm font-medium text-white/80 hover:text-white transition-all"
+                className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-[#0d1016] hover:border-[#ffc300]/50 px-3 py-1.5 text-sm font-medium text-[#c7dad9] hover:text-white transition-all"
               >
-                <TennisBallIcon className="h-4 w-4 text-white/70" />
+                <TennisBallIcon className="h-4 w-4 text-[#c7dad9]" />
                 <span>Tennis</span>
-                <span className="text-[10px] font-bold text-white/70">SOON</span>
+                <span className="text-[10px] font-bold text-[#6dff9c]">LIVE</span>
               </Link>
               <Link
                 href="/tournaments?sport=football"
-                className="inline-flex items-center gap-2 rounded-full border border-[#14212D]/60 bg-navy hover:bg-[#1a2133] px-3 py-1.5 text-sm font-medium text-white/80 hover:text-white transition-all"
+                className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-[#0d1016] hover:border-[#ffc300]/50 px-3 py-1.5 text-sm font-medium text-[#c7dad9] hover:text-white transition-all"
               >
-                <FootballIcon className="h-4 w-4 text-white/70" />
-                <span>Football</span>
-                <span className="text-[10px] font-bold text-white/70">SOON</span>
+                <FootballIcon className="h-4 w-4 text-[#c7dad9]" />
+                <span>Futsal</span>
+                <span className="text-[10px] font-bold text-[#6dff9c]">LIVE</span>
               </Link>
             </div>
 
@@ -291,11 +291,11 @@ export function Footer() {
             <div className="py-2.5 px-4 sm:px-6 lg:px-8">
               <Link
                 href="/tournaments?sport=basketball"
-                className="inline-flex items-center gap-2 rounded-full border border-[#14212D]/60 bg-navy hover:bg-[#1a2133] px-3.5 py-1.5 text-sm font-medium text-white/80 hover:text-white transition-all"
+                className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-[#0d1016] hover:border-[#ffc300]/50 px-3.5 py-1.5 text-sm font-medium text-[#c7dad9] hover:text-white transition-all"
               >
-                <BasketballIcon className="h-4 w-4 text-white/70" />
+                <BasketballIcon className="h-4 w-4 text-[#c7dad9]" />
                 <span>Basketball</span>
-                <span className="text-[10px] font-bold text-white/70">SOON</span>
+                <span className="text-[10px] font-bold text-[#6dff9c]">LIVE</span>
               </Link>
             </div>
 
@@ -303,11 +303,11 @@ export function Footer() {
             <div className="py-2.5 pl-4 sm:pl-6 lg:pl-10">
               <Link
                 href="/tournaments?sport=cricket"
-                className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] hover:border-white/20 px-3.5 py-1.5 text-sm font-medium text-white/80 hover:text-white transition-all"
+                className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-[#0d1016] hover:border-[#ffc300]/50 px-3.5 py-1.5 text-sm font-medium text-[#c7dad9] hover:text-white transition-all"
               >
-                <CricketIcon className="h-4 w-4 text-white/70" />
+                <CricketIcon className="h-4 w-4 text-[#c7dad9]" />
                 <span>Cricket</span>
-                <span className="text-[10px] font-bold text-white/70">SOON</span>
+                <span className="text-[10px] font-bold text-[#6dff9c]">LIVE</span>
               </Link>
             </div>
           </div>
@@ -329,8 +329,8 @@ export function Footer() {
               Where every rally counts. Find the court, win the bracket, get your name on the wall.
             </p>
 
-            {/* Signature Sunroom Apricot Accent Bar */}
-            <div className="h-1 w-10 rounded-full bg-coral" />
+            {/* Signature Accent Bar */}
+            <div className="h-1 w-10 rounded-full bg-gradient-to-r from-[#ffc300] to-[#ff9f00]" />
 
             {/* Social Link - Dedicated Instagram Community Pill */}
             <div className="flex items-center pt-0.5">
@@ -339,7 +339,7 @@ export function Footer() {
                 target="_blank"
                 rel="noreferrer"
                 aria-label="Follow Gelavu on Instagram"
-                className="group inline-flex items-center gap-2 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-[#14212D]/60 hover:border-[#FF685B]/50 px-3.5 py-1.5 text-xs font-medium text-white/80 hover:text-white transition-all shadow-xs"
+                className="group inline-flex items-center gap-2 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/15 hover:border-[#ffc300]/50 px-3.5 py-1.5 text-xs font-medium text-white/80 hover:text-white transition-all shadow-xs"
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -348,14 +348,14 @@ export function Footer() {
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="h-3.5 w-3.5 text-coral group-hover:scale-110 transition-transform shrink-0"
+                  className="h-3.5 w-3.5 text-[#ffc300] group-hover:scale-110 transition-transform shrink-0"
                 >
                   <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
                   <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
                   <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
                 </svg>
                 <span>Follow @gelavu</span>
-                <span className="text-white/70 group-hover:text-coral text-[11px] transition-colors">↗</span>
+                <span className="text-white/70 group-hover:text-[#ffc300] text-[11px] transition-colors">↗</span>
               </a>
             </div>
           </div>
@@ -366,10 +366,10 @@ export function Footer() {
           <div className="col-span-1 pt-1 lg:pt-5 pb-1 lg:pb-3 lg:px-6 xl:px-8 space-y-2">
             <Link
               href="/tournaments"
-              className="inline-flex items-center gap-1.5 sm:gap-2 text-sm sm:text-base font-black uppercase tracking-wider text-white hover:text-coral transition-colors"
+              className="inline-flex items-center gap-1.5 sm:gap-2 text-sm sm:text-base font-black uppercase tracking-wider text-white hover:text-[#ffc300] transition-colors"
             >
               <span>PLAY</span>
-              <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-coral" />
+              <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#ffc300]" />
             </Link>
             <div className="space-y-1 sm:space-y-2 pt-0.5 text-xs sm:text-[15px]">
               <div><Link href="/tournaments" className="text-white/80 hover:text-white transition-colors block py-0.5 font-medium">Find tournaments</Link></div>
@@ -385,10 +385,10 @@ export function Footer() {
           <div className="col-span-1 pt-1 lg:pt-5 pb-1 lg:pb-3 lg:px-6 xl:px-8 space-y-2">
             <Link
               href="/host"
-              className="inline-flex items-center gap-1.5 sm:gap-2 text-sm sm:text-base font-black uppercase tracking-wider text-white hover:text-coral transition-colors"
+              className="inline-flex items-center gap-1.5 sm:gap-2 text-sm sm:text-base font-black uppercase tracking-wider text-white hover:text-[#ffc300] transition-colors"
             >
               <span>HOST</span>
-              <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-coral" />
+              <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#ffc300]" />
             </Link>
             <div className="space-y-1 sm:space-y-2 pt-0.5 text-xs sm:text-[15px]">
               <div><Link href="/host/tournaments/new" className="text-white/80 hover:text-white transition-colors block py-0.5 font-medium">Host a tournament</Link></div>
@@ -406,10 +406,10 @@ export function Footer() {
           <div className="col-span-2 lg:col-span-1 pt-1 lg:pt-5 pb-1 lg:pb-3 lg:px-6 xl:px-8 space-y-2">
             <Link
               href="/#how"
-              className="inline-flex items-center gap-1.5 sm:gap-2 text-sm sm:text-base font-black uppercase tracking-wider text-white hover:text-coral transition-colors"
+              className="inline-flex items-center gap-1.5 sm:gap-2 text-sm sm:text-base font-black uppercase tracking-wider text-white hover:text-[#ffc300] transition-colors"
             >
               <span>GELAVU</span>
-              <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-coral" />
+              <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#ffc300]" />
             </Link>
             <div className="grid grid-cols-2 lg:grid-cols-1 gap-x-4 gap-y-1 sm:gap-y-2 pt-0.5 text-xs sm:text-[15px]">
               <div><Link href="/#how" className="text-white/80 hover:text-white transition-colors block py-0.5 font-medium">About</Link></div>
@@ -426,7 +426,7 @@ export function Footer() {
           {/* ---------------------------------------------------------- */}
           <div className="col-span-2 lg:col-span-1 pt-2 lg:pt-5 pb-1 lg:pb-3 lg:pl-10 space-y-2">
             <div className="flex items-center gap-1.5 sm:gap-2 text-sm sm:text-base font-black uppercase tracking-wider text-white">
-              <Trophy className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-coral shrink-0" />
+              <Trophy className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#ffc300] shrink-0" />
               <span>STAY IN THE GAME</span>
             </div>
             <p className="text-xs sm:text-sm text-white/80 leading-snug sm:leading-relaxed font-normal max-w-md">
@@ -436,12 +436,12 @@ export function Footer() {
             {/* Newsletter Subscription Input - Full Width & Comfortable on Mobile */}
             <form onSubmit={handleSubscribe} className="pt-0.5 max-w-md lg:max-w-none">
               {subscribed ? (
-                <div className="flex items-center gap-2 p-2.5 rounded-full bg-[#FF685B]/10 border border-[#FF685B]/60 text-xs sm:text-sm text-[#FF685B] font-bold">
+                <div className="flex items-center gap-2 p-2.5 rounded-full bg-[#6dff9c]/10 border border-[#6dff9c]/40 text-xs sm:text-sm text-[#6dff9c] font-bold">
                   <Check className="h-4 w-4 shrink-0" />
                   <span>You&apos;re in! Check your inbox soon.</span>
                 </div>
               ) : (
-                <div className="relative flex items-center rounded-full border border-[#14212D]/60 bg-navy pl-3.5 sm:pl-4 pr-1 sm:pr-1.5 py-1 sm:py-1.5 focus-within:border-[#FF685B]/80 transition-all shadow-inner">
+                <div className="relative flex items-center rounded-full border border-white/15 bg-[#0d1016] pl-3.5 sm:pl-4 pr-1 sm:pr-1.5 py-1 sm:py-1.5 focus-within:border-[#ffc300]/80 transition-all shadow-inner">
                   <Mail className="h-4 w-4 text-white/70 shrink-0 mr-2 sm:mr-2.5" />
                   <input
                     type="email"
@@ -455,7 +455,7 @@ export function Footer() {
                   <button
                     type="submit"
                     aria-label="Subscribe"
-                    className="flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 shrink-0 rounded-full bg-coral hover:bg-coral active:scale-95 text-navy font-black text-xs transition cursor-pointer shadow-md"
+                    className="flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 shrink-0 rounded-full bg-gradient-to-r from-[#ffc300] to-[#ff9f00] hover:brightness-110 active:scale-95 text-[#06070a] font-black text-xs transition cursor-pointer shadow-md"
                   >
                     <span>Join</span>
                     <ArrowRight className="h-3.5 w-3.5 stroke-[2.8]" />

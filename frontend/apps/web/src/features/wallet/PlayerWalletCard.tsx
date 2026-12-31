@@ -24,53 +24,53 @@ export function PlayerWalletCard() {
   const txs = wallet?.transactions ?? [];
 
   return (
-    <section className="rounded-[24px] border border-[#E8E2D8] bg-white p-5 shadow-2xs space-y-4">
+    <section className="rounded-3xl border border-white/15 bg-gradient-to-br from-[#131726] to-[#090b10] p-5 sm:p-6 shadow-[0_20px_55px_rgba(0,0,0,0.45)] space-y-4 text-[#eef0f3]">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="grid h-11 w-11 place-items-center rounded-2xl bg-[#0A0A0A] text-[#3BF0B0]">
+        <div className="flex items-center gap-3.5">
+          <div className="grid h-12 w-12 place-items-center rounded-2xl bg-[#6dff9c]/15 border border-[#6dff9c]/30 text-[#6dff9c] shrink-0">
             <Wallet className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-[11px] font-black uppercase tracking-wider text-slate-500">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#9aa0a9]">
               Gelavu Wallet · 0% Fee Re-Entry
             </p>
-            <p className="text-2xl font-black text-slate-900 tabular-nums">
+            <p className="text-2xl sm:text-3xl font-extrabold text-white tabular-nums mt-0.5">
               {loading ? "—" : `₹${balance.toLocaleString("en-IN")}`}
             </p>
           </div>
         </div>
 
-        <span className="rounded-full bg-[#E9FFF7] border border-[#3BF0B0]/50 px-3 py-1 text-[11px] font-extrabold text-[#087A58]">
+        <span className="rounded-full bg-[#6dff9c]/15 border border-[#6dff9c]/35 px-3.5 py-1 text-xs font-bold text-[#6dff9c]">
           Instant Refund Credits
         </span>
       </div>
 
-      <p className="text-xs text-slate-600 leading-relaxed">
+      <p className="text-sm text-[#c7dad9] leading-relaxed">
         Partner cancellations and rainout refunds land here instantly. Use your Wallet balance for 1-tap tournament re-entry with zero Razorpay convenience fee.
       </p>
 
       {txs.length > 0 && (
-        <div className="divide-y divide-slate-100 rounded-2xl border border-slate-100 bg-[#FAF8F4]">
+        <div className="divide-y divide-white/10 rounded-2xl border border-white/12 bg-[#06070a]">
           {txs.slice(0, 4).map((tx) => {
             const isCredit = tx.type === "REFUND_CREDIT" || tx.type === "BOSS_CREDIT";
             return (
               <div
                 key={tx.id}
-                className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs"
+                className="flex items-center justify-between gap-3 px-4 py-3 text-sm"
               >
-                <div className="flex items-center gap-2 min-w-0">
+                <div className="flex items-center gap-2.5 min-w-0">
                   {isCredit ? (
-                    <ArrowDownLeft className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                    <ArrowDownLeft className="h-4 w-4 text-[#6dff9c] shrink-0" />
                   ) : (
-                    <ArrowUpRight className="h-3.5 w-3.5 text-[#FF5A47] shrink-0" />
+                    <ArrowUpRight className="h-4 w-4 text-[#ff5c7a] shrink-0" />
                   )}
-                  <span className="truncate font-bold text-slate-800">
+                  <span className="truncate font-semibold text-[#eef0f3]">
                     {tx.description}
                   </span>
                 </div>
                 <span
-                  className={`shrink-0 font-black tabular-nums ${
-                    isCredit ? "text-emerald-700" : "text-slate-900"
+                  className={`shrink-0 font-bold tabular-nums ${
+                    isCredit ? "text-[#6dff9c]" : "text-white"
                   }`}
                 >
                   {isCredit ? "+" : "-"}₹{tx.amount.toLocaleString("en-IN")}

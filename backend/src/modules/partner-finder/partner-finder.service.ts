@@ -179,6 +179,7 @@ export class PartnerFinderService {
       tournamentId?: string;
       category?: string;
       courtRole?: CourtRole;
+      message?: string;
     },
   ) {
     if (senderId === dto.recipientId) {
@@ -196,10 +197,31 @@ export class PartnerFinderService {
       throw new BadRequestException(evalRes.blockReason || 'Players are not in a compatible verified skill band');
     }
 
-    const existing = await this.reqRepo.findOne({
-      where: { sender_id: senderId, recipient_id: dto.recipientId, status: PartnerRequestStatus.PENDING },
-    });
-    if (existing) throw new BadRequestException('A pending partner invite already exists');
+    const existing = await this.reqRepo
+      .createQueryBuilder('r')
+      .where(
+        '((r.sender_id = :s AND r.recipient_id = :rec) OR (r.sender_id = :rec AND r.recipient_id = :s))',
+        { s: senderId, rec: dto.recipientId },
+      )
+      .andWhere('r.status IN (:...statuses)', {
+        statuses: [PartnerRequestStatus.PENDING, PartnerRequestStatus.ACCEPTED],
+      })
+      .getOne();
+    if (existing) {
+      if (existing.expires_at && existing.expires_at.getTime() < Date.now() && existing.split_status !== 'BOTH_PAID') {
+        existing.status = PartnerRequestStatus.CANCELLED;
+        existing.split_status = 'EXPIRED';
+        await this.reqRepo.save(existing);
+      } else {
+        throw new BadRequestException(
+          existing.status === PartnerRequestStatus.ACCEPTED
+            ? 'You already have an active split-pay duo with this player'
+            : existing.sender_id === dto.recipientId
+              ? `${recipient.name} already sent you an invite! Check your Lobby tab to accept.`
+              : 'A pending partner invite already exists between you and this player',
+        );
+      }
+    }
 
     const category = dto.category?.trim() || "Men's Doubles";
     let tournamentTitle = 'Doubles Tournament';
@@ -207,18 +229,25 @@ export class PartnerFinderService {
 
     if (dto.tournamentId) {
       const tour = await this.tournamentRepo.findOne({ where: { id: dto.tournamentId } });
-      if (tour) {
-        if (tour.commercial_mode === 'PRIVATE_ROOM') {
-          throw new BadRequestException(
-            'Private Room events are host-managed. Ask the organiser to add you to the roster.',
-          );
+      if (!tour) {
+        throw new NotFoundException('Tournament not found');
+      }
+      if (tour.commercial_mode === 'PRIVATE_ROOM') {
+        throw new BadRequestException(
+          'Private Room events are host-managed. Ask the organiser to add you to the roster.',
+        );
+      }
+      tournamentTitle = tour.title;
+      const cat = await this.categoryRepo.findOne({ where: { tournament_id: tour.id, name: category } });
+      if (cat) {
+        if (cat.filled_slots >= cat.max_slots) {
+          throw new BadRequestException('This tournament category is already full');
         }
-        tournamentTitle = tour.title;
-        const cat = await this.categoryRepo.findOne({ where: { tournament_id: tour.id, name: category } });
-        if (cat?.entry_fee) entryFee = Number(cat.entry_fee);
+        if (cat.entry_fee) entryFee = Number(cat.entry_fee);
       }
     }
 
+    const cleanMessage = dto.message?.trim().slice(0, 300) || null;
     const expiresAt = new Date(Date.now() + HOLD_MINUTES * 60_000);
     const saved = await this.reqRepo.save(
       this.reqRepo.create({
@@ -227,6 +256,7 @@ export class PartnerFinderService {
         tournament_id: dto.tournamentId || null,
         category,
         court_role: dto.courtRole || 'FRONT_NET',
+        message: cleanMessage,
         compatibility_score: evalRes.score,
         ai_reason: evalRes.reasons.join(' • ') || 'Compatible local doubles partner',
         status: PartnerRequestStatus.PENDING,
@@ -260,6 +290,12 @@ export class PartnerFinderService {
     if (req.status !== PartnerRequestStatus.PENDING) {
       throw new BadRequestException('This partner request has already been handled');
     }
+    if (req.expires_at && req.expires_at.getTime() < Date.now()) {
+      req.status = PartnerRequestStatus.CANCELLED;
+      req.split_status = 'EXPIRED';
+      await this.reqRepo.save(req);
+      throw new BadRequestException('This partner invite has expired');
+    }
 
     req.status = action === 'ACCEPTED' ? PartnerRequestStatus.ACCEPTED : PartnerRequestStatus.DECLINED;
     req.split_status = action === 'ACCEPTED' ? 'AWAITING_BOTH' : 'NONE';
@@ -283,12 +319,26 @@ export class PartnerFinderService {
     return req;
   }
 
+  async cancelRequest(userId: string, requestId: string) {
+    const req = await this.reqRepo.findOne({
+      where: { id: requestId, sender_id: userId },
+    });
+    if (!req) throw new NotFoundException('Partner request not found');
+    if (req.status !== PartnerRequestStatus.PENDING) {
+      throw new BadRequestException('Only pending invites can be cancelled');
+    }
+    req.status = PartnerRequestStatus.CANCELLED;
+    await this.reqRepo.save(req);
+    return req;
+  }
+
   async payShare(userId: string, requestId: string, mode: 'HALF' | 'COVER_REMAINING' = 'HALF') {
     return runInTransaction(this.dataSource, async (manager) => {
       const repo = repoOf(manager, PartnerRequest);
       const req = await repo.findOne({
         where: { id: requestId },
         relations: { sender: true, recipient: true, tournament: true },
+        lock: { mode: 'pessimistic_write' },
       });
       if (!req) throw new NotFoundException('Partner request not found');
       if (req.sender_id !== userId && req.recipient_id !== userId) {
@@ -300,19 +350,34 @@ export class PartnerFinderService {
       if (req.split_status === 'BOTH_PAID') {
         throw new BadRequestException('Both shares are already paid and locked');
       }
+      if (req.split_status === 'REFUNDED_CREDIT' || req.split_status === 'EXPIRED') {
+        throw new BadRequestException('This partner hold is no longer active');
+      }
+      if (req.expires_at && req.expires_at.getTime() < Date.now()) {
+        req.split_status = 'EXPIRED';
+        req.status = PartnerRequestStatus.CANCELLED;
+        await repo.save(req);
+        throw new BadRequestException('This 15-minute split-pay hold has expired');
+      }
 
       const total = req.entry_fee_total || 1200;
       const half = Math.ceil(total / 2);
       const isSender = req.sender_id === userId;
 
-      if (mode === 'COVER_REMAINING') {
+      if (mode === 'HALF') {
+        if ((isSender && req.sender_paid_amount > 0) || (!isSender && req.recipient_paid_amount > 0)) {
+          throw new BadRequestException('You have already paid your 50% share');
+        }
+        if (isSender) req.sender_paid_amount = half;
+        else req.recipient_paid_amount = total - half;
+      } else {
         const alreadyPaid = req.sender_paid_amount + req.recipient_paid_amount;
         const remaining = Math.max(0, total - alreadyPaid);
+        if (remaining <= 0) {
+          throw new BadRequestException('No remaining balance to cover');
+        }
         if (isSender) req.sender_paid_amount += remaining;
         else req.recipient_paid_amount += remaining;
-      } else {
-        if (isSender && req.sender_paid_amount === 0) req.sender_paid_amount = half;
-        if (!isSender && req.recipient_paid_amount === 0) req.recipient_paid_amount = total - half;
       }
 
       const totalPaid = req.sender_paid_amount + req.recipient_paid_amount;
@@ -379,6 +444,24 @@ export class PartnerFinderService {
       if (req.sender_id !== userId && req.recipient_id !== userId) {
         throw new ForbiddenException('Not part of this duo');
       }
+      if (req.split_status === 'BOTH_PAID') {
+        throw new BadRequestException('Duo is already locked and registered. Cancel through tournament entries instead.');
+      }
+      if (req.split_status === 'REFUNDED_CREDIT') {
+        throw new BadRequestException('This partner request has already been refunded');
+      }
+
+      const paidAmount =
+        req.sender_id === userId
+          ? Number(req.sender_paid_amount || 0)
+          : Number(req.recipient_paid_amount || 0);
+
+      if (paidAmount <= 0) {
+        throw new BadRequestException('You have no paid share to refund on this request');
+      }
+      if (req.status === PartnerRequestStatus.CANCELLED && req.split_status !== 'EXPIRED') {
+        throw new BadRequestException('This partner request has already been cancelled');
+      }
 
       const flakerId = req.sender_paid_amount > 0 && req.recipient_paid_amount === 0
         ? req.recipient_id
@@ -397,11 +480,6 @@ export class PartnerFinderService {
       req.split_status = 'REFUNDED_CREDIT';
       req.status = PartnerRequestStatus.CANCELLED;
       await repo.save(req);
-
-      const paidAmount =
-        req.sender_id === userId
-          ? Number(req.sender_paid_amount || 0)
-          : Number(req.recipient_paid_amount || 0);
 
       if (choice === 'REMATCH_CREDIT' && paidAmount > 0) {
         await this.walletService.creditWallet(

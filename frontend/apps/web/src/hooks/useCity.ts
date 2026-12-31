@@ -5,10 +5,11 @@ import {
   CITIES,
   POPULAR_CITIES,
   getStoredCity,
+  getStoredCityMeta,
   setStoredCity,
   CITY_EVENT,
-  reverseGeocode,
-  detectCityByIP,
+  detectLiveIpLocation,
+  detectAccurateLocation,
   CityMeta,
 } from "@/lib/location";
 
@@ -25,11 +26,13 @@ function subscribe(callback: () => void) {
 }
 
 function getCitySnapshot() {
-  return getStoredCity();
+  const meta = getStoredCityMeta();
+  if (meta?.method === "ip" || meta?.method === "gps" || meta?.method === "manual") return getStoredCity();
+  return "";
 }
 
 function getServerCitySnapshot() {
-  return "Bengaluru";
+  return "";
 }
 
 function getMetaSnapshot() {
@@ -61,103 +64,51 @@ export function useCity() {
   const [isDetecting, setIsDetecting] = useState(false);
   const [detectionError, setDetectionError] = useState<string | null>(null);
 
-  // Function to perform real location detection (GPS with IP fallback)
   const detectLocation = useCallback(async (opts?: { silent?: boolean }) => {
     setIsDetecting(true);
     setDetectionError(null);
 
-    return new Promise<string | null>((resolve) => {
-      if (typeof window === "undefined") {
-        setIsDetecting(false);
-        resolve(null);
-        return;
-      }
+    if (typeof window === "undefined") {
+      setIsDetecting(false);
+      return null;
+    }
 
-      // Check if browser supports Geolocation
-      if ("geolocation" in navigator) {
-        navigator.geolocation.getCurrentPosition(
-          async (position) => {
-            try {
-              const { latitude, longitude } = position.coords;
-              const detected = await reverseGeocode(latitude, longitude);
-              if (detected) {
-                setStoredCity(detected, "gps", { lat: latitude, lng: longitude });
-                setIsDetecting(false);
-                resolve(detected);
-                return;
-              }
-            } catch {
-              // fallback to IP
-            }
-
-            // If reverse geocoding didn't match, fallback to IP
-            const ipCity = await detectCityByIP();
-            if (ipCity) {
-              setStoredCity(ipCity, "ip");
-              setIsDetecting(false);
-              resolve(ipCity);
-            } else {
-              setIsDetecting(false);
-              resolve(null);
-            }
-          },
-          async (err) => {
-            // Geolocation denied or timed out; fallback to IP location
-            if (!opts?.silent) {
-              if (err.code === err.PERMISSION_DENIED) {
-                setDetectionError("Location permission was denied. Trying IP detection...");
-              }
-            }
-
-            try {
-              const ipCity = await detectCityByIP();
-              if (ipCity) {
-                setStoredCity(ipCity, "ip");
-                setIsDetecting(false);
-                resolve(ipCity);
-                return;
-              }
-            } catch {
-              // fallback
-            }
-
-            setIsDetecting(false);
-            if (!opts?.silent) {
-              setDetectionError("Could not auto-detect location. Please choose your city manually.");
-            }
-            resolve(null);
-          },
-          {
-            enableHighAccuracy: true,
-            timeout: 7000,
-            maximumAge: 60000,
-          }
-        );
-      } else {
-        // No geolocation in navigator; use IP
-        detectCityByIP().then((ipCity) => {
-          if (ipCity) {
-            setStoredCity(ipCity, "ip");
-            setIsDetecting(false);
-            resolve(ipCity);
-          } else {
-            setIsDetecting(false);
-            resolve(null);
-          }
+    if (!opts?.silent) {
+      const accurate = await detectAccurateLocation();
+      if (accurate?.city) {
+        setStoredCity(accurate.city, accurate.method, {
+          lat: accurate.lat ?? undefined,
+          lng: accurate.lng ?? undefined,
         });
+        setIsDetecting(false);
+        return accurate.city;
       }
-    });
+    }
+
+    const live = await detectLiveIpLocation();
+    if (live?.city) {
+      setStoredCity(live.city, "ip", {
+        lat: live.lat ?? undefined,
+        lng: live.lng ?? undefined,
+        state: live.region || undefined,
+      });
+      setIsDetecting(false);
+      return live.city;
+    }
+
+    setIsDetecting(false);
+    if (!opts?.silent) {
+      setDetectionError("Could not read a city from this network IP. Choose a city to browse.");
+    }
+    return null;
   }, []);
 
-  // Automatic first-visit detection in an async timeout callback
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const existingMeta = localStorage.getItem(STORAGE_META_KEY);
-    if (!existingMeta) {
-      const timer = setTimeout(() => {
-        detectLocation({ silent: true });
-      }, 500);
-      return () => clearTimeout(timer);
+    const existing = getStoredCityMeta();
+    const staleIp = !existing || existing.method !== "ip" || Date.now() - existing.timestamp > 10 * 60 * 1000;
+    if (staleIp) {
+      void detectLocation({ silent: true });
     }
   }, [detectLocation]);
 

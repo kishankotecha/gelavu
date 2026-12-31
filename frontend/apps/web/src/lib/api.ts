@@ -231,6 +231,7 @@ export const partnerFinderApi = {
     tournamentId?: string;
     category?: string;
     courtRole?: "FRONT_NET" | "BACK_SMASH" | "LEFT_COURT" | "RIGHT_COURT";
+    message?: string;
   }) =>
     apiRequest<Record<string, unknown>>("/partner-finder/requests", {
       method: "POST",
@@ -241,6 +242,11 @@ export const partnerFinderApi = {
     apiRequest<Record<string, unknown>>(`/partner-finder/requests/${encodeURIComponent(id)}/respond`, {
       method: "PATCH",
       body: JSON.stringify({ action }),
+    }),
+
+  cancelRequest: (id: string) =>
+    apiRequest<Record<string, unknown>>(`/partner-finder/requests/${encodeURIComponent(id)}/cancel`, {
+      method: "POST",
     }),
 
   payPartnerShare: (id: string, mode: "HALF" | "COVER_REMAINING" = "HALF") =>

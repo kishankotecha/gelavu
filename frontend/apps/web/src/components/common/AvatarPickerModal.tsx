@@ -457,13 +457,32 @@ export function AvatarPickerModal({
                     <AlertCircle className="w-4 h-4" /> Camera Unavailable
                   </div>
                   <p>{cameraError}</p>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("upload")}
-                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-rose-500/20 text-white font-bold hover:bg-rose-500/30 cursor-pointer"
-                  >
-                    Switch to File Upload
-                  </button>
+                  <div className="flex flex-wrap gap-2">
+                    <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#ffc300] text-[#06070a] font-bold hover:brightness-110 cursor-pointer">
+                      <Camera className="w-4 h-4" />
+                      <span>Use Phone Camera</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        capture="user"
+                        className="sr-only"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            handleFileProcess(file);
+                            setActiveTab("upload");
+                          }
+                        }}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("upload")}
+                      className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white/10 text-white font-bold hover:bg-white/20 cursor-pointer"
+                    >
+                      Switch to File Upload
+                    </button>
+                  </div>
                 </div>
               ) : capturedPhoto ? (
                 /* Selfie Review Mode */

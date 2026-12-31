@@ -411,10 +411,76 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  // 2. Always supplement / fallback with zero-key OpenStreetMap (Photon + Nominatim)
+async function searchOverpassSports(
+  q: string,
+  west: string | number,
+  south: string | number,
+  east: string | number,
+  north: string | number,
+  city: string
+): Promise<PlaceSearchResult[]> {
+  const safeQ = q.replace(/["\\^$.*+?()[\]{}|]/g, " ").trim().slice(0, 60);
+  if (!safeQ) return [];
+  const pattern = safeQ.split(/\s+/).filter(Boolean).slice(0, 3).join(".*");
+  const bbox = `${south},${west},${north},${east}`;
+  const ql = `[out:json][timeout:4];(node["leisure"~"sports_centre|stadium|pitch|fitness_centre"]["name"~"${pattern}",i](${bbox});way["leisure"~"sports_centre|stadium|pitch|fitness_centre"]["name"~"${pattern}",i](${bbox});node["sport"]["name"~"${pattern}",i](${bbox}););out center 8;`;
+
+  try {
+    const res = await fetch("https://overpass-api.de/api/interpreter", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: `data=${encodeURIComponent(ql)}`,
+      signal: AbortSignal.timeout(4500),
+    });
+    if (!res.ok) return [];
+    const data = (await res.json()) as {
+      elements?: Array<{
+        id: number;
+        type: string;
+        lat?: number;
+        lon?: number;
+        center?: { lat: number; lon: number };
+        tags?: Record<string, string>;
+      }>;
+    };
+    const out: PlaceSearchResult[] = [];
+    for (const el of data.elements ?? []) {
+      const latNum = el.lat ?? el.center?.lat;
+      const lngNum = el.lon ?? el.center?.lon;
+      const tags = el.tags ?? {};
+      const name = tags.name;
+      if (!name || latNum == null || lngNum == null) continue;
+      const area =
+        tags["addr:suburb"] ||
+        tags["addr:neighbourhood"] ||
+        tags["addr:city"] ||
+        city;
+      const address =
+        tags["addr:full"] ||
+        [tags["addr:street"], area, city].filter(Boolean).join(", ") ||
+        `${name}, ${city}`;
+      out.push({
+        id: `overpass-${el.type}-${el.id}`,
+        name,
+        address,
+        area,
+        city: tags["addr:city"] || city,
+        lat: latNum,
+        lng: lngNum,
+        category: tags.sport || tags.leisure || "sports_centre",
+        isSport: true,
+      });
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+  // 2. Always supplement / fallback with zero-key OpenStreetMap (Photon + Nominatim + Overpass)
   if (results.length < 6) {
     const nomQuery = `${q}, India`;
-    const [photonRes, nomRes] = await Promise.allSettled([
+    const [photonRes, nomRes, overpassRes] = await Promise.allSettled([
       (async () => {
         const url = new URL("https://photon.komoot.io/api/");
         url.searchParams.set("q", queryText);
@@ -452,6 +518,7 @@ export async function GET(req: NextRequest) {
         if (!res.ok) return [];
         return (await res.json()) as NominatimItem[];
       })(),
+      searchOverpassSports(q, west, south, east, north, city),
     ]);
 
     if (photonRes.status === "fulfilled") {
@@ -515,6 +582,12 @@ export async function GET(req: NextRequest) {
           category: item.type || item.class,
           isSport: sport,
         });
+      }
+    }
+
+    if (overpassRes.status === "fulfilled") {
+      for (const item of overpassRes.value) {
+        pushUnique(item);
       }
     }
   }

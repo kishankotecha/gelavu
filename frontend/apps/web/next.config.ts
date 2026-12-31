@@ -2,6 +2,15 @@ import type { NextConfig } from "next";
 import path from "path";
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: ["10.0.0.4", "localhost"],
+  async rewrites() {
+    return [
+      {
+        source: "/backend-api/:path*",
+        destination: "http://127.0.0.1:4001/api/:path*",
+      },
+    ];
+  },
   turbopack: {
     root: path.resolve(__dirname, "../../"),
     resolveAlias: {

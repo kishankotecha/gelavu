@@ -314,7 +314,7 @@ export function TournamentsCatalog({
               className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 hover:bg-white/10 px-4 py-2 text-xs font-bold text-white hover:border-coral transition-all cursor-pointer shadow-xs"
             >
               <MapPin className="w-4 h-4 text-coral" />
-              <span>{scope === "city" ? city : "All India"}</span>
+              <span>{scope === "city" ? city || "Detecting network city..." : "All India"}</span>
               <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
             </button>
 
@@ -323,7 +323,7 @@ export function TournamentsCatalog({
               onClick={() => setScope(scope === "city" ? "all" : "city")}
               className="rounded-full bg-white/10 hover:bg-white/15 px-3.5 py-2 text-xs font-bold text-slate-300 hover:text-white transition-colors cursor-pointer"
             >
-              {scope === "city" ? "Show All India" : `Show ${city} only`}
+              {scope === "city" ? "Show All India" : `Show ${city || "network city"} only`}
             </button>
           </div>
 

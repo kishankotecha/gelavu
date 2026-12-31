@@ -6,8 +6,13 @@ let socket: Socket | null = null;
 let lastKey = "";
 
 function getRealtimeBaseUrl(): string {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4001/api";
-  return apiUrl.replace(/\/api(\/v\d+)?\/?$/, "");
+  if (process.env.NEXT_PUBLIC_API_URL) {
+    return process.env.NEXT_PUBLIC_API_URL.replace(/\/api(\/v\d+)?\/?$/, "");
+  }
+  if (typeof window !== "undefined") {
+    return `${window.location.protocol}//${window.location.hostname}:4001`;
+  }
+  return "http://localhost:4001";
 }
 
 export function getRealtimeSocket(role?: string): Socket {

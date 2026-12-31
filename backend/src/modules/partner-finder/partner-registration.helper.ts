@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { repoOf } from '../../common/database';
 import {
@@ -44,16 +45,23 @@ export async function lockDuoRegistrationWith(
     );
   }
 
-  const existing = await regRepo.findOne({
-    where: { category_id: category.id, player_id: req.sender_id },
-  });
+  const existing = await regRepo
+    .createQueryBuilder('reg')
+    .where('reg.category_id = :catId', { catId: category.id })
+    .andWhere('reg.status = :st', { st: RegistrationStatus.CONFIRMED })
+    .andWhere(
+      '(reg.player_id IN (:...ids) OR reg.partner_id IN (:...ids))',
+      { ids: [req.sender_id, req.recipient_id] },
+    )
+    .getOne();
   if (existing) {
-    existing.partner_id = req.recipient_id;
-    existing.partner_name = req.recipient?.name || existing.partner_name;
-    existing.status = RegistrationStatus.CONFIRMED;
-    existing.partner_invite_status = PartnerInviteStatus.ACCEPTED;
-    await regRepo.save(existing);
-    return existing.id;
+    throw new BadRequestException(
+      'One of the players is already confirmed in this tournament category',
+    );
+  }
+
+  if (category.filled_slots >= category.max_slots) {
+    throw new BadRequestException('This tournament category is now full');
   }
 
   const saved = await regRepo.save(

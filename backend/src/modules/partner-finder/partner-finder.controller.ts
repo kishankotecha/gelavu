@@ -47,6 +47,7 @@ export class PartnerFinderController {
       tournamentId?: string;
       category?: string;
       courtRole?: CourtRole;
+      message?: string;
     },
   ) {
     return this.service.sendRequest(userId, body);
@@ -60,6 +61,12 @@ export class PartnerFinderController {
     @Body() body: { action: 'ACCEPTED' | 'DECLINED' },
   ) {
     return this.service.respondToRequest(userId, id, body.action);
+  }
+
+  @Post('requests/:id/cancel')
+  @ApiOperation({ summary: 'Cancel a pending outgoing partner invite' })
+  cancel(@CurrentUser('id') userId: string, @Param('id') id: string) {
+    return this.service.cancelRequest(userId, id);
   }
 
   @Post('requests/:id/pay-share')

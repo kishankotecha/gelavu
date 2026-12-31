@@ -176,23 +176,25 @@
   top: 0;
   left: 0;
   right: 0;
-  z-index: 40;
-  background: rgba(6, 7, 10, 0.45);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  transition: background 0.5s, border-color 0.5s, backdrop-filter 0.5s;
+  z-index: 60;
+  background: rgba(10, 13, 22, 0.58);
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 30px rgba(0, 0, 0, 0.28);
+  transition: background 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
 }
 
 .nh-nav.is-on {
-  background: rgba(6, 7, 10, 0.72);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  border-bottom-color: rgba(255, 255, 255, 0.12);
+  background: rgba(10, 13, 22, 0.78);
+  backdrop-filter: blur(26px) saturate(185%);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  border-bottom-color: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 38px rgba(0, 0, 0, 0.45);
 }
 
 .nh-nav-inner {
-  height: var(--nav-h);
+  height: var(--nav-h, 72px);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1471,6 +1473,33 @@
 .nh-public-shell input::placeholder,
 .nh-public-shell textarea::placeholder {
   color: #6d737c !important;
+}
+
+/* Explicit light-surface opt-out inside dark shells (e.g., auth modals/cards) */
+.nh-public-shell .nh-light-card,
+.nh-public-shell .nh-light-card .bg-white {
+  background-color: #ffffff !important;
+  color: #0f1320 !important;
+}
+
+.nh-public-shell .nh-light-card input,
+.nh-public-shell .nh-light-card select,
+.nh-public-shell .nh-light-card textarea {
+  background-color: #f6f7f9 !important;
+  color: #0f1320 !important;
+  border-color: rgba(15, 19, 32, 0.15) !important;
+}
+
+.nh-public-shell .nh-light-card input:focus,
+.nh-public-shell .nh-light-card select:focus,
+.nh-public-shell .nh-light-card textarea:focus {
+  background-color: #ffffff !important;
+  border-color: #0f1320 !important;
+}
+
+.nh-public-shell .nh-light-card input::placeholder,
+.nh-public-shell .nh-light-card textarea::placeholder {
+  color: rgba(15, 19, 32, 0.4) !important;
 }
 
 /* ── Haikei-inspired smooth page-to-page reveal ── */

@@ -47,32 +47,41 @@ export function UserMenu({
 
   return (
     <div ref={ref} className="relative">
-      {/* Trigger: Circular Avatar with Chevron v from Reference Image */}
+      {/* Trigger: Glass Pill Avatar with Chevron */}
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="Account menu"
-        className="flex items-center gap-1.5 p-0.5 rounded-full hover:opacity-90 transition active:scale-95 cursor-pointer"
+        className={`flex items-center gap-2 rounded-full border p-1 pr-2.5 transition-all active:scale-95 cursor-pointer ${
+          open
+            ? "border-[#ffc300]/60 bg-white/[0.08]"
+            : "border-white/15 bg-white/[0.04] hover:border-white/30 hover:bg-white/[0.08]"
+        }`}
       >
-        <Avatar name={name} url={avatarUrl} size="sm" className="ring-1 ring-white/20" />
+        <Avatar name={name} url={avatarUrl} size="sm" variant="monogram" />
         <ChevronDown
-          className={`h-3.5 w-3.5 text-white/70 transition-transform duration-200 ${
-            open ? "rotate-180" : ""
+          className={`h-3.5 w-3.5 text-[#c7dad9] transition-transform duration-200 ${
+            open ? "rotate-180 text-[#ffc300]" : ""
           }`}
         />
       </button>
 
-      {/* Popover Dropdown matching Reference Screenshot */}
+      {/* Frosted Glass Account Dropdown */}
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-50 mt-2 w-52 animate-fade-up overflow-hidden rounded-xl border border-white/15 bg-[#14212D] p-1.5 shadow-2xl text-white"
+          className="absolute right-0 top-full z-50 mt-2.5 w-60 animate-[fade-up_0.16s_ease_both] overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-b from-[#131726]/98 to-[#090b10]/98 backdrop-blur-xl p-2 shadow-[0_24px_65px_rgba(0,0,0,0.75)] text-[#eef0f3]"
         >
-          <div className="px-3 py-2 border-b border-white/10 mb-1">
-            <p className="truncate text-xs font-bold text-white">{name}</p>
-            <p className="text-[10px] font-semibold text-coral">{ROLE_LABELS[role]}</p>
+          <div className="flex items-center gap-3 px-3 py-2.5 border-b border-white/10 mb-1.5">
+            <Avatar name={name} url={avatarUrl} size="sm" variant="monogram" />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-white">{name}</p>
+              <span className="mt-0.5 inline-block rounded-full bg-[#ffc300]/15 border border-[#ffc300]/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#ffc300]">
+                {ROLE_LABELS[role]}
+              </span>
+            </div>
           </div>
 
           <div className="space-y-0.5">
@@ -81,7 +90,7 @@ export function UserMenu({
                 href="/boss"
                 onClick={() => setOpen(false)}
                 role="menuitem"
-                className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-bold text-coral hover:bg-coral/10 transition-colors cursor-pointer"
+                className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-[#ffc300] hover:bg-[#ffc300]/10 transition-colors cursor-pointer"
               >
                 <ShieldCheck className="h-4 w-4" />
                 <span>Boss Console</span>
@@ -92,9 +101,9 @@ export function UserMenu({
                 href="/host"
                 onClick={() => setOpen(false)}
                 role="menuitem"
-                className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-white/85 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+                className="group flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-[#eef0f3] hover:bg-white/[0.06] hover:text-white transition-colors cursor-pointer"
               >
-                <BarChart3 className="h-4 w-4 text-white/70" />
+                <BarChart3 className="h-4 w-4 text-[#9aa0a9] group-hover:text-[#ffc300] transition-colors" />
                 <span>Host Console</span>
               </Link>
             )}
@@ -103,7 +112,7 @@ export function UserMenu({
                 href="/umpire"
                 onClick={() => setOpen(false)}
                 role="menuitem"
-                className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-lime hover:bg-white/10 transition-colors cursor-pointer"
+                className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-[#6dff9c] hover:bg-[#6dff9c]/10 transition-colors cursor-pointer"
               >
                 <QrCode className="h-4 w-4" />
                 <span>Umpire Console</span>
@@ -118,22 +127,22 @@ export function UserMenu({
                   href={item.href}
                   onClick={() => setOpen(false)}
                   role="menuitem"
-                  className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-white/80 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+                  className="group flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-[#eef0f3] hover:bg-white/[0.06] hover:text-white transition-colors cursor-pointer"
                 >
-                  <Icon className="h-4 w-4 text-white/70" />
+                  <Icon className="h-4 w-4 text-[#9aa0a9] group-hover:text-[#ffc300] transition-colors" />
                   <span>{item.label}</span>
                 </Link>
               );
             })}
 
-            <div className="border-t border-white/10 my-1 pt-1 space-y-0.5">
+            <div className="border-t border-white/10 my-1.5 pt-1.5 space-y-0.5">
               <Link
                 href="/login"
                 onClick={() => setOpen(false)}
                 role="menuitem"
-                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-white/80 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+                className="group flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-[#c7dad9] hover:bg-white/[0.06] hover:text-white transition-colors cursor-pointer"
               >
-                <ArrowLeftRight className="h-4 w-4 text-white/70" />
+                <ArrowLeftRight className="h-4 w-4 text-[#9aa0a9] group-hover:text-[#ffc300] transition-colors" />
                 <span>Switch user / Sign in</span>
               </Link>
               <button
@@ -143,7 +152,7 @@ export function UserMenu({
                   onLogout();
                 }}
                 role="menuitem"
-                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-coral hover:bg-coral/10 hover:text-rose-300 transition-colors cursor-pointer"
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-[#ff5c7a] hover:bg-[#ff5c7a]/10 transition-colors cursor-pointer"
               >
                 <LogOut className="h-4 w-4" />
                 <span>Log out</span>

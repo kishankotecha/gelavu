@@ -1,5 +1,6 @@
 import React from "react";
-import { Footer } from "@/components/layout/Footer";
+import { GelavuFooter } from "@/components/layout/GelavuFooter";
+import "@/features/home/gelavuLanding.css";
 
 export default function PlayerLayout({
   children,
@@ -7,9 +8,9 @@ export default function PlayerLayout({
   children: React.ReactNode;
 }) {
   return (
-    <>
-      {children}
-      <Footer />
-    </>
+    <div className="nh-public-shell bg-[#06070a] text-[#eef0f3] min-h-screen flex flex-col">
+      <div className="flex-1 pt-[72px]">{children}</div>
+      <GelavuFooter />
+    </div>
   );
 }

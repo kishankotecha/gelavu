@@ -71,7 +71,7 @@ const SUPPORTED_SPORTS_OVERVIEW = [
 const PACE_BARS = [28, 36, 32, 46, 54, 48, 62, 70, 66, 82, 92, 100];
 
 const SECTION_SHELL =
-  "relative z-[3] border-t border-white/10 bg-[#06070a] py-20 sm:py-28";
+  "relative z-[3] border-t border-white/10 bg-[#06070a] text-[#eef0f3] py-20 sm:py-28";
 
 export function GelavuHostSection({ onOpenJoin }: GelavuProductSectionsProps) {
   const [activeTab, setActiveTab] = useState<(typeof HOST_TABS)[number]["id"]>("escrow");
@@ -96,8 +96,8 @@ export function GelavuHostSection({ onOpenJoin }: GelavuProductSectionsProps) {
               settle payouts directly to your bank.
             </p>
 
-            <div className="mt-5 inline-flex flex-wrap items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-2 text-xs text-[#b4bac3]">
-              <span className="text-[10px] font-bold tracking-[0.12em] text-[#ffc300]">
+            <div className="mt-5 inline-flex flex-wrap items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-4 py-2 text-xs sm:text-sm text-[#b4bac3]">
+              <span className="text-[11px] font-bold tracking-[0.12em] text-[#ffc300]">
                 REPLACES:
               </span>
               <span>Google Forms</span>
@@ -120,10 +120,10 @@ export function GelavuHostSection({ onOpenJoin }: GelavuProductSectionsProps) {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`relative overflow-hidden flex items-start gap-3.5 rounded-2xl border p-4 text-left transition-all cursor-pointer ${
+                    className={`relative overflow-hidden flex items-start gap-3.5 rounded-2xl border p-4 text-left transition-all duration-200 cursor-pointer ${
                       active
-                        ? "border-[#ffc300]/55 bg-[#ffc300]/[0.07]"
-                        : "border-white/10 bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.04] hover:translate-x-1"
+                        ? "border-[#ffc300]/55 bg-[#ffc300]/[0.08]"
+                        : "border-white/10 bg-white/[0.02] hover:border-white/25 hover:bg-white/[0.04] hover:translate-x-1"
                     }`}
                   >
                     {active && (
@@ -133,15 +133,15 @@ export function GelavuHostSection({ onOpenJoin }: GelavuProductSectionsProps) {
                       />
                     )}
                     <span
-                      className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-colors ${
+                      className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-colors ${
                         active ? "bg-[#ffc300] text-[#06070a]" : "bg-white/[0.06] text-[#b4bac3]"
                       }`}
                     >
                       <Icon className="h-4 w-4" />
                     </span>
                     <span className="flex flex-col gap-0.5">
-                      <strong className="text-sm font-semibold text-[#eef0f3]">{tab.title}</strong>
-                      <span className="text-xs leading-relaxed text-[#b4bac3]">{tab.desc}</span>
+                      <strong className="text-sm sm:text-base font-semibold text-[#eef0f3]">{tab.title}</strong>
+                      <span className="text-xs sm:text-sm leading-relaxed text-[#b4bac3]">{tab.desc}</span>
                     </span>
                   </button>
                 );
@@ -151,13 +151,13 @@ export function GelavuHostSection({ onOpenJoin }: GelavuProductSectionsProps) {
             <div className="mt-7 flex flex-wrap items-center gap-4">
               <button
                 type="button"
-                className="inline-flex items-center gap-2.5 rounded-full bg-[#ffc300] hover:bg-white text-[#06070a] px-6 py-3.5 text-sm font-semibold transition-all cursor-pointer"
+                className="inline-flex items-center gap-2.5 rounded-full bg-[#ffc300] hover:bg-white text-[#06070a] px-7 py-3.5 text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
                 onClick={() => onOpenJoin("host")}
               >
                 <span>Launch Host Studio</span>
                 <ArrowRight className="h-4 w-4" />
               </button>
-              <span className="inline-flex items-center gap-2 text-xs text-[#b4bac3]">
+              <span className="inline-flex items-center gap-2 text-xs sm:text-sm text-[#b4bac3]">
                 <CheckCircle2 className="h-4 w-4 text-[#6dff9c]" />
                 <span>Escrow-protected fees · Direct UTR settlement</span>
               </span>
@@ -166,25 +166,25 @@ export function GelavuHostSection({ onOpenJoin }: GelavuProductSectionsProps) {
 
           {/* Right live interactive studio preview */}
           <div
-            className="rounded-3xl border border-white/15 bg-gradient-to-br from-[#13161f]/95 to-[#090b10] shadow-[0_30px_90px_rgba(0,0,0,0.65)] overflow-hidden transition-transform duration-300 hover:-translate-y-1 hover:border-[#ffc300]/30"
+            className="rounded-3xl border border-white/15 bg-gradient-to-br from-[#13161f]/95 to-[#090b10] shadow-[0_30px_90px_rgba(0,0,0,0.65)] overflow-hidden transition-transform duration-300 hover:-translate-y-1 hover:border-[#ffc300]/35"
             data-reveal=""
             data-delay="120"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-white/[0.02] px-5 py-3.5">
               <span className="inline-flex items-center gap-2 text-sm font-extrabold tracking-tight text-white">
                 GELAVU
-                <span className="rounded-full bg-[#ffc300]/15 px-2 py-0.5 text-[10px] font-bold tracking-[0.14em] text-[#ffc300]">
+                <span className="rounded-full bg-[#ffc300]/15 px-2.5 py-0.5 text-[10px] font-bold tracking-[0.14em] text-[#ffc300]">
                   STUDIO
                 </span>
               </span>
-              <div className="flex gap-1.5 text-[11px] text-[#7c828c]">
-                <span className={`rounded-full px-2.5 py-1 ${activeTab === "escrow" ? "bg-[#ffc300] text-[#06070a] font-bold" : ""}`}>
+              <div className="flex gap-1.5 text-xs text-[#7c828c]">
+                <span className={`rounded-full px-3 py-1 transition-colors ${activeTab === "escrow" ? "bg-[#ffc300] text-[#06070a] font-bold" : ""}`}>
                   Overview
                 </span>
-                <span className={`rounded-full px-2.5 py-1 ${activeTab === "brackets" ? "bg-[#ffc300] text-[#06070a] font-bold" : ""}`}>
+                <span className={`rounded-full px-3 py-1 transition-colors ${activeTab === "brackets" ? "bg-[#ffc300] text-[#06070a] font-bold" : ""}`}>
                   Fixtures
                 </span>
-                <span className={`rounded-full px-2.5 py-1 ${activeTab === "umpire" ? "bg-[#ffc300] text-[#06070a] font-bold" : ""}`}>
+                <span className={`rounded-full px-3 py-1 transition-colors ${activeTab === "umpire" ? "bg-[#ffc300] text-[#06070a] font-bold" : ""}`}>
                   Courts &amp; QR
                 </span>
               </div>
@@ -193,16 +193,16 @@ export function GelavuHostSection({ onOpenJoin }: GelavuProductSectionsProps) {
             <div className="p-5 sm:p-6 space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-[10px] font-bold tracking-[0.16em] text-[#7c828c]">
+                  <p className="text-[11px] font-bold tracking-[0.16em] text-[#7c828c]">
                     BENGALURU OPEN CIRCUIT
                   </p>
-                  <p className="mt-1 text-lg font-bold text-white">
+                  <p className="mt-1 text-lg sm:text-xl font-bold text-white">
                     {activeTab === "escrow" && "Escrow & Entry Ledger"}
                     {activeTab === "brackets" && "Automated Draw Matrix"}
                     {activeTab === "umpire" && "Live Court QR Console"}
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#6dff9c]/30 bg-[#6dff9c]/10 px-2.5 py-1 text-[11px] font-semibold text-[#6dff9c]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#6dff9c]/30 bg-[#6dff9c]/10 px-3 py-1 text-xs font-semibold text-[#6dff9c]">
                   <span className="relative flex h-2 w-2">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#6dff9c] opacity-75" />
                     <span className="relative inline-flex rounded-full h-2 w-2 bg-[#6dff9c]" />
@@ -215,25 +215,25 @@ export function GelavuHostSection({ onOpenJoin }: GelavuProductSectionsProps) {
                 <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
                   <span className="text-[10px] font-semibold tracking-[0.14em] text-[#7c828c] block">CONFIRMED</span>
                   <strong className="mt-1 block text-xl sm:text-2xl font-bold text-white">186</strong>
-                  <em className="not-italic text-[11px] text-[#6dff9c]">+24 this week</em>
+                  <em className="not-italic text-xs text-[#6dff9c]">+24 this week</em>
                 </div>
                 <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
                   <span className="text-[10px] font-semibold tracking-[0.14em] text-[#7c828c] block">ESCROW POOL</span>
                   <strong className="mt-1 block text-xl sm:text-2xl font-bold text-white">₹1.42L</strong>
-                  <em className="not-italic text-[11px] text-[#ffc300]">92% settled</em>
+                  <em className="not-italic text-xs text-[#ffc300]">92% settled</em>
                 </div>
                 <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
                   <span className="text-[10px] font-semibold tracking-[0.14em] text-[#7c828c] block">SLOTS LEFT</span>
                   <strong className="mt-1 block text-xl sm:text-2xl font-bold text-white">34</strong>
-                  <em className="not-italic text-[11px] text-[#b4bac3]">Across 6 divs</em>
+                  <em className="not-italic text-xs text-[#b4bac3]">Across 6 divs</em>
                 </div>
               </div>
 
-              <div key={activeTab} className="transition-all duration-300">
+              <div key={activeTab} className="animate-[fade-up_0.3s_cubic-bezier(0.22,1,0.36,1)_both]">
                 {activeTab === "escrow" && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div className="rounded-xl border border-white/10 bg-white/[0.025] p-3.5">
-                      <div className="flex justify-between text-[11px] text-[#b4bac3] mb-3">
+                      <div className="flex justify-between text-xs text-[#b4bac3] mb-3">
                         <span>Registration pace</span>
                         <span>Last 12 days</span>
                       </div>
@@ -252,7 +252,7 @@ export function GelavuHostSection({ onOpenJoin }: GelavuProductSectionsProps) {
                       </div>
                     </div>
                     <div className="rounded-xl border border-white/10 bg-white/[0.025] p-3.5 space-y-2.5">
-                      <div className="flex justify-between text-[11px] text-[#b4bac3]">
+                      <div className="flex justify-between text-xs text-[#b4bac3]">
                         <span>Live activity</span>
                         <span>UPI Escrow</span>
                       </div>
@@ -262,7 +262,7 @@ export function GelavuHostSection({ onOpenJoin }: GelavuProductSectionsProps) {
                         </span>
                         <div className="min-w-0">
                           <b className="block text-xs text-[#eef0f3]">Arjun registered</b>
-                          <span className="block text-[10.5px] text-[#7c828c]">Men&apos;s Singles · 2m ago</span>
+                          <span className="block text-[11px] text-[#7c828c]">Men&apos;s Singles · 2m ago</span>
                         </div>
                       </div>
                       <div className="flex items-center gap-2.5">
@@ -271,7 +271,7 @@ export function GelavuHostSection({ onOpenJoin }: GelavuProductSectionsProps) {
                         </span>
                         <div className="min-w-0">
                           <b className="block text-xs text-[#eef0f3]">Payment verified</b>
-                          <span className="block text-[10.5px] text-[#7c828c]">₹799 · 8m ago</span>
+                          <span className="block text-[11px] text-[#7c828c]">₹799 · 8m ago</span>
                         </div>
                       </div>
                     </div>
@@ -280,7 +280,7 @@ export function GelavuHostSection({ onOpenJoin }: GelavuProductSectionsProps) {
 
                 {activeTab === "brackets" && (
                   <div className="rounded-xl border border-white/10 bg-white/[0.025] p-3.5">
-                    <div className="flex justify-between text-[11px] text-[#b4bac3] mb-3">
+                    <div className="flex justify-between text-xs text-[#b4bac3] mb-3">
                       <span>Semifinal &amp; Final Seeded Tree</span>
                       <span>Auto-advancing</span>
                     </div>
@@ -305,7 +305,7 @@ export function GelavuHostSection({ onOpenJoin }: GelavuProductSectionsProps) {
 
                 {activeTab === "umpire" && (
                   <div className="rounded-xl border border-white/10 bg-white/[0.025] p-3.5 space-y-2">
-                    <div className="flex justify-between text-[11px] text-[#b4bac3] mb-2">
+                    <div className="flex justify-between text-xs text-[#b4bac3] mb-2">
                       <span>Active Court Umpire Tokens</span>
                       <span>Zero app install</span>
                     </div>
@@ -335,10 +335,10 @@ export function GelavuHostSection({ onOpenJoin }: GelavuProductSectionsProps) {
         </div>
 
         {/* 10-Sport Native Engine Strip */}
-        <div className="mt-12 rounded-3xl border border-white/10 bg-[#0d1016]/85 p-6 sm:p-8" data-reveal="">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div className="mt-14 rounded-3xl border border-white/10 bg-[#0d1016]/85 p-6 sm:p-8" data-reveal="">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#ffc300]">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#ffc300]">
                 10 Sports Built In · One Unified Host Plan
               </p>
               <h3 className="mt-1 text-xl sm:text-2xl font-bold text-white">
@@ -347,23 +347,28 @@ export function GelavuHostSection({ onOpenJoin }: GelavuProductSectionsProps) {
             </div>
             <Link
               href="/for-hosts"
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-[#eef0f3] hover:border-[#ffc300] hover:text-[#ffc300] transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-4 py-2 text-xs sm:text-sm font-semibold text-[#eef0f3] hover:border-[#ffc300] hover:text-[#ffc300] transition-colors"
             >
               See all sport rules &amp; pricing
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
-            {SUPPORTED_SPORTS_OVERVIEW.map((sport) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            {SUPPORTED_SPORTS_OVERVIEW.map((sport, index) => (
               <div
                 key={sport.name}
-                className="rounded-2xl border border-white/10 bg-white/[0.02] p-3.5 hover:border-[#ffc300]/45 transition-colors"
+                className="group rounded-2xl border border-white/10 bg-white/[0.02] p-4 hover:border-[#ffc300]/50 hover:bg-white/[0.04] transition-all duration-200 hover:-translate-y-0.5"
               >
-                <span className="inline-block rounded-full bg-[#ffc300]/12 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#ffc300]">
-                  {sport.tier}
-                </span>
-                <p className="mt-2 text-sm font-bold text-white">{sport.name}</p>
-                <p className="mt-0.5 text-[11px] leading-snug text-[#9aa0a9]">{sport.rule}</p>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-block rounded-full bg-[#ffc300]/12 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#ffc300]">
+                    {sport.tier}
+                  </span>
+                  <span className="text-xs font-semibold text-white/30 group-hover:text-[#ffc300]/80 transition-colors">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                </div>
+                <p className="mt-2.5 text-sm sm:text-base font-bold text-white">{sport.name}</p>
+                <p className="mt-0.5 text-xs leading-snug text-[#9aa0a9]">{sport.rule}</p>
               </div>
             ))}
           </div>
@@ -386,15 +391,15 @@ export function GelavuRankingsAndFlowSection({ onOpenJoin }: GelavuProductSectio
           <div className="grid grid-cols-1 lg:grid-cols-[0.85fr_1.15fr] gap-8 lg:gap-12 items-stretch">
             {/* Spotlight card */}
             <div
-              className="rounded-3xl border border-white/15 bg-[#0d1016]/90 p-6 sm:p-9 flex flex-col items-center text-center justify-between"
+              className="rounded-3xl border border-white/15 bg-[#0d1016]/90 p-6 sm:p-9 flex flex-col items-center text-center justify-between transition-transform duration-300 hover:-translate-y-1 hover:border-[#ffc300]/35"
               data-reveal=""
             >
               <div className="w-full flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3 py-1 text-[11px] font-semibold text-[#d6dae0]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1 text-xs font-semibold text-[#d6dae0]">
                   <Crown className="h-3.5 w-3.5 text-[#ffc300]" />
                   Player of the Month
                 </span>
-                <span className="rounded-full bg-[#ffc300] px-3 py-1 text-[11px] font-bold text-[#06070a]">
+                <span className="rounded-full bg-[#ffc300] px-3.5 py-1 text-xs font-bold text-[#06070a]">
                   Circuit Rank #1
                 </span>
               </div>
@@ -409,7 +414,7 @@ export function GelavuRankingsAndFlowSection({ onOpenJoin }: GelavuProductSectio
               </div>
 
               <div>
-                <p className="text-[11px] font-bold tracking-[0.16em] text-[#7c828c]">
+                <p className="text-xs font-bold tracking-[0.16em] text-[#7c828c]">
                   BENGALURU · VERIFIED ATHLETE
                 </p>
                 <h3 className="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-white">
@@ -419,26 +424,26 @@ export function GelavuRankingsAndFlowSection({ onOpenJoin }: GelavuProductSectio
 
               <div className="mt-6 w-full grid grid-cols-3 gap-2.5">
                 <div className="rounded-xl border border-white/10 bg-white/[0.025] py-3 px-2">
-                  <strong className="block text-xl font-bold text-white">89%</strong>
-                  <span className="block text-[10px] tracking-[0.12em] text-[#7c828c]">WIN RATE</span>
+                  <strong className="block text-xl sm:text-2xl font-bold text-white">89%</strong>
+                  <span className="block text-[11px] tracking-[0.12em] text-[#7c828c]">WIN RATE</span>
                 </div>
                 <div className="rounded-xl border border-white/10 bg-white/[0.025] py-3 px-2">
-                  <strong className="block text-xl font-bold text-white">4</strong>
-                  <span className="block text-[10px] tracking-[0.12em] text-[#7c828c]">TITLES WON</span>
+                  <strong className="block text-xl sm:text-2xl font-bold text-white">4</strong>
+                  <span className="block text-[11px] tracking-[0.12em] text-[#7c828c]">TITLES WON</span>
                 </div>
                 <div className="rounded-xl border border-white/10 bg-white/[0.025] py-3 px-2">
-                  <strong className="block text-xl font-bold text-[#ffc300]">
+                  <strong className="block text-xl sm:text-2xl font-bold text-[#ffc300]">
                     <Flame className="inline h-4 w-4 mr-0.5 -mt-0.5" />
                     12
                   </strong>
-                  <span className="block text-[10px] tracking-[0.12em] text-[#7c828c]">STREAK</span>
+                  <span className="block text-[11px] tracking-[0.12em] text-[#7c828c]">STREAK</span>
                 </div>
               </div>
             </div>
 
             {/* Leaderboard card */}
             <div
-              className="rounded-3xl border border-white/15 bg-[#0d1016]/90 p-6 sm:p-9 flex flex-col justify-between"
+              className="rounded-3xl border border-white/15 bg-[#0d1016]/90 p-6 sm:p-9 flex flex-col justify-between transition-transform duration-300 hover:-translate-y-1 hover:border-[#ffc300]/35"
               data-reveal=""
               data-delay="120"
             >
@@ -446,17 +451,17 @@ export function GelavuRankingsAndFlowSection({ onOpenJoin }: GelavuProductSectio
                 <p className="text-xs sm:text-sm font-semibold uppercase tracking-[0.16em] text-[#ffc300]">
                   Earn Your Rank
                 </p>
-                <h2 className="mt-3 text-3xl sm:text-4xl font-bold tracking-tight text-[#eef0f3]">
+                <h2 className="mt-3 text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#eef0f3]">
                   Every match builds your story.
                 </h2>
-                <p className="mt-2.5 text-sm sm:text-base leading-relaxed text-[#b4bac3]">
+                <p className="mt-3 text-base sm:text-lg leading-relaxed text-[#b4bac3]">
                   Verified court scores turn into official district ELO rankings, form
                   streaks, and championship milestones across every sport.
                 </p>
 
-                <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2.5 mb-3.5">
-                    <span className="text-[11px] font-bold tracking-[0.14em] text-[#7c828c]">
+                <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2.5 mb-4">
+                    <span className="text-xs font-bold tracking-[0.14em] text-[#7c828c]">
                       CITY CIRCUIT LEADERBOARD
                     </span>
                     <div className="flex flex-wrap gap-1.5" role="tablist">
@@ -467,7 +472,7 @@ export function GelavuRankingsAndFlowSection({ onOpenJoin }: GelavuProductSectio
                           role="tab"
                           aria-selected={selectedCategory === cat}
                           onClick={() => setSelectedCategory(cat)}
-                          className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                          className={`rounded-full border px-3.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
                             selectedCategory === cat
                               ? "border-[#ffc300] bg-[#ffc300]/15 text-[#ffc300]"
                               : "border-white/10 text-[#b4bac3] hover:text-white"
@@ -479,11 +484,11 @@ export function GelavuRankingsAndFlowSection({ onOpenJoin }: GelavuProductSectio
                     </div>
                   </div>
 
-                  <div className="space-y-2" key={selectedCategory}>
+                  <div className="space-y-2.5 animate-[fade-up_0.3s_cubic-bezier(0.22,1,0.36,1)_both]" key={selectedCategory}>
                     {rows.map((r, idx) => (
                       <div
                         key={r.name}
-                        className={`relative overflow-hidden flex items-center gap-3.5 rounded-xl border px-3.5 py-3 transition-transform hover:translate-x-1 ${
+                        className={`relative overflow-hidden flex items-center gap-3.5 rounded-xl border px-4 py-3.5 transition-transform hover:translate-x-1 ${
                           idx === 0
                             ? "border-[#ffc300]/45 bg-[#ffc300]/[0.06]"
                             : "border-white/10 bg-white/[0.02]"
@@ -493,16 +498,16 @@ export function GelavuRankingsAndFlowSection({ onOpenJoin }: GelavuProductSectio
                           {r.rank}
                         </span>
                         <div className="flex-1 min-w-0">
-                          <strong className="block text-sm text-[#eef0f3]">{r.name}</strong>
-                          <span className="block text-[11px] text-[#7c828c]">
+                          <strong className="block text-sm sm:text-base text-[#eef0f3]">{r.name}</strong>
+                          <span className="block text-xs text-[#7c828c]">
                             {r.city} · {r.record}
                           </span>
                         </div>
                         <div className="text-right">
-                          <strong className={`block text-sm ${idx === 0 ? "text-[#ffc300]" : "text-[#eef0f3]"}`}>
+                          <strong className={`block text-sm sm:text-base ${idx === 0 ? "text-[#ffc300]" : "text-[#eef0f3]"}`}>
                             {r.winRate}
                           </strong>
-                          <span className="block text-[11px] text-[#7c828c]">{r.titles}</span>
+                          <span className="block text-xs text-[#7c828c]">{r.titles}</span>
                         </div>
                         <span
                           aria-hidden="true"
@@ -515,7 +520,7 @@ export function GelavuRankingsAndFlowSection({ onOpenJoin }: GelavuProductSectio
                 </div>
               </div>
 
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#7c828c]">
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-[#7c828c]">
                 <span>Updated live after every verified match</span>
                 <Link href="/tournaments" className="font-semibold text-[#ffc300] hover:underline inline-flex items-center gap-1">
                   Browse live tournaments <ArrowRight className="h-3.5 w-3.5" />
@@ -533,86 +538,86 @@ export function GelavuRankingsAndFlowSection({ onOpenJoin }: GelavuProductSectio
             <p className="text-xs sm:text-sm font-semibold uppercase tracking-[0.16em] text-[#ffc300]">
               How It Works
             </p>
-            <h2 className="mt-3 text-4xl sm:text-5xl font-bold tracking-tight text-[#eef0f3]">
+            <h2 className="mt-3 text-4xl sm:text-5xl lg:text-6xl font-bold tracking-[-0.04em] leading-[0.98] text-[#eef0f3]">
               Three steps. <span className="text-[#ffc300]">Game on.</span>
             </h2>
-            <p className="mt-3 text-base text-[#b4bac3]">
+            <p className="mt-3 text-base sm:text-lg leading-relaxed text-[#b4bac3]">
               Find a tournament, lock your spot via UPI escrow in seconds, and play
               with live court scoring.
             </p>
           </div>
 
           <div className="mt-10 grid grid-cols-1 lg:grid-cols-3 gap-5">
-            <article className="rounded-2xl border border-white/15 bg-[#0d1016]/90 p-6 flex flex-col justify-between gap-4 transition-all hover:-translate-y-1 hover:border-[#ffc300]/40" data-reveal="">
+            <article className="rounded-2xl border border-white/15 bg-[#0d1016]/90 p-6 sm:p-7 flex flex-col justify-between gap-5 transition-all duration-300 hover:-translate-y-1 hover:border-[#ffc300]/45" data-reveal="">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-3xl font-extrabold tracking-tight text-[#ffc300]/90">01</span>
-                  <span className="text-[10px] font-bold tracking-[0.16em] text-[#7c828c]">DISCOVER</span>
+                  <span className="text-xs font-bold tracking-[0.16em] text-[#7c828c]">DISCOVER</span>
                 </div>
-                <h3 className="text-xl font-bold text-white">Find your event</h3>
-                <p className="text-sm leading-relaxed text-[#b4bac3]">
+                <h3 className="text-xl sm:text-2xl font-bold text-white">Find your event</h3>
+                <p className="text-sm sm:text-base leading-relaxed text-[#b4bac3]">
                   Filter by city, sport, skill tier, and open slots. Clear entry fees
                   and verified hosts only.
                 </p>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                <span className="rounded-full bg-[#ffc300] px-3 py-1 text-[11px] font-bold text-[#06070a]">Bengaluru</span>
-                <span className="rounded-full border border-white/10 px-3 py-1 text-[11px] text-[#b4bac3]">Indiranagar</span>
-                <span className="rounded-full border border-white/10 px-3 py-1 text-[11px] text-[#b4bac3]">HSR</span>
+                <span className="rounded-full bg-[#ffc300] px-3 py-1 text-xs font-bold text-[#06070a]">Bengaluru</span>
+                <span className="rounded-full border border-white/10 px-3 py-1 text-xs text-[#b4bac3]">Indiranagar</span>
+                <span className="rounded-full border border-white/10 px-3 py-1 text-xs text-[#b4bac3]">HSR</span>
               </div>
             </article>
 
-            <article className="rounded-2xl border border-white/15 bg-[#0d1016]/90 p-6 flex flex-col justify-between gap-4 transition-all hover:-translate-y-1 hover:border-[#ffc300]/40" data-reveal="" data-delay="100">
+            <article className="rounded-2xl border border-white/15 bg-[#0d1016]/90 p-6 sm:p-7 flex flex-col justify-between gap-5 transition-all duration-300 hover:-translate-y-1 hover:border-[#ffc300]/45" data-reveal="" data-delay="100">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-3xl font-extrabold tracking-tight text-[#ffc300]/90">02</span>
-                  <span className="text-[10px] font-bold tracking-[0.16em] text-[#7c828c]">CHECKOUT</span>
+                  <span className="text-xs font-bold tracking-[0.16em] text-[#7c828c]">CHECKOUT</span>
                 </div>
-                <h3 className="text-xl font-bold text-white">Enter in seconds</h3>
-                <p className="text-sm leading-relaxed text-[#b4bac3]">
+                <h3 className="text-xl sm:text-2xl font-bold text-white">Enter in seconds</h3>
+                <p className="text-sm sm:text-base leading-relaxed text-[#b4bac3]">
                   Pick singles, doubles, or squads, split entry fees with your partner, and pay
                   via Razorpay UPI escrow.
                 </p>
               </div>
               <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3">
                 <div>
-                  <b className="block text-xs text-[#eef0f3]">Doubles Split-Pay Linked</b>
-                  <span className="block text-[11px] text-[#7c828c]">₹379 / player · Escrow protected</span>
+                  <b className="block text-xs sm:text-sm text-[#eef0f3]">Doubles Split-Pay Linked</b>
+                  <span className="block text-xs text-[#7c828c]">₹379 / player · Escrow protected</span>
                 </div>
-                <span className="rounded-full bg-[#6dff9c]/15 px-2.5 py-1 text-[11px] font-semibold text-[#6dff9c]">
+                <span className="rounded-full bg-[#6dff9c]/15 px-2.5 py-1 text-xs font-semibold text-[#6dff9c]">
                   Locked ✓
                 </span>
               </div>
             </article>
 
-            <article className="rounded-2xl border border-white/15 bg-[#0d1016]/90 p-6 flex flex-col justify-between gap-4 transition-all hover:-translate-y-1 hover:border-[#ffc300]/40" data-reveal="" data-delay="200">
+            <article className="rounded-2xl border border-white/15 bg-[#0d1016]/90 p-6 sm:p-7 flex flex-col justify-between gap-5 transition-all duration-300 hover:-translate-y-1 hover:border-[#ffc300]/45" data-reveal="" data-delay="200">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-3xl font-extrabold tracking-tight text-[#ffc300]/90">03</span>
-                  <span className="text-[10px] font-bold tracking-[0.16em] text-[#7c828c]">COMPETE</span>
+                  <span className="text-xs font-bold tracking-[0.16em] text-[#7c828c]">COMPETE</span>
                 </div>
-                <h3 className="text-xl font-bold text-white">Play. Score. Rise.</h3>
-                <p className="text-sm leading-relaxed text-[#b4bac3]">
+                <h3 className="text-xl sm:text-2xl font-bold text-white">Play. Score. Rise.</h3>
+                <p className="text-sm sm:text-base leading-relaxed text-[#b4bac3]">
                   Receive court alerts, follow live QR scores in real time, and climb
                   official city rankings.
                 </p>
               </div>
               <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3">
                 <div>
-                  <b className="block text-xs text-[#6dff9c]">● COURT 2 · FINALS</b>
-                  <span className="block text-[11px] text-[#7c828c]">Mehta / Rao vs Shah / Hegde</span>
+                  <b className="block text-xs sm:text-sm text-[#6dff9c]">● COURT 2 · FINALS</b>
+                  <span className="block text-xs text-[#7c828c]">Mehta / Rao vs Shah / Hegde</span>
                 </div>
                 <span className="text-base font-extrabold text-white">21–19</span>
               </div>
             </article>
           </div>
 
-          <div className="mt-6 grid grid-cols-1 lg:grid-cols-[1.3fr_0.9fr] gap-6 items-center rounded-3xl border border-white/15 bg-[#0d1016]/90 p-6 sm:p-8" data-reveal="">
+          <div className="mt-8 grid grid-cols-1 lg:grid-cols-[1.3fr_0.9fr] gap-6 items-center rounded-3xl border border-white/15 bg-[#0d1016]/90 p-6 sm:p-8" data-reveal="">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#ffc300]">
                 Good To Know
               </p>
-              <div className="mt-3 space-y-2 text-sm text-[#b4bac3]">
+              <div className="mt-3 space-y-2.5 text-sm sm:text-base text-[#b4bac3]">
                 <p>
                   <strong className="text-white">Is payment safe?</strong> Razorpay UPI escrow holds entry fees
                   until the tournament runs cleanly.
@@ -634,7 +639,7 @@ export function GelavuRankingsAndFlowSection({ onOpenJoin }: GelavuProductSectio
               <h3 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-white">
                 Your next match starts here.
               </h3>
-              <div className="mt-4 flex flex-wrap gap-2.5">
+              <div className="mt-5 flex flex-wrap gap-3">
                 <button
                   type="button"
                   className="inline-flex items-center rounded-full bg-[#ffc300] hover:bg-white text-[#06070a] px-6 py-3 text-sm font-semibold transition-colors cursor-pointer"

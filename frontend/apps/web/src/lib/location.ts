@@ -177,50 +177,128 @@ export async function reverseGeocode(lat: number, lng: number): Promise<string |
   return closest.name;
 }
 
-// IP-based fallback when browser GPS permission is denied or pending
-export async function detectCityByIP(): Promise<string | null> {
-  try {
-    const res = await fetch("https://ipapi.co/json/", { signal: AbortSignal.timeout(3000) });
-    if (res.ok) {
-      const data = await res.json();
-      if (data.city) {
-        const match = CITIES.find(
-          (c) =>
-            c.name.toLowerCase() === data.city.toLowerCase() ||
-            data.city.toLowerCase().includes(c.name.toLowerCase())
-        );
-        if (match) return match.name;
-        return data.city;
-      }
-    }
-  } catch {
-    // ignore
-  }
-
-  try {
-    const res2 = await fetch("https://ipwho.is/", { signal: AbortSignal.timeout(3000) });
-    if (res2.ok) {
-      const data = await res2.json();
-      if (data.city) {
-        const match = CITIES.find(
-          (c) =>
-            c.name.toLowerCase() === data.city.toLowerCase() ||
-            data.city.toLowerCase().includes(c.name.toLowerCase())
-        );
-        if (match) return match.name;
-        return data.city;
-      }
-    }
-  } catch {
-    // ignore
-  }
-
-  return null;
+export interface LiveIpLocation {
+  ip: string;
+  city: string;
+  area: string;
+  region: string;
+  postal: string;
+  lat: number | null;
+  lng: number | null;
+  isp: string;
+  country: string;
+  source: string;
 }
 
-// Get stored city or fallback to default
+/** Live city for this network, resolved from the visitor public IP. */
+export async function detectLiveIpLocation(): Promise<LiveIpLocation | null> {
+  try {
+    const res = await fetch("/api/places/ip-location", {
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as Partial<LiveIpLocation>;
+    if (!data.city) return null;
+    return {
+      ip: data.ip || "",
+      city: data.city,
+      area: data.area || "",
+      region: data.region || "",
+      postal: data.postal || "",
+      lat: data.lat ?? null,
+      lng: data.lng ?? null,
+      isp: data.isp || "",
+      country: data.country || "",
+      source: data.source || "ip",
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function detectCityByIP(): Promise<string | null> {
+  const live = await detectLiveIpLocation();
+  return live?.city || null;
+}
+
+export interface AccurateLocation {
+  city: string;
+  area: string;
+  name: string;
+  address: string;
+  lat: number | null;
+  lng: number | null;
+  method: "gps" | "ip";
+  source: string;
+}
+
+function readBrowserPosition(): Promise<GeolocationPosition> {
+  return new Promise((resolve, reject) => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      reject(new Error("Geolocation is not available"));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(resolve, reject, {
+      enableHighAccuracy: true,
+      timeout: 12000,
+      maximumAge: 0,
+    });
+  });
+}
+
+async function reverseLiveCoords(lat: number, lng: number): Promise<AccurateLocation | null> {
+  const res = await fetch(
+    `/api/places/locate?lat=${encodeURIComponent(String(lat))}&lng=${encodeURIComponent(String(lng))}`,
+    { cache: "no-store", signal: AbortSignal.timeout(9000) }
+  );
+  if (!res.ok) return null;
+  const data = (await res.json()) as Partial<AccurateLocation>;
+  if (!data.city && !data.area) return null;
+  return {
+    city: data.city || "",
+    area: data.area || "",
+    name: data.name || "",
+    address: data.address || "",
+    lat,
+    lng,
+    method: "gps",
+    source: data.source || "openstreetmap-nominatim",
+  };
+}
+
+/**
+ * Accurate live location:
+ * 1. Device GPS coordinates
+ * 2. OpenStreetMap reverse geocode to city + area
+ * 3. Network IP city only if GPS is denied or unavailable
+ */
+export async function detectAccurateLocation(): Promise<AccurateLocation | null> {
+  try {
+    const position = await readBrowserPosition();
+    const precise = await reverseLiveCoords(position.coords.latitude, position.coords.longitude);
+    if (precise) return precise;
+  } catch {
+    // Fall through to network IP city
+  }
+
+  const live = await detectLiveIpLocation();
+  if (!live?.city) return null;
+  return {
+    city: live.city,
+    area: "",
+    name: "",
+    address: "",
+    lat: live.lat,
+    lng: live.lng,
+    method: "ip",
+    source: live.source,
+  };
+}
+
+// Get stored city. Empty means live IP detection has not finished yet.
 export function getStoredCity(): string {
-  if (typeof window === "undefined") return "Bengaluru";
+  if (typeof window === "undefined") return "";
   try {
     const urlParams = new URLSearchParams(window.location.search);
     const paramCity = urlParams.get("city");
@@ -233,9 +311,9 @@ export function getStoredCity(): string {
       );
       if (match) return match.name;
     }
-    return localStorage.getItem(STORAGE_KEY) || "Bengaluru";
+    return localStorage.getItem(STORAGE_KEY) || "";
   } catch {
-    return "Bengaluru";
+    return "";
   }
 }
 

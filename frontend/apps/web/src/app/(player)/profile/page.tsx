@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Activity, Loader2, Save, User as UserIcon, UserX } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
@@ -19,6 +19,7 @@ import type {
   BackendUserProfile,
   CityOption,
 } from "@/features/profile/types";
+import { detectAccurateLocation } from "@/lib/location";
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -31,6 +32,26 @@ export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState<"dna" | "details">("dna");
   const [isSaving, setIsSaving] = useState(false);
   const [locating, setLocating] = useState(false);
+  const [pinCoords, setPinCoords] = useState<{ lat: number; lng: number }>({
+    lat: 12.9716,
+    lng: 77.5946,
+  });
+  const [gpsAccuracy, setGpsAccuracy] = useState<number | null>(null);
+  const watchIdRef = useRef<number | null>(null);
+  const stopTimerRef = useRef<number | null>(null);
+
+  const stopGpsWatch = () => {
+    if (watchIdRef.current !== null && typeof navigator !== "undefined" && navigator.geolocation) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
+    }
+    if (stopTimerRef.current !== null) {
+      window.clearTimeout(stopTimerRef.current);
+      stopTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => () => stopGpsWatch(), []);
   const [switchingHost, setSwitchingHost] = useState(false);
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
 
@@ -110,43 +131,188 @@ export default function ProfilePage() {
     showToast("Avatar updated!", "success");
   };
 
+  const applyGeoResult = (geo: { area?: string; city?: string; name?: string }) => {
+    const detectedCity = (geo.city || "").toLowerCase();
+    const candidateArea = (geo.area || "").trim();
+    const isCityRepeat =
+      candidateArea &&
+      (candidateArea.toLowerCase() === detectedCity ||
+        candidateArea.toLowerCase() === "bengaluru" ||
+        candidateArea.toLowerCase() === "bangalore");
+    if (candidateArea && !isCityRepeat) {
+      setArea(candidateArea);
+    } else if (geo.name && geo.name.toLowerCase() !== detectedCity) {
+      setArea(geo.name);
+    }
+    if (detectedCity && cities.length > 0) {
+      const matched = cities.find(
+        (c) =>
+          detectedCity.includes(c.name.toLowerCase()) ||
+          c.name.toLowerCase().includes(detectedCity) ||
+          (detectedCity.includes("bangalore") && c.name.toLowerCase() === "bengaluru")
+      );
+      if (matched) setCityId(matched.id);
+    }
+  };
+
+  const reverseAndApply = async (lat: number, lng: number, toastOnSuccess = true) => {
+    const revRes = await fetch(
+      `/api/places/reverse?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`,
+      { cache: "no-store" }
+    );
+    const geo = (await revRes.json()) as { area?: string; city?: string; name?: string };
+    applyGeoResult(geo);
+    if (toastOnSuccess) {
+      showToast(
+        geo.area ? `Pinned ${geo.area}${geo.city ? `, ${geo.city}` : ""}` : "Location pinned",
+        "success"
+      );
+    }
+  };
+
+  const handlePinChange = async (lat: number, lng: number) => {
+    stopGpsWatch();
+    setLocating(false);
+    setGpsAccuracy(null);
+    setPinCoords({ lat, lng });
+    try {
+      await reverseAndApply(lat, lng, true);
+    } catch {
+      showToast("Could not resolve area for pinned location", "error");
+    }
+  };
+
+  const runFallbackDetect = async () => {
+    try {
+      // 1. Try client-side ipwho.is directly from the user's device network
+      try {
+        const directRes = await fetch("https://ipwho.is/", {
+          cache: "no-store",
+          signal: AbortSignal.timeout(4500),
+        });
+        if (directRes.ok) {
+          const d = (await directRes.json()) as {
+            success?: boolean;
+            city?: string;
+            latitude?: number;
+            longitude?: number;
+          };
+          if (d.success !== false && d.city) {
+            if (d.latitude != null && d.longitude != null) {
+              setPinCoords({ lat: d.latitude, lng: d.longitude });
+            }
+            applyGeoResult({ city: d.city });
+            showToast(
+              window.isSecureContext
+                ? `Detected ${d.city} from your network`
+                : `Detected ${d.city} via network (GPS requires HTTPS on mobile)`,
+              "info"
+            );
+            return;
+          }
+        }
+      } catch {
+        // Fall through to server-side IP lookup
+      }
+
+      // 2. Try server-side /api/places/ip-location
+      try {
+        const ipRes = await fetch("/api/places/ip-location", {
+          cache: "no-store",
+          signal: AbortSignal.timeout(5000),
+        });
+        if (ipRes.ok) {
+          const ipData = (await ipRes.json()) as {
+            city?: string;
+            area?: string;
+            lat?: number | null;
+            lng?: number | null;
+          };
+          if (ipData.city) {
+            if (ipData.lat != null && ipData.lng != null) {
+              setPinCoords({ lat: ipData.lat, lng: ipData.lng });
+            }
+            applyGeoResult({ city: ipData.city, area: ipData.area || "" });
+            showToast(
+              ipData.area
+                ? `Detected ${ipData.area}, ${ipData.city}`
+                : `Detected ${ipData.city} from your network`,
+              "info"
+            );
+            return;
+          }
+        }
+      } catch {
+        // Fall through
+      }
+
+      const live = await detectAccurateLocation();
+      if (!live?.city && !live?.area) {
+        showToast("Could not detect your location", "error");
+        return;
+      }
+      if (live.lat != null && live.lng != null) {
+        setPinCoords({ lat: live.lat, lng: live.lng });
+      }
+      applyGeoResult({ city: live.city, area: live.area, name: live.name });
+      showToast(
+        live.area ? `Detected ${live.area}, ${live.city}` : `Detected ${live.city}`,
+        live.method === "gps" ? "success" : "info"
+      );
+    } catch {
+      showToast("Could not detect your location", "error");
+    } finally {
+      setLocating(false);
+    }
+  };
+
   const handleUseCurrentLocation = () => {
-    if (!navigator.geolocation) {
-      showToast("Geolocation is not supported on this browser", "error");
+    stopGpsWatch();
+    setLocating(true);
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.geolocation ||
+      (typeof window !== "undefined" && !window.isSecureContext)
+    ) {
+      void runFallbackDetect();
       return;
     }
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
+
+    let bestAcc = Infinity;
+    let firstApplied = false;
+
+    const id = navigator.geolocation.watchPosition(
       async (pos) => {
-        try {
-          const res = await fetch(
-            `/api/places/reverse?lat=${pos.coords.latitude}&lng=${pos.coords.longitude}`
-          );
-          const geo = (await res.json()) as { area?: string; city?: string };
-          if (geo.area) setArea(geo.area);
-          const detectedCity = (geo.city || "").toLowerCase();
-          if (detectedCity && cities.length > 0) {
-            const matched = cities.find(
-              (c) =>
-                detectedCity.includes(c.name.toLowerCase()) ||
-                c.name.toLowerCase().includes(detectedCity) ||
-                (detectedCity.includes("bangalore") && c.name.toLowerCase() === "bengaluru")
-            );
-            if (matched) setCityId(matched.id);
+        const { latitude, longitude, accuracy } = pos.coords;
+        if (accuracy <= bestAcc || !firstApplied) {
+          bestAcc = accuracy;
+          setPinCoords({ lat: latitude, lng: longitude });
+          setGpsAccuracy(Math.round(accuracy));
+          try {
+            await reverseAndApply(latitude, longitude, !firstApplied);
+            firstApplied = true;
+          } catch {
+            // Keep watching for cleaner reading
           }
-          showToast("Location detected (city & area updated)", "success");
-        } catch {
-          showToast("Could not detect city and area", "error");
-        } finally {
+        }
+        if (accuracy <= 40) {
+          stopGpsWatch();
           setLocating(false);
         }
       },
       () => {
-        setLocating(false);
-        showToast("Please allow location permission to auto-fill city & area", "error");
+        stopGpsWatch();
+        if (!firstApplied) void runFallbackDetect();
+        else setLocating(false);
       },
-      { enableHighAccuracy: false, timeout: 8000 }
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
     );
+
+    watchIdRef.current = id;
+    stopTimerRef.current = window.setTimeout(() => {
+      stopGpsWatch();
+      setLocating(false);
+    }, 8000);
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -201,9 +367,9 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center bg-[#F8F5EF]">
-        <div className="flex items-center gap-2.5 text-sm font-bold text-navy/70">
-          <Loader2 className="w-5 h-5 animate-spin text-coral" />
+      <div className="min-h-[70vh] flex items-center justify-center bg-[#06070a]">
+        <div className="flex items-center gap-2.5 text-sm font-bold text-[#c7dad9]">
+          <Loader2 className="w-5 h-5 animate-spin text-[#ffc300]" />
           <span>Loading your athlete profile...</span>
         </div>
       </div>
@@ -212,17 +378,17 @@ export default function ProfilePage() {
 
   if (!profile && !user) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center bg-[#F8F5EF] p-6">
-        <div className="max-w-sm w-full rounded-3xl bg-white border border-navy/10 p-7 text-center space-y-3 shadow-sm">
-          <UserX className="w-9 h-9 text-coral mx-auto" />
-          <h1 className="text-lg font-black text-navy">Sign in to view your profile</h1>
-          <p className="text-xs text-navy/60">
+      <div className="min-h-[70vh] flex items-center justify-center bg-[#06070a] p-6">
+        <div className="max-w-sm w-full rounded-3xl bg-[#0d1016] border border-white/15 p-7 text-center space-y-4 shadow-[0_24px_70px_rgba(0,0,0,0.6)]">
+          <UserX className="w-10 h-10 text-[#ffc300] mx-auto" />
+          <h1 className="text-xl font-bold text-white">Sign in to view your profile</h1>
+          <p className="text-sm text-[#b4bac3]">
             Your ELO rating, skill tier, and tournament history live here.
           </p>
           <button
             type="button"
             onClick={() => router.push("/login")}
-            className="rounded-full bg-coral hover:bg-[#f05648] text-white px-6 py-2.5 text-xs font-extrabold cursor-pointer"
+            className="rounded-full bg-gradient-to-r from-[#ffc300] to-[#ff9f00] hover:brightness-110 text-[#06070a] px-7 py-3 text-sm font-bold cursor-pointer"
           >
             Sign in
           </button>
@@ -234,7 +400,7 @@ export default function ProfilePage() {
   const cityName = cities.find((c) => c.id === cityId)?.name || "Bengaluru";
 
   return (
-    <div className="min-h-screen bg-[#F8F5EF] py-6 sm:py-10">
+    <div className="min-h-screen bg-[#06070a] text-[#eef0f3] py-6 sm:py-10">
       <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-6">
         {profile && (
           <ProfileHeaderCard
@@ -254,10 +420,10 @@ export default function ProfilePage() {
         <PlayerWalletCard />
 
         {/* Product Feedback Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8E2D8] bg-white px-4 py-3 shadow-2xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/15 bg-[#0d1016] px-5 py-4">
           <div>
-            <p className="text-xs font-black text-slate-900">How is your Gelavu experience?</p>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-sm font-bold text-white">How is your Gelavu experience?</p>
+            <p className="text-xs text-[#b4bac3] mt-0.5">
               Share court, matchmaking, or payment feedback directly with the Gelavu team.
             </p>
           </div>
@@ -269,29 +435,29 @@ export default function ProfilePage() {
         </div>
 
         {/* Sleek Segmented Tab Switcher */}
-        <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-white p-1.5 border border-[#E8E2D8] shadow-2xs">
+        <div className="grid grid-cols-2 gap-2 rounded-2xl bg-[#0f1320] p-1.5 border border-white/12">
           <button
             type="button"
             onClick={() => setActiveTab("dna")}
-            className={`min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+            className={`min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl text-sm font-bold transition-all cursor-pointer ${
               activeTab === "dna"
-                ? "bg-[#FAF8F4] text-slate-900 shadow-xs border border-[#E8E2D8]"
-                : "text-slate-500 hover:text-slate-900"
+                ? "bg-gradient-to-r from-[#ffc300] to-[#ff9f00] text-[#06070a] shadow-[0_6px_20px_rgba(255,180,0,0.25)]"
+                : "text-[#c7dad9] hover:text-white"
             }`}
           >
-            <Activity className={`w-3.5 h-3.5 ${activeTab === "dna" ? "text-coral" : ""}`} />
+            <Activity className="w-4 h-4" />
             <span>Play DNA</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("details")}
-            className={`min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+            className={`min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl text-sm font-bold transition-all cursor-pointer ${
               activeTab === "details"
-                ? "bg-[#FAF8F4] text-slate-900 shadow-xs border border-[#E8E2D8]"
-                : "text-slate-500 hover:text-slate-900"
+                ? "bg-gradient-to-r from-[#ffc300] to-[#ff9f00] text-[#06070a] shadow-[0_6px_20px_rgba(255,180,0,0.25)]"
+                : "text-[#c7dad9] hover:text-white"
             }`}
           >
-            <UserIcon className={`w-3.5 h-3.5 ${activeTab === "details" ? "text-coral" : ""}`} />
+            <UserIcon className="w-4 h-4" />
             <span>Details &amp; City</span>
           </button>
         </div>
@@ -321,7 +487,7 @@ export default function ProfilePage() {
                 type="button"
                 disabled={isSaving}
                 onClick={(e) => void handleSave(e)}
-                className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 rounded-full bg-coral hover:bg-[#f05648] disabled:opacity-50 text-white px-6 py-3 text-xs font-extrabold transition-all cursor-pointer shadow-[0_10px_24px_rgba(255,104,91,0.28)]"
+                className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#ffc300] to-[#ff9f00] hover:brightness-110 disabled:opacity-50 text-[#06070a] px-6 py-3 text-sm font-bold transition-all cursor-pointer shadow-[0_10px_28px_rgba(255,180,0,0.28)]"
               >
                 <Save className="w-4 h-4" />
                 <span>{isSaving ? "Saving..." : "Save Play DNA"}</span>
@@ -344,6 +510,9 @@ export default function ProfilePage() {
             publicProfile={publicProfile}
             onChangePublicProfile={setPublicProfile}
             locating={locating}
+            pinCoords={pinCoords}
+            gpsAccuracy={gpsAccuracy}
+            onPinChange={(lat, lng) => void handlePinChange(lat, lng)}
             onUseCurrentLocation={handleUseCurrentLocation}
             isDirty={isDirty}
             isSaving={isSaving}

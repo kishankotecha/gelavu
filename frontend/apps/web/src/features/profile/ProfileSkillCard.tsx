@@ -39,16 +39,16 @@ export function ProfileSkillCard({
   partnerSkillCount = 0,
 }: ProfileSkillCardProps) {
   return (
-    <section className="rounded-3xl bg-white border border-slate-200/80 p-5 sm:p-7 shadow-xs space-y-5">
+    <section className="rounded-3xl bg-gradient-to-br from-[#131726] to-[#090b10] border border-white/15 p-5 sm:p-7 shadow-[0_24px_65px_rgba(0,0,0,0.5)] space-y-6 text-[#eef0f3]">
       <div>
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.14em] text-coral">
-          <Activity className="w-3.5 h-3.5" />
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-[#ffc300]">
+          <Activity className="w-4 h-4" />
           <span>Skill &amp; Play DNA</span>
         </span>
-        <h2 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight mt-0.5">
+        <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight mt-1">
           Competitive Profile
         </h2>
-        <p className="text-xs text-slate-500 mt-1">
+        <p className="text-sm text-[#c7dad9] mt-1">
           {hostSkillCount > 0 && hostSkillAvg != null
             ? `Career host average ${Number(hostSkillAvg).toFixed(1)} / 5 across ${hostSkillCount} rating${hostSkillCount === 1 ? "" : "s"}. This follows you into every later tournament.`
             : partnerSkillCount > 0 && partnerSkillAvg != null
@@ -61,11 +61,11 @@ export function ProfileSkillCard({
       </div>
 
       <div>
-        <div className="flex items-center justify-between mb-2">
-          <label className="text-[11px] font-extrabold uppercase tracking-wider text-navy/70">
+        <div className="flex items-center justify-between mb-2.5">
+          <label className="text-xs font-bold uppercase tracking-wider text-[#b4bac3]">
             Skill Tier
           </label>
-          <span className="text-[10px] font-semibold text-navy/45 sm:hidden">
+          <span className="text-[11px] font-semibold text-[#9aa0a9] sm:hidden">
             Swipe tiers →
           </span>
         </div>
@@ -77,26 +77,26 @@ export function ProfileSkillCard({
                 key={tier.id}
                 type="button"
                 onClick={() => onChangeLevel(tier.id)}
-                className={`min-w-[132px] sm:min-w-0 snap-start rounded-2xl border p-3 text-left transition-all cursor-pointer shrink-0 ${
+                className={`min-w-[140px] sm:min-w-0 snap-start rounded-2xl border p-3.5 text-left transition-all cursor-pointer shrink-0 ${
                   active
-                    ? "border-emerald-500 bg-emerald-50/80 text-slate-900 shadow-2xs ring-1 ring-emerald-500/30"
-                    : "border-slate-200 bg-slate-50/60 hover:bg-slate-100/70 text-slate-700"
+                    ? "border-[#ffc300] bg-[#ffc300]/12 text-white shadow-[0_8px_24px_rgba(255,195,0,0.14)]"
+                    : "border-white/12 bg-white/[0.03] hover:border-white/25 hover:bg-white/[0.06] text-[#c7dad9]"
                 }`}
               >
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-xs font-black">{tier.label}</span>
-                  {active && <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[3]" />}
+                  <span className="text-sm font-bold text-white">{tier.label}</span>
+                  {active && <Check className="w-4 h-4 text-[#ffc300] stroke-[3]" />}
                 </div>
                 <p
-                  className={`text-[10px] mt-1 font-bold ${
-                    active ? "text-emerald-700" : "text-slate-400"
+                  className={`text-xs mt-1 font-bold ${
+                    active ? "text-[#ffc300]" : "text-[#9aa0a9]"
                   }`}
                 >
                   ELO {tier.band}
                 </p>
                 <p
-                  className={`text-[10px] mt-1 leading-snug ${
-                    active ? "text-slate-600" : "text-slate-500"
+                  className={`text-xs mt-1 leading-snug ${
+                    active ? "text-[#eef0f3]" : "text-[#9aa0a9]"
                   }`}
                 >
                   {tier.hint}
@@ -109,20 +109,20 @@ export function ProfileSkillCard({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-navy/70 mb-2">
-            <Hand className="w-3.5 h-3.5 text-coral" />
+          <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#b4bac3] mb-2">
+            <Hand className="w-3.5 h-3.5 text-[#ffc300]" />
             <span>Dominant Hand</span>
           </label>
-          <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100/80 p-1 border border-slate-200/70">
+          <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-[#06070a] p-1 border border-white/12">
             {(["RIGHT", "LEFT"] as const).map((hand) => (
               <button
                 key={hand}
                 type="button"
                 onClick={() => onChangeHand(hand)}
-                className={`min-h-[38px] rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+                className={`min-h-[40px] rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                   dominantHand === hand
-                    ? "bg-white text-slate-900 shadow-xs"
-                    : "text-slate-500 hover:text-slate-900"
+                    ? "bg-[#ffc300] text-[#06070a]"
+                    : "text-[#b4bac3] hover:text-white"
                 }`}
               >
                 {hand === "RIGHT" ? "Right-handed" : "Left-handed"}
@@ -132,8 +132,8 @@ export function ProfileSkillCard({
         </div>
 
         <div>
-          <label className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-navy/70 mb-2">
-            <Flame className="w-3.5 h-3.5 text-coral" />
+          <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#b4bac3] mb-2">
+            <Flame className="w-3.5 h-3.5 text-[#ffc300]" />
             <span>Play Style</span>
           </label>
           <input
@@ -142,13 +142,13 @@ export function ProfileSkillCard({
             value={playStyle}
             onChange={(e) => onChangePlayStyle(e.target.value)}
             placeholder="e.g. Aggressive smasher, net control"
-            className="w-full min-h-[44px] rounded-2xl border border-navy/15 bg-[#F8F5EF]/70 px-3.5 text-[15px] sm:text-xs font-semibold text-navy placeholder:text-navy/35 focus:bg-white focus:border-navy focus:outline-none"
+            className="w-full min-h-[48px] rounded-2xl border border-white/15 bg-[#06070a] px-4 text-sm font-semibold text-[#eef0f3] placeholder:text-[#7c828c] focus:border-[#ffc300] focus:outline-none"
           />
         </div>
       </div>
 
       <div>
-        <label className="block text-[11px] font-extrabold uppercase tracking-wider text-navy/70 mb-2">
+        <label className="block text-xs font-bold uppercase tracking-wider text-[#b4bac3] mb-2.5">
           Preferred Categories
         </label>
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
@@ -159,13 +159,13 @@ export function ProfileSkillCard({
                 key={cat}
                 type="button"
                 onClick={() => onToggleCategory(cat)}
-                className={`min-h-[40px] inline-flex items-center justify-center sm:justify-start gap-1.5 rounded-xl sm:rounded-full border px-3 py-2 text-xs font-bold transition-all cursor-pointer ${
+                className={`min-h-[40px] inline-flex items-center justify-center sm:justify-start gap-1.5 rounded-xl sm:rounded-full border px-3.5 py-2 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                   selected
-                    ? "border-coral bg-coral/10 text-coral"
-                    : "border-navy/12 bg-[#F8F5EF] text-navy/70 hover:border-navy/25"
+                    ? "border-[#ffc300] bg-[#ffc300]/15 text-[#ffc300]"
+                    : "border-white/12 bg-white/[0.03] text-[#c7dad9] hover:border-white/25 hover:text-white"
                 }`}
               >
-                {selected && <Check className="w-3 h-3 stroke-[3] shrink-0" />}
+                {selected && <Check className="w-3.5 h-3.5 stroke-[3] shrink-0" />}
                 <span className="truncate">{cat}</span>
               </button>
             );
